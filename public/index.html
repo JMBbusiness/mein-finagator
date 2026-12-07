@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SCHUFA-Check Prototyp</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <style>
 /* Plan: ein Aktenblatt. Schmale Spalte, klare Linien, Marineblau als Akzent, Ampelfarben nur für den Status. */
 @font-face{font-family:"Open Sans";src:url("fonts/opensans.woff") format("woff");font-weight:300 800;font-stretch:75% 100%;font-display:swap}
@@ -32,6 +33,21 @@ button.zweit{background:transparent;color:var(--accent)}
 <main>
 
 <style>
+.kopf-oben{display:flex;gap:16px;align-items:center}
+.kopf-oben>div{display:flex;flex-direction:column;gap:6px;min-width:0}
+.logo{width:84px;height:84px;flex:none}
+@media (max-width:480px){.logo{width:60px;height:60px}.kopf h1{font-size:22px}}
+.schalter{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:13px;color:var(--band-muted);border-top:1px solid rgba(255,255,255,.18);padding-top:12px;margin-top:4px}
+.gruppe{display:flex;align-items:center;gap:6px}
+.gruppe button{font:600 13px var(--body);padding:5px 10px;min-height:32px;background:transparent;color:var(--band-ink);border:1px solid rgba(255,255,255,.45)}
+.gruppe button[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:#00143f}
+.kopf :focus-visible{outline-color:#ffffff}
+.wahl{display:flex;flex-direction:column;gap:12px;border-left:6px solid var(--gold)}
+.wahl p{margin:0}
+.wahl div{display:flex;gap:10px;flex-wrap:wrap}
+.inhalt{display:flex;flex-direction:column;gap:20px}
+body[data-anrede="offen"] .inhalt{display:none}
+body:not([data-anrede="offen"]) .wahl{display:none}
 .kopf{display:flex;flex-direction:column;gap:8px;background:var(--band);color:var(--band-ink);border-radius:6px;padding:22px 18px;border-bottom:3px solid var(--gold)}
 .kopf h1{font-size:28px;line-height:1.15;color:var(--band-ink)}
 .kopf p{margin:0;color:var(--band-muted);max-width:60ch}
@@ -39,11 +55,28 @@ button.zweit{background:transparent;color:var(--accent)}
 .hinweis{font-size:14px;border-left:3px solid var(--gold);padding:6px 0 6px 12px}
 </style>
 <header class="kopf">
-  <span class="marke">Financial Navigator · SchufaHelp</span>
-  <h1>Wann verschwinden deine SCHUFA-Einträge?</h1>
-  <p>Trag die Einträge aus deiner Datenkopie ein. Der Check rechnet mit den veröffentlichten Speicherfristen der Auskunfteien und zeigt dir je Eintrag eine Ampel.</p>
-  <p class="hinweis">Prototyp zum Durchklicken. Nichts wird gespeichert oder versendet. Die Einträge unten sind Beispieldaten, du kannst sie löschen und eigene eintragen.</p>
+  <div class="kopf-oben">
+    <svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img"><title>SchufaHelp, ein Projekt von Financial Navigator</title><path d="M 8.90 87.20 A 92 92 0 0 1 191.10 87.20 L 178.95 102.76 L 165.36 90.81 A 66 66 0 0 0 34.64 90.81 L 24.87 75.59 Z" fill="#ffffff"></path><path d="M 191.10 112.80 A 92 92 0 0 1 8.90 112.80 L 21.05 97.24 L 34.64 109.19 A 66 66 0 0 0 165.36 109.19 L 175.13 124.41 Z" fill="#ffffff"></path><g fill="#00143f"><path transform="translate(47.17 41.26) rotate(-41.97) translate(-4.13 5.35) scale(0.00732 -0.00732)" d="M1047 406Q1047 276 984.0 180.0Q921 84 800.5 32.0Q680 -20 508 -20Q432 -20 359.5 -10.0Q287 0 220.5 19.5Q154 39 94 68V356Q198 310 310.0 273.0Q422 236 532 236Q608 236 654.5 256.0Q701 276 722.0 311.0Q743 346 743 391Q743 446 706.0 485.0Q669 524 604.5 558.0Q540 592 459 631Q408 655 348.0 689.5Q288 724 234.0 774.0Q180 824 145.5 895.5Q111 967 111 1067Q111 1198 171.0 1291.0Q231 1384 342.5 1433.5Q454 1483 606 1483Q720 1483 823.5 1456.5Q927 1430 1040 1380L940 1139Q839 1180 759.0 1202.5Q679 1225 596 1225Q538 1225 497.0 1206.5Q456 1188 435.0 1154.5Q414 1121 414 1077Q414 1025 444.5 989.5Q475 954 536.5 921.0Q598 888 690 844Q802 791 881.5 733.5Q961 676 1004.0 598.5Q1047 521 1047 406Z"></path><path transform="translate(56.60 33.99) rotate(-33.33) translate(-4.78 5.35) scale(0.00732 -0.00732)" d="M805 1225Q716 1225 647.5 1190.5Q579 1156 532.5 1091.0Q486 1026 462.0 934.0Q438 842 438 727Q438 572 476.5 462.5Q515 353 596.0 295.5Q677 238 805 238Q894 238 983.5 258.0Q1073 278 1178 315V55Q1081 15 987.0 -2.5Q893 -20 776 -20Q550 -20 404.5 73.5Q259 167 189.0 335.5Q119 504 119 729Q119 895 164.0 1033.0Q209 1171 296.0 1272.0Q383 1373 511.0 1428.0Q639 1483 805 1483Q914 1483 1023.5 1455.5Q1133 1428 1233 1380L1133 1128Q1051 1167 968.0 1196.0Q885 1225 805 1225Z"></path><path transform="translate(68.47 27.57) rotate(-23.52) translate(-5.74 5.35) scale(0.00732 -0.00732)" d="M1382 0H1073V631H494V0H184V1462H494V889H1073V1462H1382Z"></path><path transform="translate(82.13 23.05) rotate(-13.07) translate(-5.67 5.35) scale(0.00732 -0.00732)" d="M1374 1462V516Q1374 365 1307.5 243.5Q1241 122 1106.5 51.0Q972 -20 768 -20Q478 -20 326.0 128.0Q174 276 174 520V1462H483V567Q483 386 557.0 313.0Q631 240 776 240Q878 240 941.5 275.0Q1005 310 1035.0 383.0Q1065 456 1065 569V1462Z"></path><path transform="translate(94.76 21.17) rotate(-3.80) translate(-4.12 5.35) scale(0.00732 -0.00732)" d="M489 0H184V1462H1022V1208H489V831H985V578H489Z"></path><path transform="translate(107.04 21.31) rotate(5.11) translate(-5.17 5.35) scale(0.00732 -0.00732)" d="M1079 0 973 348H440L334 0H0L516 1468H895L1413 0ZM899 608 793 948Q783 982 766.5 1035.5Q750 1089 733.5 1144.5Q717 1200 707 1241Q697 1200 679.5 1139.5Q662 1079 646.0 1025.0Q630 971 623 948L518 608Z"></path><path transform="translate(120.72 23.76) rotate(15.20) translate(-5.74 5.35) scale(0.00732 -0.00732)" d="M1382 0H1073V631H494V0H184V1462H494V889H1073V1462H1382Z"></path><path transform="translate(132.87 28.16) rotate(24.59) translate(-4.20 5.35) scale(0.00732 -0.00732)" d="M1026 0H184V1462H1026V1208H494V887H989V633H494V256H1026Z"></path><path transform="translate(142.89 33.66) rotate(32.88) translate(-4.24 5.35) scale(0.00732 -0.00732)" d="M184 0V1462H494V256H1087V0Z"></path><path transform="translate(152.39 40.87) rotate(41.55) translate(-4.71 5.35) scale(0.00732 -0.00732)" d="M651 1462Q934 1462 1064.0 1340.5Q1194 1219 1194 1006Q1194 910 1165.0 822.5Q1136 735 1070.5 667.0Q1005 599 896.0 559.5Q787 520 627 520H494V0H184V1462ZM635 1208H494V774H596Q683 774 747.0 797.0Q811 820 846.0 869.0Q881 918 881 995Q881 1103 821.0 1155.5Q761 1208 635 1208Z"></path></g><g fill="#2d5c88"><path transform="translate(27.99 132.49) rotate(65.72) translate(-3.16 4.10) scale(0.00562 -0.00562)" d="M489 0H184V1462H1022V1208H489V831H985V578H489Z"></path><path transform="translate(31.67 139.65) rotate(59.87) translate(-1.90 4.10) scale(0.00562 -0.00562)" d="M184 0V1462H494V0Z"></path><path transform="translate(36.97 147.63) rotate(52.93) translate(-4.67 4.10) scale(0.00562 -0.00562)" d="M1481 0H1087L451 1106H442Q446 1037 449.0 967.0Q452 897 455.0 827.5Q458 758 461 688V0H184V1462H575L1210 367H1217Q1215 435 1212.0 502.0Q1209 569 1206.5 636.0Q1204 703 1202 770V1462H1481Z"></path><path transform="translate(44.65 156.36) rotate(44.48) translate(-3.97 4.10) scale(0.00562 -0.00562)" d="M1079 0 973 348H440L334 0H0L516 1468H895L1413 0ZM899 608 793 948Q783 982 766.5 1035.5Q750 1089 733.5 1144.5Q717 1200 707 1241Q697 1200 679.5 1139.5Q662 1079 646.0 1025.0Q630 971 623 948L518 608Z"></path><path transform="translate(53.52 163.88) rotate(36.04) translate(-4.67 4.10) scale(0.00562 -0.00562)" d="M1481 0H1087L451 1106H442Q446 1037 449.0 967.0Q452 897 455.0 827.5Q458 758 461 688V0H184V1462H575L1210 367H1217Q1215 435 1212.0 502.0Q1209 569 1206.5 636.0Q1204 703 1202 770V1462H1481Z"></path><path transform="translate(63.14 169.87) rotate(27.82) translate(-3.66 4.10) scale(0.00562 -0.00562)" d="M805 1225Q716 1225 647.5 1190.5Q579 1156 532.5 1091.0Q486 1026 462.0 934.0Q438 842 438 727Q438 572 476.5 462.5Q515 353 596.0 295.5Q677 238 805 238Q894 238 983.5 258.0Q1073 278 1178 315V55Q1081 15 987.0 -2.5Q893 -20 776 -20Q550 -20 404.5 73.5Q259 167 189.0 335.5Q119 504 119 729Q119 895 164.0 1033.0Q209 1171 296.0 1272.0Q383 1373 511.0 1428.0Q639 1483 805 1483Q914 1483 1023.5 1455.5Q1133 1428 1233 1380L1133 1128Q1051 1167 968.0 1196.0Q885 1225 805 1225Z"></path><path transform="translate(70.92 173.45) rotate(21.60) translate(-1.90 4.10) scale(0.00562 -0.00562)" d="M184 0V1462H494V0Z"></path><path transform="translate(79.33 176.25) rotate(15.17) translate(-3.97 4.10) scale(0.00562 -0.00562)" d="M1079 0 973 348H440L334 0H0L516 1468H895L1413 0ZM899 608 793 948Q783 982 766.5 1035.5Q750 1089 733.5 1144.5Q717 1200 707 1241Q697 1200 679.5 1139.5Q662 1079 646.0 1025.0Q630 971 623 948L518 608Z"></path><path transform="translate(89.33 178.28) rotate(7.76) translate(-3.25 4.10) scale(0.00562 -0.00562)" d="M184 0V1462H494V256H1087V0Z"></path><path transform="translate(106.21 178.76) rotate(-4.51) translate(-4.67 4.10) scale(0.00562 -0.00562)" d="M1481 0H1087L451 1106H442Q446 1037 449.0 967.0Q452 897 455.0 827.5Q458 758 461 688V0H184V1462H575L1210 367H1217Q1215 435 1212.0 502.0Q1209 569 1206.5 636.0Q1204 703 1202 770V1462H1481Z"></path><path transform="translate(117.70 176.99) rotate(-12.95) translate(-3.97 4.10) scale(0.00562 -0.00562)" d="M1079 0 973 348H440L334 0H0L516 1468H895L1413 0ZM899 608 793 948Q783 982 766.5 1035.5Q750 1089 733.5 1144.5Q717 1200 707 1241Q697 1200 679.5 1139.5Q662 1079 646.0 1025.0Q630 971 623 948L518 608Z"></path><path transform="translate(127.94 173.89) rotate(-20.71) translate(-3.74 4.10) scale(0.00562 -0.00562)" d="M1331 1462 834 0H496L0 1462H313L588 592Q595 570 611.0 509.5Q627 449 643.5 381.5Q660 314 666 270Q672 314 687.5 381.0Q703 448 718.5 508.5Q734 569 741 592L1018 1462Z"></path><path transform="translate(135.84 170.40) rotate(-26.98) translate(-1.90 4.10) scale(0.00562 -0.00562)" d="M184 0V1462H494V0Z"></path><path transform="translate(143.67 165.84) rotate(-33.55) translate(-4.16 4.10) scale(0.00562 -0.00562)" d="M739 821H1319V63Q1204 25 1080.0 2.5Q956 -20 799 -20Q581 -20 429.0 66.0Q277 152 198.0 320.0Q119 488 119 733Q119 963 207.5 1131.0Q296 1299 466.5 1391.0Q637 1483 883 1483Q999 1483 1112.0 1458.0Q1225 1433 1317 1393L1214 1145Q1147 1179 1061.0 1202.0Q975 1225 881 1225Q746 1225 646.5 1163.0Q547 1101 492.5 989.5Q438 878 438 727Q438 584 477.0 473.5Q516 363 600.0 300.5Q684 238 819 238Q885 238 930.5 244.5Q976 251 1016 258V563H739Z"></path><path transform="translate(152.48 159.05) rotate(-41.63) translate(-3.97 4.10) scale(0.00562 -0.00562)" d="M1079 0 973 348H440L334 0H0L516 1468H895L1413 0ZM899 608 793 948Q783 982 766.5 1035.5Q750 1089 733.5 1144.5Q717 1200 707 1241Q697 1200 679.5 1139.5Q662 1079 646.0 1025.0Q630 971 623 948L518 608Z"></path><path transform="translate(159.71 151.73) rotate(-49.10) translate(-3.33 4.10) scale(0.00562 -0.00562)" d="M748 0H438V1204H41V1462H1145V1204H748Z"></path><path transform="translate(166.26 143.02) rotate(-57.01) translate(-4.58 4.10) scale(0.00562 -0.00562)" d="M1511 733Q1511 564 1469.0 425.5Q1427 287 1341.5 187.0Q1256 87 1125.0 33.5Q994 -20 815 -20Q636 -20 505.0 33.5Q374 87 288.5 187.0Q203 287 161.0 426.0Q119 565 119 735Q119 962 193.5 1130.5Q268 1299 423.0 1392.0Q578 1485 817 1485Q1055 1485 1208.5 1392.0Q1362 1299 1436.5 1130.0Q1511 961 1511 733ZM444 733Q444 580 482.5 469.5Q521 359 603.0 299.5Q685 240 815 240Q947 240 1029.0 299.5Q1111 359 1148.5 469.5Q1186 580 1186 733Q1186 963 1100.0 1095.0Q1014 1227 817 1227Q686 1227 603.5 1167.5Q521 1108 482.5 997.5Q444 887 444 733Z"></path><path transform="translate(171.75 133.07) rotate(-65.25) translate(-3.80 4.10) scale(0.00562 -0.00562)" d="M610 1462Q809 1462 938.5 1414.0Q1068 1366 1131.0 1269.0Q1194 1172 1194 1024Q1194 924 1156.0 849.0Q1118 774 1056.0 722.0Q994 670 922 637L1352 0H1008L659 561H494V0H184V1462ZM588 1208H494V813H594Q748 813 814.5 864.5Q881 916 881 1016Q881 1120 809.5 1164.0Q738 1208 588 1208Z"></path></g><g transform="translate(57.0 35.5) scale(0.86)"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M18 54 L18 124" stroke="#c8963d" stroke-width="15"></path><path d="M82 54 L82 124" stroke="#ffffff" stroke-width="15"></path><path d="M18 74.0 L58 82.0" stroke="#c8963d" stroke-width="13"></path><path d="M82 74.0 L44 82.0" stroke="#ffffff" stroke-width="13"></path><path d="M40 73.0 L52 72.0" stroke="#c8963d" stroke-width="6.5"></path><path d="M51 77.0 L50 87.5 M57 76.4 L56 87.0" stroke="#c8963d" stroke-width="2"></path></g><circle cx="18" cy="30" r="11.5" fill="#c8963d"></circle><circle cx="82" cy="30" r="11.5" fill="#ffffff"></circle></g></svg>
+    <div>
+      <span class="marke">Financial Navigator · SchufaHelp</span>
+      <h1 data-t="Wann verschwinden {deine|Ihre} SCHUFA-Einträge?"></h1>
+    </div>
+  </div>
+  <p data-t="{Trag|Tragen Sie} die Einträge aus {deiner|Ihrer} Datenkopie ein. Der Check rechnet mit den veröffentlichten Speicherfristen der Auskunfteien und zeigt {dir|Ihnen} je Eintrag eine Ampel."></p>
+  <p class="hinweis" data-t="Prototyp zum Durchklicken. Nichts wird versendet. Gespeichert werden nur Anrede und Ansicht, und zwar auf {deinem|Ihrem} Gerät. Die Einträge unten sind Beispieldaten, {du kannst|Sie können} sie löschen und eigene eintragen."></p>
+  <div class="schalter">
+    <div class="gruppe" role="group" aria-label="Anrede"><span>Anrede</span><button type="button" data-anrede="du">Du</button><button type="button" data-anrede="sie">Sie</button></div>
+    <div class="gruppe" role="group" aria-label="Ansicht"><span>Ansicht</span><button type="button" data-ansicht="auto">Automatisch</button><button type="button" data-ansicht="light">Hell</button><button type="button" data-ansicht="dark">Dunkel</button></div>
+  </div>
 </header>
+
+<section class="wahl" aria-labelledby="h-wahl">
+  <h2 id="h-wahl">Du oder Sie?</h2>
+  <p>Bitte einmal wählen. So schreiben wir danach überall: hier im Check, in den Briefen und in jeder E-Mail. Die Wahl lässt sich oben jederzeit ändern.</p>
+  <div><button type="button" data-anrede="du">Per Du</button><button type="button" data-anrede="sie">Per Sie</button></div>
+</section>
+
+<div class="inhalt">
 
 <style>
 .zeile{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -103,12 +136,12 @@ form{display:flex;flex-direction:column;gap:12px;margin-top:12px}
 .klein{font-size:13px;color:var(--muted);margin:0}
 </style>
 <section aria-labelledby="h-erg">
-  <h2 id="h-erg">Dein Kurzergebnis</h2>
+  <h2 id="h-erg" data-t="{Dein|Ihr} Kurzergebnis"></h2>
   <div class="kacheln" id="kacheln" aria-live="polite"></div>
   <div class="tor" id="tor">
-    <p style="margin:0">Die Auswertung je Eintrag mit Löschtermin und passendem Brief bekommst du per E-Mail. Mit der Anmeldung erhältst du auch unsere Tipps.</p>
+    <p style="margin:0" data-t="Die Auswertung je Eintrag mit Löschtermin und passendem Brief {bekommst du|bekommen Sie} per E-Mail. Mit der Anmeldung {erhältst du|erhalten Sie} auch unsere Tipps."></p>
     <div class="zeile">
-      <label for="f-mail">Deine E-Mail-Adresse
+      <label for="f-mail"><span data-t="{Deine|Ihre} E-Mail-Adresse"></span>
         <input id="f-mail" type="email" autocomplete="email" placeholder="name@beispiel.de">
       </label>
       <div><button type="button" id="b-mail">Auswertung anzeigen</button></div>
@@ -133,9 +166,9 @@ form{display:flex;flex-direction:column;gap:12px;margin-top:12px}
 .weg{align-self:flex-start;font-size:13px;padding:4px 10px}
 </style>
 <section aria-labelledby="h-liste">
-  <h2 id="h-liste">Deine Einträge</h2>
+  <h2 id="h-liste" data-t="{Deine|Ihre} Einträge"></h2>
   <ul class="liste" id="liste"></ul>
-  <p class="klein" style="margin-top:12px">Berechnet nach den veröffentlichten Speicherfristen aus deinen Angaben. Keine rechtliche Prüfung deines Einzelfalls.</p>
+  <p class="klein" style="margin-top:12px" data-t="Berechnet nach den veröffentlichten Speicherfristen aus {deinen|Ihren} Angaben. Keine rechtliche Prüfung {deines|Ihres} Einzelfalls."></p>
 </section>
 
 <style>
@@ -145,13 +178,14 @@ form{display:flex;flex-direction:column;gap:12px;margin-top:12px}
 </style>
 <section class="paket" id="paket" aria-labelledby="h-paket" hidden>
   <h2 id="h-paket">Die passenden Briefe</h2>
-  <p style="margin:0">Zu deinen Einträgen passen diese Schreiben. Im Briefpaket sind sie mit deinen Angaben vorausgefüllt.</p>
+  <p style="margin:0" data-t="Zu {deinen|Ihren} Einträgen passen diese Schreiben. Im Briefpaket sind sie mit {deinen|Ihren} Angaben vorausgefüllt."></p>
   <ul id="briefe"></ul>
   <p class="preis">Briefpaket: 27 € einmalig</p>
   <div><button type="button" id="b-kauf">Briefpaket ansehen</button></div>
   <p class="klein" id="kauf-hinweis" role="status"></p>
 </section>
 
+</div>
 </main>
 <script>
 const TYPEN = {
@@ -181,35 +215,35 @@ function bewerte(e, alle, heute){
     const tage = Math.round((e.stichtag - e.meldung)/864e5);
     const ende3 = plusMonate(e.stichtag,36), ende18 = plusMonate(e.stichtag,18);
     const schnell = tage>=0 && tage<=100;
-    if (heute>=ende3) r={farbe:'rot', termin:ende3, text:'Der Ausgleich liegt mehr als drei Jahre zurück. Die Regelfrist ist nach deinen Angaben abgelaufen.', brief:'S3 Löschung nach Fristablauf'};
+    if (heute>=ende3) r={farbe:'rot', termin:ende3, text:'Der Ausgleich liegt mehr als drei Jahre zurück. Die Regelfrist ist nach {deinen|Ihren} Angaben abgelaufen.', brief:'S3 Löschung nach Fristablauf'};
     else if (schnell && !andereNegativ && !svOderInso){
-      if (heute>=ende18) r={farbe:'gelb', termin:ende18, text:'Ausgleich '+tage+' Tage nach der Meldung und keine weiteren Negativdaten in deiner Liste. Die verkürzte Frist von 18 Monaten könnte gelten und wäre dann abgelaufen.', brief:'S3 Löschung nach Fristablauf'};
+      if (heute>=ende18) r={farbe:'gelb', termin:ende18, text:'Ausgleich '+tage+' Tage nach der Meldung und keine weiteren Negativdaten in {deiner|Ihrer} Liste. Die verkürzte Frist von 18 Monaten könnte gelten und wäre dann abgelaufen.', brief:'S3 Löschung nach Fristablauf'};
       else r={farbe:'gruen', termin:ende18, text:'Ausgleich '+tage+' Tage nach der Meldung. Die verkürzte Frist von 18 Monaten könnte gelten, solange keine weiteren Negativdaten dazukommen.'};
     } else {
-      r={farbe:'gruen', termin:ende3, text: schnell ? 'Ausgleich innerhalb von 100 Tagen, aber deine Liste enthält weitere Negativdaten. Es gilt voraussichtlich die Regelfrist von drei Jahren.' : 'Es gilt voraussichtlich die Regelfrist von drei Jahren ab dem Ausgleich.'};
+      r={farbe:'gruen', termin:ende3, text: schnell ? 'Ausgleich innerhalb von 100 Tagen, aber {deine|Ihre} Liste enthält weitere Negativdaten. Es gilt voraussichtlich die Regelfrist von drei Jahren.' : 'Es gilt voraussichtlich die Regelfrist von drei Jahren ab dem Ausgleich.'};
     }
   } else if (e.typ==='offen'){
     r={farbe:'grau', termin:null, text:'Für offene Forderungen lässt sich kein Löschtermin berechnen. Die Frist von drei Jahren beginnt mit jeder neuen Meldung von vorn.', brief:'S4 Erledigung nachmelden, sobald bezahlt ist'};
   } else if (e.typ==='rsb'){
     const ende = plusMonate(e.stichtag,6);
-    r = heute>=ende ? {farbe:'rot', termin:ende, text:'Die Frist von sechs Monaten nach der Restschuldbefreiung ist nach deinen Angaben abgelaufen. Das gilt auch für die davon umfassten Forderungen.', brief:'S3 Löschung nach Fristablauf'}
+    r = heute>=ende ? {farbe:'rot', termin:ende, text:'Die Frist von sechs Monaten nach der Restschuldbefreiung ist nach {deinen|Ihren} Angaben abgelaufen. Das gilt auch für die davon umfassten Forderungen.', brief:'S3 Löschung nach Fristablauf'}
                     : {farbe:'gruen', termin:ende, text:'Die Frist von sechs Monaten nach der Restschuldbefreiung läuft noch.'};
   } else if (e.typ==='sv'){
     const ende = plusMonate(e.stichtag,36);
-    if (heute>=ende) r={farbe:'rot', termin:ende, text:'Die Eintragung ist älter als drei Jahre. Die Frist ist nach deinen Angaben abgelaufen.', brief:'S3 Löschung nach Fristablauf'};
-    else if (e.bezahlt) r={farbe:'gelb', termin:ende, text:'Der Gläubiger ist bezahlt. Du kannst beim Vollstreckungsgericht die vorzeitige Löschung beantragen.', brief:'S6 Vorzeitige Löschung im Schuldnerverzeichnis'};
+    if (heute>=ende) r={farbe:'rot', termin:ende, text:'Die Eintragung ist älter als drei Jahre. Die Frist ist nach {deinen|Ihren} Angaben abgelaufen.', brief:'S3 Löschung nach Fristablauf'};
+    else if (e.bezahlt) r={farbe:'gelb', termin:ende, text:'Der Gläubiger ist bezahlt. {Du kannst|Sie können} beim Vollstreckungsgericht die vorzeitige Löschung beantragen.', brief:'S6 Vorzeitige Löschung im Schuldnerverzeichnis'};
     else r={farbe:'gruen', termin:ende, text:'Die Eintragung bleibt in der Regel drei Jahre bestehen.'};
   } else if (e.typ==='anfrage'){
     const ende = plusMonate(e.stichtag,12);
-    r = heute>=ende ? {farbe:'gelb', termin:ende, text:'Die Anfrage ist älter als ein Jahr. Auf deinen Antrag endet die Speicherung.', brief:'S3 Löschung nach Fristablauf'}
-                    : {farbe:'gruen', termin:ende, text:'Ab diesem Tag kannst du das Ende der Speicherung beantragen. Ohne Antrag bleibt die Anfrage höchstens drei Jahre.'};
+    r = heute>=ende ? {farbe:'gelb', termin:ende, text:'Die Anfrage ist älter als ein Jahr. Auf {deinen|Ihren} Antrag endet die Speicherung.', brief:'S3 Löschung nach Fristablauf'}
+                    : {farbe:'gruen', termin:ende, text:'Ab diesem Tag {kannst du|können Sie} das Ende der Speicherung beantragen. Ohne Antrag bleibt die Anfrage höchstens drei Jahre.'};
   } else {
     const ende = plusMonate(e.stichtag,36);
-    r = heute>=ende ? {farbe:'rot', termin:ende, text:'Der Vertrag ist seit mehr als drei Jahren beendet. Die Frist ist nach deinen Angaben abgelaufen.', brief:'S3 Löschung nach Fristablauf'}
+    r = heute>=ende ? {farbe:'rot', termin:ende, text:'Der Vertrag ist seit mehr als drei Jahren beendet. Die Frist ist nach {deinen|Ihren} Angaben abgelaufen.', brief:'S3 Löschung nach Fristablauf'}
                     : {farbe:'gruen', termin:ende, text:'Störungsfreie Verträge bleiben drei Jahre nach der Beendigung gespeichert. Auf Antrag endet die Speicherung früher.'};
   }
-  if (e.bestritten && TYPEN[e.typ].negativ && r.farbe!=='rot'){ r.farbe='gelb'; r.text+=' Du hast der Forderung widersprochen.'; r.brief='S5 Bestrittene Forderung einschränken lassen'; }
-  if (e.falsch && r.farbe!=='rot'){ r.farbe='gelb'; r.text+=' Du hast den Eintrag als falsch markiert.'; r.brief='S2 Falsche Daten berichtigen lassen'; }
+  if (e.bestritten && TYPEN[e.typ].negativ && r.farbe!=='rot'){ r.farbe='gelb'; r.text+=' {Du hast|Sie haben} der Forderung widersprochen.'; r.brief='S5 Bestrittene Forderung einschränken lassen'; }
+  if (e.falsch && r.farbe!=='rot'){ r.farbe='gelb'; r.text+=' {Du hast|Sie haben} den Eintrag als falsch markiert.'; r.brief='S2 Falsche Daten berichtigen lassen'; }
   return r;
 }
 
@@ -224,6 +258,21 @@ if (typeof document !== 'undefined'){
   ];
   let freigeschaltet = false;
   const $ = id => document.getElementById(id);
+  const merke = { lies(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, setz(k,v){ try { localStorage.setItem(k,v); } catch(e){} } };
+  let anrede = merke.lies('fn-anrede'); if (anrede!=='du' && anrede!=='sie') anrede = null;
+  let ansicht = merke.lies('fn-ansicht'); if (ansicht!=='light' && ansicht!=='dark') ansicht = 'auto';
+  function an(s){ return s.replace(/\{([^|{}]*)\|([^|{}]*)\}/g, (m, du, sie) => anrede==='du' ? du : sie); }
+  function einstellen(){
+    document.body.dataset.anrede = anrede || 'offen';
+    document.querySelectorAll('[data-t]').forEach(el => { el.textContent = an(el.dataset.t); });
+    document.querySelectorAll('.schalter [data-anrede]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.anrede===anrede)));
+    if (ansicht==='auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = ansicht;
+    document.querySelectorAll('[data-ansicht]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ansicht===ansicht)));
+  }
+  document.querySelectorAll('button[data-anrede]').forEach(b => b.addEventListener('click', () => {
+    anrede = b.dataset.anrede; merke.setz('fn-anrede', anrede); $('f-fehler').textContent=''; $('mail-fehler').textContent=''; einstellen(); zeichne();
+  }));
+  document.querySelectorAll('button[data-ansicht]').forEach(b => b.addEventListener('click', () => { ansicht = b.dataset.ansicht; merke.setz('fn-ansicht', ansicht); einstellen(); }));
 
   function felder(){
     const t = TYPEN[$('f-typ').value];
@@ -240,7 +289,7 @@ if (typeof document !== 'undefined'){
     $('kacheln').innerHTML = Object.keys(FARBEN).map(f => '<div class="kachel '+f+'"><b>'+zahl[f]+'</b><span>'+FARBEN[f]+'</span></div>').join('');
     $('tor').hidden = freigeschaltet || eintraege.length===0;
     const liste = $('liste'); liste.textContent = '';
-    if (!eintraege.length){ const li=document.createElement('li'); li.className='klein'; li.textContent='Noch kein Eintrag. Füge oben den ersten hinzu.'; liste.append(li); }
+    if (!eintraege.length){ const li=document.createElement('li'); li.className='klein'; li.textContent=an('Noch kein Eintrag. {Füge|Fügen Sie} oben den ersten hinzu.'); liste.append(li); }
     eintraege.forEach((e,i) => {
       const r = erg[i], t = TYPEN[e.typ];
       const li = document.createElement('li'); li.className = 'karte ' + (freigeschaltet ? 'k-'+r.farbe : 'k-offen');
@@ -253,7 +302,7 @@ if (typeof document !== 'undefined'){
       li.append(oben, daten);
       if (freigeschaltet){
         if (r.termin){ const tp=document.createElement('p'); tp.className='termin'; tp.textContent=(r.farbe==='rot' ? 'Frist abgelaufen seit ' : heute>=r.termin ? 'Stichtag erreicht am ' : 'Voraussichtliches Ende der Frist: ')+zeig(r.termin); li.append(tp); }
-        const tx=document.createElement('p'); tx.textContent=r.text; li.append(tx);
+        const tx=document.createElement('p'); tx.textContent=an(r.text); li.append(tx);
         if (r.brief){ const b=document.createElement('p'); b.className='brief'; b.textContent='Passender Brief: '+r.brief; li.append(b); }
       }
       const weg=document.createElement('button'); weg.type='button'; weg.className='zweit weg'; weg.textContent='Eintrag entfernen';
@@ -270,20 +319,20 @@ if (typeof document !== 'undefined'){
     ev.preventDefault();
     const typ = $('f-typ').value, t = TYPEN[typ];
     const m = $('f-meldung').value, s = $('f-stichtag').value;
-    if ((t.t1 && !m) || (t.t2 && !s)){ $('f-fehler').textContent='Bitte trag das Datum ein, es steht in deiner Datenkopie.'; return; }
+    if ((t.t1 && !m) || (t.t2 && !s)){ $('f-fehler').textContent=an('Bitte {trag|tragen Sie} das Datum ein, es steht in {deiner|Ihrer} Datenkopie.'); return; }
     const e = {typ, partner:$('f-partner').value.trim(), meldung: t.t1 ? datum(m) : null, stichtag: t.t2 ? datum(s) : null,
       bezahlt:$('f-bezahlt').checked && typ==='sv', bestritten:$('f-bestritten').checked && !!t.negativ, falsch:$('f-falsch').checked};
-    if (e.meldung && e.stichtag && e.stichtag < e.meldung){ $('f-fehler').textContent='Der Ausgleich liegt vor der Meldung. Bitte prüf die beiden Daten.'; return; }
-    if ((e.meldung||e.stichtag) > heute){ $('f-fehler').textContent='Das Datum liegt in der Zukunft. Bitte prüf die Eingabe.'; return; }
+    if (e.meldung && e.stichtag && e.stichtag < e.meldung){ $('f-fehler').textContent=an('Der Ausgleich liegt vor der Meldung. Bitte {prüf|prüfen Sie} die beiden Daten.'); return; }
+    if ((e.meldung||e.stichtag) > heute){ $('f-fehler').textContent=an('Das Datum liegt in der Zukunft. Bitte {prüf|prüfen Sie} die Eingabe.'); return; }
     $('f-fehler').textContent=''; eintraege.push(e); $('formular').reset(); felder(); zeichne();
   });
   $('b-mail').addEventListener('click', () => {
     const v = $('f-mail').value.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)){ $('mail-fehler').textContent='Bitte gib eine gültige E-Mail-Adresse ein, zum Beispiel name@beispiel.de.'; return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)){ $('mail-fehler').textContent=an('Bitte {gib|geben Sie} eine gültige E-Mail-Adresse ein, zum Beispiel name@beispiel.de.'); return; }
     $('mail-fehler').textContent=''; freigeschaltet = true; zeichne();
   });
   $('b-kauf').addEventListener('click', () => { $('kauf-hinweis').textContent='Im Prototyp ist der Kauf noch nicht angebunden. Hier führt der Knopf später zur Bestellseite.'; });
-  felder(); zeichne();
+  einstellen(); felder(); zeichne();
 }
 if (typeof module !== 'undefined') module.exports = {bewerte, plusMonate, datum, TYPEN};
 </script>
