@@ -4,21 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SCHUFA-Check Prototyp</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
 /* Plan: ein Aktenblatt. Schmale Spalte, klare Linien, Marineblau als Akzent, Ampelfarben nur für den Status. */
-:root{--bg:#f3f5f8;--paper:#ffffff;--ink:#131a2b;--muted:#5a6478;--line:#d5dae3;--accent:#0b2a6b;--accent-ink:#ffffff;
---rot:#b3261e;--gelb:#a86a00;--gruen:#1f7a44;--grau:#5f6672;--rot-bg:#fbe9e7;--gelb-bg:#fdf1d8;--gruen-bg:#e3f3e8;--grau-bg:#eceef2;
---display:"IBM Plex Sans Condensed","Arial Narrow",sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0e1320;--paper:#171e2f;--ink:#e8ecf5;--muted:#9aa5bd;--line:#2c3650;--accent:#8fb0ff;--accent-ink:#0e1320;
---rot:#ff8a80;--gelb:#f2c063;--gruen:#7fd6a0;--grau:#a8b0c0;--rot-bg:#3a1a1a;--gelb-bg:#3a2e12;--gruen-bg:#15301f;--grau-bg:#232a3b}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#0e1320;--paper:#171e2f;--ink:#e8ecf5;--muted:#9aa5bd;--line:#2c3650;--accent:#8fb0ff;--accent-ink:#0e1320;
---rot:#ff8a80;--gelb:#f2c063;--gruen:#7fd6a0;--grau:#a8b0c0;--rot-bg:#3a1a1a;--gelb-bg:#3a2e12;--gruen-bg:#15301f;--grau-bg:#232a3b}
+@font-face{font-family:"Open Sans";src:url("fonts/opensans.woff") format("woff");font-weight:300 800;font-stretch:75% 100%;font-display:swap}
+:root{--bg:#f2f5f8;--paper:#ffffff;--ink:#333333;--head:#00143f;--muted:#5b6675;--line:#d3dae3;--accent:#2d5c88;--accent-ink:#ffffff;
+--band:#00143f;--band-ink:#ffffff;--band-muted:#c9d3dd;--gold:#c8963d;
+--rot:#b3261e;--gelb:#8a5a00;--gruen:#1f7a44;--grau:#5f6672;--rot-bg:#fbe9e7;--gelb-bg:#fdf1d8;--gruen-bg:#e3f3e8;--grau-bg:#eceef2;
+--display:"Open Sans",system-ui,sans-serif;--body:"Open Sans",system-ui,sans-serif;--mono:"Open Sans",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#071d30;--paper:#0b2a45;--ink:#e8edf3;--head:#ffffff;--muted:#a9b8c8;--line:#214463;--accent:#9cc0e6;--accent-ink:#071d30;
+--band:#00143f;--gold:#d9ae5f;
+--rot:#ff8a80;--gelb:#f2c063;--gruen:#7fd6a0;--grau:#b3bcc9;--rot-bg:#3a1a1a;--gelb-bg:#3a2e12;--gruen-bg:#15301f;--grau-bg:#1b3550}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#071d30;--paper:#0b2a45;--ink:#e8edf3;--head:#ffffff;--muted:#a9b8c8;--line:#214463;--accent:#9cc0e6;--accent-ink:#071d30;
+--band:#00143f;--gold:#d9ae5f;
+--rot:#ff8a80;--gelb:#f2c063;--gruen:#7fd6a0;--grau:#b3bcc9;--rot-bg:#3a1a1a;--gelb-bg:#3a2e12;--gruen-bg:#15301f;--grau-bg:#1b3550}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--body)}
 main{max-width:680px;margin:0 auto;padding:20px 16px 56px;display:flex;flex-direction:column;gap:20px}
-h1,h2{font-family:var(--display);font-weight:600;text-wrap:balance;margin:0}
+h1,h2{font-family:var(--display);font-weight:600;color:var(--head);text-wrap:balance;margin:0}
 section{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px}
 button{font:500 16px var(--body);cursor:pointer;border-radius:4px;padding:10px 16px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink)}
 button.zweit{background:transparent;color:var(--accent)}
@@ -30,14 +32,14 @@ button.zweit{background:transparent;color:var(--accent)}
 <main>
 
 <style>
-.kopf{display:flex;flex-direction:column;gap:8px}
-.kopf h1{font-size:30px;line-height:1.1}
-.kopf p{margin:0;color:var(--muted);max-width:60ch}
-.marke{font:500 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
-.hinweis{font-size:14px;border-left:3px solid var(--accent);padding:6px 0 6px 12px;color:var(--muted)}
+.kopf{display:flex;flex-direction:column;gap:8px;background:var(--band);color:var(--band-ink);border-radius:6px;padding:22px 18px;border-bottom:3px solid var(--gold)}
+.kopf h1{font-size:28px;line-height:1.15;color:var(--band-ink)}
+.kopf p{margin:0;color:var(--band-muted);max-width:60ch}
+.marke{font:600 12px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+.hinweis{font-size:14px;border-left:3px solid var(--gold);padding:6px 0 6px 12px}
 </style>
 <header class="kopf">
-  <span class="marke">SchufaHelp · Prototyp</span>
+  <span class="marke">Financial Navigator · SchufaHelp</span>
   <h1>Wann verschwinden deine SCHUFA-Einträge?</h1>
   <p>Trag die Einträge aus deiner Datenkopie ein. Der Check rechnet mit den veröffentlichten Speicherfristen der Auskunfteien und zeigt dir je Eintrag eine Ampel.</p>
   <p class="hinweis">Prototyp zum Durchklicken. Nichts wird gespeichert oder versendet. Die Einträge unten sind Beispieldaten, du kannst sie löschen und eigene eintragen.</p>
@@ -92,7 +94,7 @@ form{display:flex;flex-direction:column;gap:12px;margin-top:12px}
 .kacheln{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
 @media (max-width:480px){.kacheln{grid-template-columns:repeat(2,1fr)}}
 .kachel{border-radius:4px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
-.kachel b{font:500 26px/1 var(--mono);font-variant-numeric:tabular-nums}
+.kachel b{font:600 26px/1 var(--body);font-variant-numeric:tabular-nums}
 .kachel span{font-size:13px}
 .rot{color:var(--rot);background:var(--rot-bg)}.gelb{color:var(--gelb);background:var(--gelb-bg)}
 .gruen{color:var(--gruen);background:var(--gruen-bg)}.grau{color:var(--grau);background:var(--grau-bg)}
@@ -123,8 +125,8 @@ form{display:flex;flex-direction:column;gap:12px;margin-top:12px}
 .karte.k-gruen{border-left-color:var(--gruen)}.karte.k-grau{border-left-color:var(--grau)}.karte.k-offen{border-left-color:var(--line)}
 .oben{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
 .oben strong{font-weight:600}
-.pille{font:500 12px var(--mono);text-transform:uppercase;letter-spacing:.06em;padding:3px 8px;border-radius:99px;white-space:nowrap}
-.daten{font:500 13px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.pille{font:600 12px var(--body);text-transform:uppercase;letter-spacing:.06em;padding:3px 8px;border-radius:99px;white-space:nowrap}
+.daten{font:400 13px var(--body);color:var(--muted);font-variant-numeric:tabular-nums}
 .karte p{margin:0}
 .termin{font-weight:500}
 .brief{font-size:14px;color:var(--accent)}
