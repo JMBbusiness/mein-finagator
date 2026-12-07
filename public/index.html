@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SCHUFA-Check Prototyp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* Plan: ein Aktenblatt. Schmale Spalte, klare Linien, Marineblau als Akzent, Ampelfarben nur für den Status. */
+:root{--bg:#f3f5f8;--paper:#ffffff;--ink:#131a2b;--muted:#5a6478;--line:#d5dae3;--accent:#0b2a6b;--accent-ink:#ffffff;
+--rot:#b3261e;--gelb:#a86a00;--gruen:#1f7a44;--grau:#5f6672;--rot-bg:#fbe9e7;--gelb-bg:#fdf1d8;--gruen-bg:#e3f3e8;--grau-bg:#eceef2;
+--display:"IBM Plex Sans Condensed","Arial Narrow",sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0e1320;--paper:#171e2f;--ink:#e8ecf5;--muted:#9aa5bd;--line:#2c3650;--accent:#8fb0ff;--accent-ink:#0e1320;
+--rot:#ff8a80;--gelb:#f2c063;--gruen:#7fd6a0;--grau:#a8b0c0;--rot-bg:#3a1a1a;--gelb-bg:#3a2e12;--gruen-bg:#15301f;--grau-bg:#232a3b}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0e1320;--paper:#171e2f;--ink:#e8ecf5;--muted:#9aa5bd;--line:#2c3650;--accent:#8fb0ff;--accent-ink:#0e1320;
+--rot:#ff8a80;--gelb:#f2c063;--gruen:#7fd6a0;--grau:#a8b0c0;--rot-bg:#3a1a1a;--gelb-bg:#3a2e12;--gruen-bg:#15301f;--grau-bg:#232a3b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--body)}
+main{max-width:680px;margin:0 auto;padding:20px 16px 56px;display:flex;flex-direction:column;gap:20px}
+h1,h2{font-family:var(--display);font-weight:600;text-wrap:balance;margin:0}
+section{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px}
+button{font:500 16px var(--body);cursor:pointer;border-radius:4px;padding:10px 16px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink)}
+button.zweit{background:transparent;color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+.kopf{display:flex;flex-direction:column;gap:8px}
+.kopf h1{font-size:30px;line-height:1.1}
+.kopf p{margin:0;color:var(--muted);max-width:60ch}
+.marke{font:500 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.hinweis{font-size:14px;border-left:3px solid var(--accent);padding:6px 0 6px 12px;color:var(--muted)}
+</style>
+<header class="kopf">
+  <span class="marke">SchufaHelp · Prototyp</span>
+  <h1>Wann verschwinden deine SCHUFA-Einträge?</h1>
+  <p>Trag die Einträge aus deiner Datenkopie ein. Der Check rechnet mit den veröffentlichten Speicherfristen der Auskunfteien und zeigt dir je Eintrag eine Ampel.</p>
+  <p class="hinweis">Prototyp zum Durchklicken. Nichts wird gespeichert oder versendet. Die Einträge unten sind Beispieldaten, du kannst sie löschen und eigene eintragen.</p>
+</header>
+
+<style>
+.zeile{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:480px){.zeile{grid-template-columns:1fr}}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:500}
+input,select{font:400 16px var(--body);padding:9px 10px;border:1px solid var(--line);border-radius:4px;background:var(--paper);color:var(--ink);width:100%}
+.haken{flex-direction:row;align-items:flex-start;gap:8px;font-weight:400}
+.haken input{width:auto;margin-top:4px}
+form{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.fehler{color:var(--rot);font-size:14px;min-height:1.2em;margin:0}
+[hidden]{display:none!important}
+</style>
+<section aria-labelledby="h-neu">
+  <h2 id="h-neu">Eintrag hinzufügen</h2>
+  <form id="formular" novalidate>
+    <div class="zeile">
+      <label for="f-typ">Art des Eintrags
+        <select id="f-typ">
+          <option value="ausgeglichen">Ausgeglichene Forderung</option>
+          <option value="offen">Offene Forderung</option>
+          <option value="rsb">Restschuldbefreiung erteilt</option>
+          <option value="sv">Eintrag im Schuldnerverzeichnis</option>
+          <option value="anfrage">Anfrage</option>
+          <option value="vertrag">Beendeter Vertrag ohne Störung</option>
+        </select>
+      </label>
+      <label for="f-partner">Vertragspartner
+        <input id="f-partner" type="text" autocomplete="off" placeholder="z. B. Name der Bank">
+      </label>
+    </div>
+    <div class="zeile">
+      <label for="f-meldung" id="l-meldung"><span id="t-meldung">Datum der Meldung</span>
+        <input id="f-meldung" type="date">
+      </label>
+      <label for="f-stichtag" id="l-stichtag"><span id="t-stichtag">Datum des Ausgleichs</span>
+        <input id="f-stichtag" type="date">
+      </label>
+    </div>
+    <label class="haken" for="f-bezahlt" id="l-bezahlt" hidden><input id="f-bezahlt" type="checkbox"> Der Gläubiger ist inzwischen vollständig bezahlt.</label>
+    <label class="haken" for="f-bestritten" id="l-bestritten"><input id="f-bestritten" type="checkbox"> Ich habe dieser Forderung gegenüber dem Gläubiger widersprochen.</label>
+    <label class="haken" for="f-falsch"><input id="f-falsch" type="checkbox"> Der Eintrag ist aus meiner Sicht sachlich falsch.</label>
+    <p class="fehler" id="f-fehler" role="alert"></p>
+    <div><button type="submit">Eintrag hinzufügen</button></div>
+  </form>
+</section>
+
+<style>
+.kacheln{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+@media (max-width:480px){.kacheln{grid-template-columns:repeat(2,1fr)}}
+.kachel{border-radius:4px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.kachel b{font:500 26px/1 var(--mono);font-variant-numeric:tabular-nums}
+.kachel span{font-size:13px}
+.rot{color:var(--rot);background:var(--rot-bg)}.gelb{color:var(--gelb);background:var(--gelb-bg)}
+.gruen{color:var(--gruen);background:var(--gruen-bg)}.grau{color:var(--grau);background:var(--grau-bg)}
+.tor{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:14px;margin-top:6px}
+.tor .zeile{align-items:end}
+.klein{font-size:13px;color:var(--muted);margin:0}
+</style>
+<section aria-labelledby="h-erg">
+  <h2 id="h-erg">Dein Kurzergebnis</h2>
+  <div class="kacheln" id="kacheln" aria-live="polite"></div>
+  <div class="tor" id="tor">
+    <p style="margin:0">Die Auswertung je Eintrag mit Löschtermin und passendem Brief bekommst du per E-Mail. Mit der Anmeldung erhältst du auch unsere Tipps.</p>
+    <div class="zeile">
+      <label for="f-mail">Deine E-Mail-Adresse
+        <input id="f-mail" type="email" autocomplete="email" placeholder="name@beispiel.de">
+      </label>
+      <div><button type="button" id="b-mail">Auswertung anzeigen</button></div>
+    </div>
+    <p class="fehler" id="mail-fehler" role="alert"></p>
+    <p class="klein">Im Prototyp wird keine E-Mail verschickt. Die Auswertung erscheint direkt hier.</p>
+  </div>
+</section>
+
+<style>
+.liste{display:flex;flex-direction:column;gap:10px;margin-top:12px;padding:0;list-style:none}
+.karte{border:1px solid var(--line);border-left-width:6px;border-radius:4px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.karte.k-rot{border-left-color:var(--rot)}.karte.k-gelb{border-left-color:var(--gelb)}
+.karte.k-gruen{border-left-color:var(--gruen)}.karte.k-grau{border-left-color:var(--grau)}.karte.k-offen{border-left-color:var(--line)}
+.oben{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.oben strong{font-weight:600}
+.pille{font:500 12px var(--mono);text-transform:uppercase;letter-spacing:.06em;padding:3px 8px;border-radius:99px;white-space:nowrap}
+.daten{font:500 13px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.karte p{margin:0}
+.termin{font-weight:500}
+.brief{font-size:14px;color:var(--accent)}
+.weg{align-self:flex-start;font-size:13px;padding:4px 10px}
+</style>
+<section aria-labelledby="h-liste">
+  <h2 id="h-liste">Deine Einträge</h2>
+  <ul class="liste" id="liste"></ul>
+  <p class="klein" style="margin-top:12px">Berechnet nach den veröffentlichten Speicherfristen aus deinen Angaben. Keine rechtliche Prüfung deines Einzelfalls.</p>
+</section>
+
+<style>
+.paket{display:flex;flex-direction:column;gap:10px}
+.paket ul{margin:0;padding-left:20px}
+.preis{font:600 22px var(--display)}
+</style>
+<section class="paket" id="paket" aria-labelledby="h-paket" hidden>
+  <h2 id="h-paket">Die passenden Briefe</h2>
+  <p style="margin:0">Zu deinen Einträgen passen diese Schreiben. Im Briefpaket sind sie mit deinen Angaben vorausgefüllt.</p>
+  <ul id="briefe"></ul>
+  <p class="preis">Briefpaket: 27 € einmalig</p>
+  <div><button type="button" id="b-kauf">Briefpaket ansehen</button></div>
+  <p class="klein" id="kauf-hinweis" role="status"></p>
+</section>
+
+</main>
+<script>
+const TYPEN = {
+  ausgeglichen:{name:'Ausgeglichene Forderung', t1:'Datum der Meldung', t2:'Datum des Ausgleichs', negativ:true},
+  offen:{name:'Offene Forderung', t1:'Datum der letzten Meldung', t2:null, negativ:true},
+  rsb:{name:'Restschuldbefreiung erteilt', t1:null, t2:'Datum der Erteilung', sv:true},
+  sv:{name:'Eintrag im Schuldnerverzeichnis', t1:null, t2:'Datum der Eintragung', sv:true},
+  anfrage:{name:'Anfrage', t1:null, t2:'Datum der Anfrage'},
+  vertrag:{name:'Beendeter Vertrag ohne Störung', t1:null, t2:'Datum der Beendigung'}
+};
+const FARBEN = {rot:'Rot', gelb:'Gelb', gruen:'Grün', grau:'Grau'};
+
+function datum(s){ const [j,m,t] = s.split('-').map(Number); return new Date(j, m-1, t, 12); }
+function plusMonate(d, n){
+  const z = new Date(d.getFullYear(), d.getMonth()+n, 1, 12);
+  const letzter = new Date(z.getFullYear(), z.getMonth()+1, 0).getDate();
+  z.setDate(Math.min(d.getDate(), letzter));
+  return z;
+}
+function zeig(d){ return d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'}); }
+
+function bewerte(e, alle, heute){
+  const andereNegativ = alle.some(x => x!==e && TYPEN[x.typ].negativ);
+  const svOderInso = alle.some(x => x!==e && TYPEN[x.typ].sv);
+  let r;
+  if (e.typ==='ausgeglichen'){
+    const tage = Math.round((e.stichtag - e.meldung)/864e5);
+    const ende3 = plusMonate(e.stichtag,36), ende18 = plusMonate(e.stichtag,18);
+    const schnell = tage>=0 && tage<=100;
+    if (heute>=ende3) r={farbe:'rot', termin:ende3, text:'Der Ausgleich liegt mehr als drei Jahre zurück. Die Regelfrist ist nach deinen Angaben abgelaufen.', brief:'S3 Löschung nach Fristablauf'};
+    else if (schnell && !andereNegativ && !svOderInso){
+      if (heute>=ende18) r={farbe:'gelb', termin:ende18, text:'Ausgleich '+tage+' Tage nach der Meldung und keine weiteren Negativdaten in deiner Liste. Die verkürzte Frist von 18 Monaten könnte gelten und wäre dann abgelaufen.', brief:'S3 Löschung nach Fristablauf'};
+      else r={farbe:'gruen', termin:ende18, text:'Ausgleich '+tage+' Tage nach der Meldung. Die verkürzte Frist von 18 Monaten könnte gelten, solange keine weiteren Negativdaten dazukommen.'};
+    } else {
+      r={farbe:'gruen', termin:ende3, text: schnell ? 'Ausgleich innerhalb von 100 Tagen, aber deine Liste enthält weitere Negativdaten. Es gilt voraussichtlich die Regelfrist von drei Jahren.' : 'Es gilt voraussichtlich die Regelfrist von drei Jahren ab dem Ausgleich.'};
+    }
+  } else if (e.typ==='offen'){
+    r={farbe:'grau', termin:null, text:'Für offene Forderungen lässt sich kein Löschtermin berechnen. Die Frist von drei Jahren beginnt mit jeder neuen Meldung von vorn.', brief:'S4 Erledigung nachmelden, sobald bezahlt ist'};
+  } else if (e.typ==='rsb'){
+    const ende = plusMonate(e.stichtag,6);
+    r = heute>=ende ? {farbe:'rot', termin:ende, text:'Die Frist von sechs Monaten nach der Restschuldbefreiung ist nach deinen Angaben abgelaufen. Das gilt auch für die davon umfassten Forderungen.', brief:'S3 Löschung nach Fristablauf'}
+                    : {farbe:'gruen', termin:ende, text:'Die Frist von sechs Monaten nach der Restschuldbefreiung läuft noch.'};
+  } else if (e.typ==='sv'){
+    const ende = plusMonate(e.stichtag,36);
+    if (heute>=ende) r={farbe:'rot', termin:ende, text:'Die Eintragung ist älter als drei Jahre. Die Frist ist nach deinen Angaben abgelaufen.', brief:'S3 Löschung nach Fristablauf'};
+    else if (e.bezahlt) r={farbe:'gelb', termin:ende, text:'Der Gläubiger ist bezahlt. Du kannst beim Vollstreckungsgericht die vorzeitige Löschung beantragen.', brief:'S6 Vorzeitige Löschung im Schuldnerverzeichnis'};
+    else r={farbe:'gruen', termin:ende, text:'Die Eintragung bleibt in der Regel drei Jahre bestehen.'};
+  } else if (e.typ==='anfrage'){
+    const ende = plusMonate(e.stichtag,12);
+    r = heute>=ende ? {farbe:'gelb', termin:ende, text:'Die Anfrage ist älter als ein Jahr. Auf deinen Antrag endet die Speicherung.', brief:'S3 Löschung nach Fristablauf'}
+                    : {farbe:'gruen', termin:ende, text:'Ab diesem Tag kannst du das Ende der Speicherung beantragen. Ohne Antrag bleibt die Anfrage höchstens drei Jahre.'};
+  } else {
+    const ende = plusMonate(e.stichtag,36);
+    r = heute>=ende ? {farbe:'rot', termin:ende, text:'Der Vertrag ist seit mehr als drei Jahren beendet. Die Frist ist nach deinen Angaben abgelaufen.', brief:'S3 Löschung nach Fristablauf'}
+                    : {farbe:'gruen', termin:ende, text:'Störungsfreie Verträge bleiben drei Jahre nach der Beendigung gespeichert. Auf Antrag endet die Speicherung früher.'};
+  }
+  if (e.bestritten && TYPEN[e.typ].negativ && r.farbe!=='rot'){ r.farbe='gelb'; r.text+=' Du hast der Forderung widersprochen.'; r.brief='S5 Bestrittene Forderung einschränken lassen'; }
+  if (e.falsch && r.farbe!=='rot'){ r.farbe='gelb'; r.text+=' Du hast den Eintrag als falsch markiert.'; r.brief='S2 Falsche Daten berichtigen lassen'; }
+  return r;
+}
+
+if (typeof document !== 'undefined'){
+  const heute = new Date(); heute.setHours(12,0,0,0);
+  const vor = (monate, tage=0) => { const d = plusMonate(heute, -monate); d.setDate(d.getDate()-tage); return d; };
+  let eintraege = [
+    {typ:'ausgeglichen', partner:'Telefonanbieter (Beispiel)', meldung:vor(46), stichtag:vor(40)},
+    {typ:'anfrage', partner:'Bank (Beispiel)', meldung:null, stichtag:vor(18)},
+    {typ:'offen', partner:'Inkassobüro (Beispiel)', meldung:vor(8), stichtag:null},
+    {typ:'vertrag', partner:'Ratenkredit (Beispiel)', meldung:null, stichtag:vor(23)}
+  ];
+  let freigeschaltet = false;
+  const $ = id => document.getElementById(id);
+
+  function felder(){
+    const t = TYPEN[$('f-typ').value];
+    $('l-meldung').hidden = !t.t1; if (t.t1) $('t-meldung').textContent = t.t1;
+    $('l-stichtag').hidden = !t.t2; if (t.t2) $('t-stichtag').textContent = t.t2;
+    $('l-bezahlt').hidden = $('f-typ').value!=='sv';
+    $('l-bestritten').hidden = !t.negativ;
+  }
+
+  function zeichne(){
+    const erg = eintraege.map(e => bewerte(e, eintraege, heute));
+    const zahl = {rot:0, gelb:0, gruen:0, grau:0};
+    erg.forEach(r => zahl[r.farbe]++);
+    $('kacheln').innerHTML = Object.keys(FARBEN).map(f => '<div class="kachel '+f+'"><b>'+zahl[f]+'</b><span>'+FARBEN[f]+'</span></div>').join('');
+    $('tor').hidden = freigeschaltet || eintraege.length===0;
+    const liste = $('liste'); liste.textContent = '';
+    if (!eintraege.length){ const li=document.createElement('li'); li.className='klein'; li.textContent='Noch kein Eintrag. Füge oben den ersten hinzu.'; liste.append(li); }
+    eintraege.forEach((e,i) => {
+      const r = erg[i], t = TYPEN[e.typ];
+      const li = document.createElement('li'); li.className = 'karte ' + (freigeschaltet ? 'k-'+r.farbe : 'k-offen');
+      const oben = document.createElement('div'); oben.className='oben';
+      const titel = document.createElement('strong'); titel.textContent = t.name + (e.partner ? ' · ' + e.partner : '');
+      oben.append(titel);
+      if (freigeschaltet){ const p=document.createElement('span'); p.className='pille '+r.farbe; p.textContent=FARBEN[r.farbe]; oben.append(p); }
+      const daten = document.createElement('div'); daten.className='daten';
+      daten.textContent = [e.meldung && t.t1 ? t.t1+' '+zeig(e.meldung) : '', e.stichtag && t.t2 ? t.t2+' '+zeig(e.stichtag) : ''].filter(Boolean).join(' · ');
+      li.append(oben, daten);
+      if (freigeschaltet){
+        if (r.termin){ const tp=document.createElement('p'); tp.className='termin'; tp.textContent=(r.farbe==='rot' ? 'Frist abgelaufen seit ' : heute>=r.termin ? 'Stichtag erreicht am ' : 'Voraussichtliches Ende der Frist: ')+zeig(r.termin); li.append(tp); }
+        const tx=document.createElement('p'); tx.textContent=r.text; li.append(tx);
+        if (r.brief){ const b=document.createElement('p'); b.className='brief'; b.textContent='Passender Brief: '+r.brief; li.append(b); }
+      }
+      const weg=document.createElement('button'); weg.type='button'; weg.className='zweit weg'; weg.textContent='Eintrag entfernen';
+      weg.addEventListener('click', () => { eintraege.splice(i,1); zeichne(); });
+      li.append(weg); liste.append(li);
+    });
+    const briefe = [...new Set(erg.map(r => r.brief).filter(Boolean))];
+    $('paket').hidden = !(freigeschaltet && briefe.length);
+    $('briefe').innerHTML = ''; briefe.forEach(b => { const li=document.createElement('li'); li.textContent=b; $('briefe').append(li); });
+  }
+
+  $('f-typ').addEventListener('change', felder);
+  $('formular').addEventListener('submit', ev => {
+    ev.preventDefault();
+    const typ = $('f-typ').value, t = TYPEN[typ];
+    const m = $('f-meldung').value, s = $('f-stichtag').value;
+    if ((t.t1 && !m) || (t.t2 && !s)){ $('f-fehler').textContent='Bitte trag das Datum ein, es steht in deiner Datenkopie.'; return; }
+    const e = {typ, partner:$('f-partner').value.trim(), meldung: t.t1 ? datum(m) : null, stichtag: t.t2 ? datum(s) : null,
+      bezahlt:$('f-bezahlt').checked && typ==='sv', bestritten:$('f-bestritten').checked && !!t.negativ, falsch:$('f-falsch').checked};
+    if (e.meldung && e.stichtag && e.stichtag < e.meldung){ $('f-fehler').textContent='Der Ausgleich liegt vor der Meldung. Bitte prüf die beiden Daten.'; return; }
+    if ((e.meldung||e.stichtag) > heute){ $('f-fehler').textContent='Das Datum liegt in der Zukunft. Bitte prüf die Eingabe.'; return; }
+    $('f-fehler').textContent=''; eintraege.push(e); $('formular').reset(); felder(); zeichne();
+  });
+  $('b-mail').addEventListener('click', () => {
+    const v = $('f-mail').value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)){ $('mail-fehler').textContent='Bitte gib eine gültige E-Mail-Adresse ein, zum Beispiel name@beispiel.de.'; return; }
+    $('mail-fehler').textContent=''; freigeschaltet = true; zeichne();
+  });
+  $('b-kauf').addEventListener('click', () => { $('kauf-hinweis').textContent='Im Prototyp ist der Kauf noch nicht angebunden. Hier führt der Knopf später zur Bestellseite.'; });
+  felder(); zeichne();
+}
+if (typeof module !== 'undefined') module.exports = {bewerte, plusMonate, datum, TYPEN};
+</script>
+</body>
+</html>
