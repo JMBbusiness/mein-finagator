@@ -108,14 +108,14 @@ fieldset input{width:auto}
 
 <section id="hochladen" aria-labelledby="h-hoch" hidden>
   <h2 id="h-hoch">Auskunft hochladen</h2>
-  <p>Die Auskunft als PDF oder je Seite ein Foto, höchstens zehn Seiten. Fotos bitte gerade, scharf und ohne Schatten.</p>
+  <p>Die Auskunft als PDF oder je Seite ein Foto, höchstens 30 Seiten. Fotos bitte gerade, scharf und ohne Schatten.</p>
   <ul class="dateien" id="dateien"></ul>
   <label for="f-datei"><span id="t-datei">Datei oder Fotos auswählen</span>
     <input id="f-datei" type="file" accept="image/*,application/pdf" multiple>
   </label>
   <label class="haken" for="f-ok"><input id="f-ok" type="checkbox"> Ich bin einverstanden, dass die Datei zum Auslesen an unseren Server und von dort an den KI-Dienst der Hetzner Online GmbH in Deutschland übertragen wird. Sie wird nur ausgelesen und danach nicht gespeichert.</label>
   <div class="knoepfe"><button type="button" id="b-lesen">Auskunft auslesen</button><button type="button" class="zweit" id="b-tippen">Lieber selbst eintippen</button></div>
-  <div class="warten" id="warten" role="status" hidden><div class="rad" aria-hidden="true"></div><p><strong>Die Auskunft wird ausgelesen.</strong><br><span id="warte-zeit">Das dauert bis zu einer Minute.</span></p></div>
+  <div class="warten" id="warten" role="status" hidden><div class="rad" aria-hidden="true"></div><p><strong>Die Auskunft wird ausgelesen.</strong><br><span id="warte-zeit">Das kann bei vielen Seiten ein bis zwei Minuten dauern.</span></p></div>
   <p id="lese-status" role="status" aria-live="polite"></p>
 </section>
 
@@ -483,11 +483,11 @@ if (typeof document !== 'undefined'){
     const status = t => { $('lese-status').textContent = t; };
     const wahl = gewaehlt.slice();
     if (!wahl.length) return status('Bitte zuerst eine Datei oder Fotos auswählen.');
-    if (wahl.length>10) return status('Bitte höchstens zehn Dateien auf einmal.');
+    if (wahl.length>30) return status('Bitte höchstens 30 Dateien auf einmal.');
     if (!$('f-ok').checked) return status('Bitte zuerst das Häkchen zur Übertragung setzen.');
     $('b-lesen').disabled = true; status('');
-    const beginn = Date.now(); $('warte-zeit').textContent = 'Das dauert bis zu einer Minute.'; $('warten').hidden = false;
-    const uhr = setInterval(() => { $('warte-zeit').textContent = 'Seit ' + Math.round((Date.now()-beginn)/1000) + ' Sekunden. Das dauert bis zu einer Minute.'; }, 1000);
+    const beginn = Date.now(); $('warte-zeit').textContent = 'Das kann bei vielen Seiten ein bis zwei Minuten dauern.'; $('warten').hidden = false;
+    const uhr = setInterval(() => { $('warte-zeit').textContent = 'Seit ' + Math.round((Date.now()-beginn)/1000) + ' Sekunden. Das kann bei vielen Seiten ein bis zwei Minuten dauern.'; }, 1000);
     try {
       const dateien = [];
       for (const d of wahl){
@@ -499,7 +499,7 @@ if (typeof document !== 'undefined'){
       if (!bereit || !bereit.bereit) throw new Error('Die Erkennung ist auf dem Server noch nicht eingerichtet.');
       const antwort = await fetch('api/einlesen', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({dateien})});
       const erg = await antwort.json().catch(() => ({}));
-      if (!antwort.ok) throw new Error(erg.fehler || 'Die Erkennung hat nicht funktioniert.');
+      if (!antwort.ok) throw new Error((erg.fehler || 'Die Erkennung hat nicht funktioniert.') + (erg.schritt ? ' [Stelle: ' + erg.schritt + (erg.art ? ', ' + erg.art : '') + ']' : ''));
       if (!erg.ist_schufa || !erg.eintraege.length) throw new Error('Darin war keine SCHUFA-Auskunft zu erkennen. Bitte ein anderes Foto versuchen oder die Einträge eintippen.');
       const neu = erg.eintraege.filter(e => TYPEN[e.typ]).map(e => {
         const x = {typ:e.typ, partner:e.partner, meldung: TYPEN[e.typ].t1 && e.meldung ? datum(e.meldung) : null, stichtag: TYPEN[e.typ].t2 && e.stichtag ? datum(e.stichtag) : null, notiz:e.unsicher ? e.notiz : ''};
