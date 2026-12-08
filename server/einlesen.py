@@ -71,13 +71,18 @@ def frage_ki(bilder):
                                      headers={"Content-Type": "application/json", "Authorization": "Bearer " + TOKEN})
     with urllib.request.urlopen(anfrage, timeout=120) as antwort:
         daten = json.loads(antwort.read())
-    return daten["choices"][0]["message"]["content"]
+    nachricht = daten["choices"][0]["message"]
+    inhalt = nachricht.get("content")
+    if isinstance(inhalt, list): inhalt = "".join(t.get("text", "") for t in inhalt if isinstance(t, dict))
+    return inhalt or nachricht.get("reasoning_content") or ""
 
 DATUM = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 def saeubern(text):
-    m = re.search(r"\{.*\}", text or "", re.S)
-    roh = json.loads(m.group(0)) if m else {}
+    text = re.sub(r"<think>.*?</think>", "", text or "", flags=re.S)
+    m = re.search(r"\{.*\}", text, re.S)
+    if not m: raise ValueError("keine JSON-Antwort")
+    roh = json.loads(m.group(0))
     aus = []
     for e in (roh.get("eintraege") or [])[:80]:
         if not isinstance(e, dict): continue
@@ -111,6 +116,7 @@ class Bedienung(BaseHTTPRequestHandler):
             if not isinstance(dateien, list) or not dateien: raise ValueError
         except Exception:
             return self.antwort(400, {"fehler": "Die Anfrage ließ sich nicht lesen."})
+        schritt = "datei"
         try:
             bilder = []
             for d in dateien[:MAX_SEITEN]:
@@ -120,11 +126,17 @@ class Bedienung(BaseHTTPRequestHandler):
                 else: return self.antwort(415, {"fehler": "Bitte Fotos (JPG, PNG) oder ein PDF hochladen."})
             bilder = bilder[:MAX_SEITEN]
             if not bilder: return self.antwort(422, {"fehler": "Die Datei ließ sich nicht öffnen."})
-            ergebnis = saeubern(frage_ki(bilder))
+            schritt = "ki"; text = frage_ki(bilder)
+            schritt = "antwort"; ergebnis = saeubern(text)
         except urllib.error.HTTPError as f:
-            return self.antwort(502, {"fehler": "Der KI-Dienst hat abgelehnt (Code %d)." % f.code})
-        except Exception:
-            return self.antwort(502, {"fehler": "Die Erkennung hat nicht funktioniert. Bitte noch einmal versuchen oder die Einträge eintippen."})
+            # nur Statuscode und Fehlerart des Dienstes festhalten, niemals Inhalte der Datei
+            try: art = str(json.loads(f.read()).get("error", {}).get("message", ""))[:200]
+            except Exception: art = ""
+            print("einlesen: KI-Dienst %d %s (%d Seiten)" % (f.code, art, len(bilder)), file=sys.stderr, flush=True)
+            return self.antwort(502, {"fehler": "Der KI-Dienst hat abgelehnt (Code %d)." % f.code, "schritt": "ki"})
+        except Exception as f:
+            print("einlesen: Schritt %s, %s (%d Seiten)" % (schritt, type(f).__name__, len(bilder)), file=sys.stderr, flush=True)
+            return self.antwort(502, {"fehler": "Die Erkennung hat nicht funktioniert. Bitte noch einmal versuchen oder die Einträge eintippen.", "schritt": schritt, "art": type(f).__name__})
         finally:
             daten = dateien = bilder = None
         self.antwort(200, ergebnis)
