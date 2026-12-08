@@ -65,6 +65,11 @@ fieldset input{width:auto}
 #hochladen{display:flex;flex-direction:column;gap:12px}
 #hochladen p{margin:0}
 #lese-status{min-height:1.5em;font-weight:600}
+.warten{display:flex;align-items:center;gap:14px;border:1px solid var(--line);border-radius:6px;padding:14px 16px;background:var(--bg)}
+.warten p{margin:0}
+.rad{width:34px;height:34px;flex:none;border-radius:50%;border:4px solid var(--line);border-top-color:var(--gold);animation:dreh 1s linear infinite}
+@keyframes dreh{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.rad{border-top-color:var(--line);border-style:dashed}}
 .pruefen{font:600 12px var(--body);color:var(--gelb);background:var(--gelb-bg);border-radius:99px;padding:3px 8px;white-space:nowrap}
 .knoepfe{display:flex;gap:8px;flex-wrap:wrap}
 .dateien{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
@@ -110,6 +115,7 @@ fieldset input{width:auto}
   </label>
   <label class="haken" for="f-ok"><input id="f-ok" type="checkbox"> Ich bin einverstanden, dass die Datei zum Auslesen an unseren Server und von dort an den KI-Dienst der Hetzner Online GmbH in Deutschland übertragen wird. Sie wird nur ausgelesen und danach nicht gespeichert.</label>
   <div class="knoepfe"><button type="button" id="b-lesen">Auskunft auslesen</button><button type="button" class="zweit" id="b-tippen">Lieber selbst eintippen</button></div>
+  <div class="warten" id="warten" role="status" hidden><div class="rad" aria-hidden="true"></div><p><strong>Die Auskunft wird ausgelesen.</strong><br><span id="warte-zeit">Das dauert bis zu einer Minute.</span></p></div>
   <p id="lese-status" role="status" aria-live="polite"></p>
 </section>
 
@@ -479,7 +485,9 @@ if (typeof document !== 'undefined'){
     if (!wahl.length) return status('Bitte zuerst eine Datei oder Fotos auswählen.');
     if (wahl.length>10) return status('Bitte höchstens zehn Dateien auf einmal.');
     if (!$('f-ok').checked) return status('Bitte zuerst das Häkchen zur Übertragung setzen.');
-    $('b-lesen').disabled = true; status('Die Auskunft wird ausgelesen. Das dauert bis zu einer Minute.');
+    $('b-lesen').disabled = true; status('');
+    const beginn = Date.now(); $('warte-zeit').textContent = 'Das dauert bis zu einer Minute.'; $('warten').hidden = false;
+    const uhr = setInterval(() => { $('warte-zeit').textContent = 'Seit ' + Math.round((Date.now()-beginn)/1000) + ' Sekunden. Das dauert bis zu einer Minute.'; }, 1000);
     try {
       const dateien = [];
       for (const d of wahl){
@@ -502,7 +510,7 @@ if (typeof document !== 'undefined'){
       status(neu.length + ' Einträge erkannt. Bitte jeden kurz mit der Auskunft vergleichen.' + (laufend ? ' ' + laufend + ' laufende Verträge ohne Störung sind weggelassen, für sie läuft keine Frist.' : '') + (unklar ? ' ' + unklar + ' Einträge ließen sich nicht zuordnen.' : ''));
       gewaehlt = []; zeigeDateien(); $('h-liste').scrollIntoView();
     } catch (f) { status(f.message || 'Die Erkennung hat nicht funktioniert.'); }
-    $('b-lesen').disabled = false;
+    clearInterval(uhr); $('warten').hidden = true; $('b-lesen').disabled = false;
   });
   function starteCheck(){
     document.body.dataset.stufe = 'check';
