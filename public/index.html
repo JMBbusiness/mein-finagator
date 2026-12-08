@@ -37,10 +37,10 @@ button.zweit{background:transparent;color:var(--accent)}
 .kopf-oben>div{display:flex;flex-direction:column;gap:6px;min-width:0}
 .logo{width:84px;height:84px;flex:none}
 @media (max-width:480px){.logo{width:60px;height:60px}.kopf h1{font-size:22px}}
-.schalter{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:13px;color:var(--band-muted);border-top:1px solid rgba(255,255,255,.18);padding-top:12px;margin-top:4px}
+.schalter{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:13px;color:var(--muted)}
 .gruppe{display:flex;align-items:center;gap:6px}
-.gruppe button{font:600 13px var(--body);padding:5px 10px;min-height:32px;background:transparent;color:var(--band-ink);border:1px solid rgba(255,255,255,.45)}
-.gruppe button[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:#00143f}
+.gruppe button{font:600 13px var(--body);padding:5px 10px;min-height:32px;background:transparent;color:var(--accent);border:1px solid var(--line)}
+.gruppe button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .kopf :focus-visible{outline-color:#ffffff}
 .wahl{display:flex;flex-direction:column;gap:12px;border-left:6px solid var(--gold)}
 .wahl p{margin:0}
@@ -48,7 +48,7 @@ button.zweit{background:transparent;color:var(--accent)}
 .inhalt{display:flex;flex-direction:column;gap:20px}
 body[data-stufe="fragen"] .inhalt{display:none}
 body[data-stufe="check"] #fragen{display:none}
-body[data-anrede="offen"] .gruppe-anrede{display:none}
+body:not([data-frei]) .gruppe-anrede{display:none}
 #fragen{display:flex;flex-direction:column;gap:12px;border-left:6px solid var(--gold)}
 #fragen p{margin:0}
 .fortschritt{font:600 12px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
@@ -83,10 +83,6 @@ fieldset input{width:auto}
   </div>
   <p>Erst ein paar kurze Fragen, dann die Einträge, dann die Ampel: was weg kann, was noch läuft und was sich tun lässt.</p>
   <p class="hinweis">Prototyp zum Durchklicken. Nichts wird versendet oder bei uns gespeichert.</p>
-  <div class="schalter">
-    <div class="gruppe gruppe-anrede" role="group" aria-label="Anrede"><span>Anrede</span><button type="button" data-anrede="du">Du</button><button type="button" data-anrede="sie">Sie</button></div>
-    <div class="gruppe" role="group" aria-label="Ansicht"><span>Ansicht</span><button type="button" data-ansicht="auto">Automatisch</button><button type="button" data-ansicht="light">Hell</button><button type="button" data-ansicht="dark">Dunkel</button></div>
-  </div>
 </header>
 
 <section id="fragen" aria-labelledby="frage-titel">
@@ -234,6 +230,11 @@ form{display:flex;flex-direction:column;gap:12px;margin-top:12px}
 
 </div>
 <p style="font-size:14px;margin:0;display:flex;gap:16px"><a href="impressum.html" style="color:var(--accent)">Impressum</a><a href="datenschutz.html" style="color:var(--accent)">Datenschutz</a></p>
+<div class="schalter">
+    <div class="gruppe gruppe-anrede" role="group" aria-label="Anrede"><span>Anrede</span><button type="button" data-anrede="du">Du</button><button type="button" data-anrede="sie">Sie</button></div>
+    <div class="gruppe" role="group" aria-label="Ansicht"><span>Ansicht</span><button type="button" data-ansicht="auto">Automatisch</button><button type="button" data-ansicht="light">Hell</button><button type="button" data-ansicht="dark">Dunkel</button></div>
+</div>
+
 </main>
 <script>
 const TYPEN = {
@@ -395,7 +396,7 @@ if (typeof document !== 'undefined'){
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return fehler('Bitte eine gültige E-Mail-Adresse eintragen, zum Beispiel name@beispiel.de.');
     fehler(''); anrede = wahl.value; merke.setz('fn-anrede', anrede); freigeschaltet = true;
     $('gruss').textContent = anrede==='du' ? 'Hallo ' + vor + ', hier ist deine Auswertung.' : 'Guten Tag ' + vor + ' ' + nach + ', hier ist Ihre Auswertung.';
-    $('gruss').hidden = false; einstellen(); zeichne();
+    $('gruss').hidden = false; document.body.dataset.frei = '1'; einstellen(); zeichne();
   });
   $('b-kauf').addEventListener('click', () => { $('kauf-hinweis').textContent='Im Prototyp ist der Kauf noch nicht angebunden. Hier führt der Knopf später zur Bestellseite.'; });
   const FRAGEN = {
@@ -473,7 +474,7 @@ if (typeof document !== 'undefined'){
         x.pruefen = e.unsicher || fehlt(x); return x;
       });
       const laufend = erg.eintraege.filter(e => e.typ==='laufend').length, unklar = erg.eintraege.filter(e => e.typ==='unbekannt').length;
-      eintraege = neu; freigeschaltet = false; $('gruss').hidden = true; zeichne();
+      eintraege = neu; freigeschaltet = false; $('gruss').hidden = true; delete document.body.dataset.frei; zeichne();
       status(neu.length + ' Einträge erkannt. Bitte jeden kurz mit der Auskunft vergleichen.' + (laufend ? ' ' + laufend + ' laufende Verträge ohne Störung sind weggelassen, für sie läuft keine Frist.' : '') + (unklar ? ' ' + unklar + ' Einträge ließen sich nicht zuordnen.' : ''));
       $('f-datei').value = ''; $('h-liste').scrollIntoView();
     } catch (f) { status(f.message || 'Das Auslesen hat nicht geklappt.'); }
