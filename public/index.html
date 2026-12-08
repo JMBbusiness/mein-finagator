@@ -62,6 +62,11 @@ fieldset legend{font-weight:500;padding:0;margin-bottom:4px}
 fieldset label{flex-direction:row;align-items:center;gap:6px;font-weight:400;min-height:32px}
 fieldset input{width:auto}
 #gruss{font-weight:600;margin:0 0 4px}
+#hochladen{display:flex;flex-direction:column;gap:12px}
+#hochladen p{margin:0}
+#lese-status{min-height:1.5em;font-weight:600}
+.pruefen{font:600 12px var(--body);color:var(--gelb);background:var(--gelb-bg);border-radius:99px;padding:3px 8px;white-space:nowrap}
+.knoepfe{display:flex;gap:8px;flex-wrap:wrap}
 .kopf{display:flex;flex-direction:column;gap:8px;background:var(--band);color:var(--band-ink);border-radius:6px;padding:22px 18px;border-bottom:3px solid var(--gold)}
 .kopf h1{font-size:28px;line-height:1.15;color:var(--band-ink)}
 .kopf p{margin:0;color:var(--band-muted);max-width:60ch}
@@ -94,6 +99,17 @@ fieldset input{width:auto}
 
 <div class="inhalt">
 <p class="klein" id="weg-hinweis" style="margin:0"></p>
+
+<section id="hochladen" aria-labelledby="h-hoch" hidden>
+  <h2 id="h-hoch">Auskunft hochladen</h2>
+  <p>Die Auskunft als PDF oder je Seite ein Foto, höchstens zehn Seiten. Fotos bitte gerade, scharf und ohne Schatten.</p>
+  <label for="f-datei">Datei oder Fotos auswählen
+    <input id="f-datei" type="file" accept="image/*,application/pdf" multiple>
+  </label>
+  <label class="haken" for="f-ok"><input id="f-ok" type="checkbox"> Ich bin einverstanden, dass die Datei zum Auslesen an unseren Server und von dort an den KI-Dienst der Hetzner Online GmbH in Deutschland übertragen wird. Sie wird nur ausgelesen und danach nicht gespeichert.</label>
+  <div class="knoepfe"><button type="button" id="b-lesen">Auskunft auslesen</button><button type="button" class="zweit" id="b-tippen">Lieber selbst eintippen</button></div>
+  <p id="lese-status" role="status" aria-live="polite"></p>
+</section>
 
 <style>
 .zeile{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -306,6 +322,7 @@ if (typeof document !== 'undefined'){
   }));
   document.querySelectorAll('button[data-ansicht]').forEach(b => b.addEventListener('click', () => { ansicht = b.dataset.ansicht; merke.setz('fn-ansicht', ansicht); einstellen(); }));
 
+  function fehlt(e){ const t = TYPEN[e.typ]; return (t.t1 && !e.meldung) || (t.t2 && !e.stichtag); }
   function felder(){
     const t = TYPEN[$('f-typ').value];
     $('l-meldung').hidden = !t.t1; if (t.t1) $('t-meldung').textContent = t.t1;
@@ -315,7 +332,7 @@ if (typeof document !== 'undefined'){
   }
 
   function zeichne(){
-    const erg = eintraege.map(e => bewerte(e, eintraege, heute));
+    const erg = eintraege.map(e => fehlt(e) ? {farbe:'grau', termin:null, text:'Für diesen Eintrag fehlt ein Datum. Bitte bearbeiten und ergänzen.'} : bewerte(e, eintraege, heute));
     const zahl = {rot:0, gelb:0, gruen:0, grau:0};
     erg.forEach(r => zahl[r.farbe]++);
     $('kacheln').innerHTML = Object.keys(FARBEN).map(f => '<div class="kachel '+f+'"><b>'+zahl[f]+'</b><span>'+FARBEN[f]+'</span></div>').join('');
@@ -328,10 +345,12 @@ if (typeof document !== 'undefined'){
       const oben = document.createElement('div'); oben.className='oben';
       const titel = document.createElement('strong'); titel.textContent = t.name + (e.partner ? ' · ' + e.partner : '');
       oben.append(titel);
+      if (e.pruefen){ const m=document.createElement('span'); m.className='pruefen'; m.textContent='Bitte prüfen'; oben.append(m); }
       if (freigeschaltet){ const p=document.createElement('span'); p.className='pille '+r.farbe; p.textContent=FARBEN[r.farbe]; oben.append(p); }
       const daten = document.createElement('div'); daten.className='daten';
       daten.textContent = [e.meldung && t.t1 ? t.t1+' '+zeig(e.meldung) : '', e.stichtag && t.t2 ? t.t2+' '+zeig(e.stichtag) : ''].filter(Boolean).join(' · ');
       li.append(oben, daten);
+      if (e.notiz){ const n=document.createElement('p'); n.className='klein'; n.textContent='Beim Auslesen unklar: '+e.notiz; li.append(n); }
       if (freigeschaltet){
         if (r.termin){ const tp=document.createElement('p'); tp.className='termin'; tp.textContent=(r.farbe==='rot' ? 'Frist abgelaufen seit ' : heute>=r.termin ? 'Stichtag erreicht am ' : 'Voraussichtliches Ende der Frist: ')+zeig(r.termin); li.append(tp); }
         const tx=document.createElement('p'); tx.textContent=an(r.text); li.append(tx);
@@ -339,7 +358,15 @@ if (typeof document !== 'undefined'){
       }
       const weg=document.createElement('button'); weg.type='button'; weg.className='zweit weg'; weg.textContent='Eintrag entfernen';
       weg.addEventListener('click', () => { eintraege.splice(i,1); zeichne(); });
-      li.append(weg); liste.append(li);
+      const aendern=document.createElement('button'); aendern.type='button'; aendern.className='zweit weg'; aendern.textContent='Bearbeiten';
+      aendern.addEventListener('click', () => {
+        const iso = d => d ? d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0') : '';
+        $('f-typ').value=e.typ; felder(); $('f-partner').value=e.partner||''; $('f-meldung').value=iso(e.meldung); $('f-stichtag').value=iso(e.stichtag);
+        $('f-bezahlt').checked=!!e.bezahlt; $('f-bestritten').checked=!!e.bestritten; $('f-falsch').checked=!!e.falsch;
+        eintraege.splice(i,1); zeichne(); $('h-neu').scrollIntoView(); $('f-partner').focus();
+      });
+      const reihe=document.createElement('div'); reihe.className='knoepfe'; reihe.append(aendern, weg);
+      li.append(reihe); liste.append(li);
     });
     const briefe = [...new Set(erg.map(r => r.brief).filter(Boolean))];
     $('paket').hidden = !(freigeschaltet && briefe.length);
@@ -414,9 +441,48 @@ if (typeof document !== 'undefined'){
     $('zurueck').hidden = pfad.length<2;
     if (fokus) $('frage-titel').focus();
   }
+  async function verkleinern(datei){
+    const bild = await createImageBitmap(datei);
+    const f = Math.min(1, 2200 / Math.max(bild.width, bild.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bild.width*f); c.height = Math.round(bild.height*f);
+    c.getContext('2d').drawImage(bild, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.85).split(',')[1];
+  }
+  function alsBase64(datei){ return new Promise((ok, nein) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = nein; r.readAsDataURL(datei); }); }
+  $('b-tippen').addEventListener('click', () => { $('hochladen').hidden = true; $('h-neu').scrollIntoView(); });
+  $('b-lesen').addEventListener('click', async () => {
+    const status = t => { $('lese-status').textContent = t; };
+    const wahl = [...$('f-datei').files];
+    if (!wahl.length) return status('Bitte zuerst eine Datei oder Fotos auswählen.');
+    if (wahl.length>10) return status('Bitte höchstens zehn Seiten auf einmal.');
+    if (!$('f-ok').checked) return status('Bitte zuerst das Häkchen zur Übertragung setzen.');
+    $('b-lesen').disabled = true; status('Die Auskunft wird ausgelesen. Das dauert bis zu einer Minute.');
+    try {
+      const dateien = [];
+      for (const d of wahl){
+        if (d.type==='application/pdf') dateien.push({art:'application/pdf', daten: await alsBase64(d)});
+        else if (d.type.startsWith('image/')) dateien.push({art:'image/jpeg', daten: await verkleinern(d)});
+        else throw new Error('Bitte Fotos oder ein PDF auswählen.');
+      }
+      const antwort = await fetch('api/einlesen', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({dateien})});
+      const erg = await antwort.json().catch(() => ({}));
+      if (!antwort.ok) throw new Error(erg.fehler || 'Das Auslesen hat nicht geklappt.');
+      if (!erg.ist_schufa || !erg.eintraege.length) throw new Error('Darin war keine SCHUFA-Auskunft zu erkennen. Bitte ein anderes Foto versuchen oder die Einträge eintippen.');
+      const neu = erg.eintraege.filter(e => TYPEN[e.typ]).map(e => {
+        const x = {typ:e.typ, partner:e.partner, meldung: TYPEN[e.typ].t1 && e.meldung ? datum(e.meldung) : null, stichtag: TYPEN[e.typ].t2 && e.stichtag ? datum(e.stichtag) : null, notiz:e.unsicher ? e.notiz : ''};
+        x.pruefen = e.unsicher || fehlt(x); return x;
+      });
+      const laufend = erg.eintraege.filter(e => e.typ==='laufend').length, unklar = erg.eintraege.filter(e => e.typ==='unbekannt').length;
+      eintraege = neu; freigeschaltet = false; $('gruss').hidden = true; zeichne();
+      status(neu.length + ' Einträge erkannt. Bitte jeden kurz mit der Auskunft vergleichen.' + (laufend ? ' ' + laufend + ' laufende Verträge ohne Störung sind weggelassen, für sie läuft keine Frist.' : '') + (unklar ? ' ' + unklar + ' Einträge ließen sich nicht zuordnen.' : ''));
+      $('f-datei').value = ''; $('h-liste').scrollIntoView();
+    } catch (f) { status(f.message || 'Das Auslesen hat nicht geklappt.'); }
+    $('b-lesen').disabled = false;
+  });
   function starteCheck(){
     document.body.dataset.stufe = 'check';
-    $('weg-hinweis').textContent = antworten.weg==='upload' ? 'Das Hochladen ist im Prototyp noch nicht angebunden. Bis dahin bitte die Einträge eintippen. Unten stehen Beispieleinträge, sie lassen sich entfernen.'
+    $('hochladen').hidden = antworten.weg!=='upload';
+    $('weg-hinweis').textContent = antworten.weg==='upload' ? 'Unten stehen noch Beispieleinträge. Nach dem Auslesen werden sie durch die erkannten Einträge ersetzt.'
       : antworten.weg==='hand' ? 'Unten stehen Beispieleinträge. Sie lassen sich entfernen und durch eigene ersetzen.'
       : 'Unten stehen Beispieleinträge, damit sichtbar wird, wie der Check arbeitet.';
     window.scrollTo(0, 0);
