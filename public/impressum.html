@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Impressum · SchufaHelp-Check</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="seite.css">
+</head>
+<body>
+<main>
+<header class="kopf">
+  <img src="logo/schufahelp-emblem-dunkel.svg" alt="SchufaHelp, ein Projekt von Financial Navigator">
+  <div><span class="marke">Financial Navigator · SchufaHelp</span><h1>Impressum</h1></div>
+</header>
+<section class="entwurf"><h2>Entwurf</h2><p>Dieser Text ist ein Entwurf und noch nicht rechtlich geprüft. Gelb markierte Angaben fehlen noch.</p></section>
+<section>
+  <h2>Angaben gemäß § 5 DDG</h2>
+  <p>Proteus GmbH<br>Burkhardstraße 1, Suite 24<br>30163 Hannover</p>
+  <p>Vertreten durch: <span class="offen">[Geschäftsführer, Vor- und Nachname]</span></p>
+</section>
+<section>
+  <h2>Kontakt</h2>
+  <p>E-Mail: <span class="offen">[E-Mail-Adresse]</span><br>Telefon: <span class="offen">[Telefonnummer]</span></p>
+</section>
+<section>
+  <h2>Registereintrag</h2>
+  <p>Registergericht: <span class="offen">[Amtsgericht]</span><br>Registernummer: <span class="offen">[HRB-Nummer]</span></p>
+  <p>Umsatzsteuer-Identifikationsnummer gemäß § 27a UStG: <span class="offen">[USt-IdNr., falls vorhanden]</span></p>
+</section>
+<section>
+  <h2>Inhaltlich verantwortlich</h2>
+  <p><span class="offen">[Vor- und Nachname]</span>, Anschrift wie oben</p>
+</section>
+<section>
+  <h2>Keine Rechtsberatung</h2>
+  <p data-t="Der Check rechnet mit allgemein veröffentlichten Speicherfristen aus {deinen|Ihren} Angaben. Er prüft keinen Einzelfall und ersetzt keine Rechtsberatung."></p>
+</section>
+<section>
+  <h2>Verbraucherstreitbeilegung</h2>
+  <p>Wir sind nicht bereit und nicht verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.</p>
+</section>
+<p class="fuss"><a href="./">Zurück zum Check</a><a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a></p>
+</main>
+<script>
+(function(){
+  var a=null,v=null; try{a=localStorage.getItem('fn-anrede');v=localStorage.getItem('fn-ansicht');}catch(e){}
+  if(v==='light'||v==='dark') document.documentElement.dataset.theme=v;
+  document.querySelectorAll('[data-t]').forEach(function(el){ el.textContent=el.dataset.t.replace(/\{([^|{}]*)\|([^|{}]*)\}/g,function(m,du,sie){return a==='du'?du:sie;}); });
+})();
+</script>
+</body>
+</html>

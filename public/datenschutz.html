@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Datenschutz · SchufaHelp-Check</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="seite.css">
+</head>
+<body>
+<main>
+<header class="kopf">
+  <img src="logo/schufahelp-emblem-dunkel.svg" alt="SchufaHelp, ein Projekt von Financial Navigator">
+  <div><span class="marke">Financial Navigator · SchufaHelp</span><h1>Datenschutz</h1></div>
+</header>
+<section class="entwurf"><h2>Entwurf</h2><p>Dieser Text beschreibt den jetzigen Prototyp und ist noch nicht rechtlich geprüft. Vor dem Start kommen Abschnitte zum E-Mail-Versand, zum Einlesen der Auskunft und zur Bezahlung hinzu. Gelb markierte Angaben fehlen noch.</p></section>
+<section>
+  <h2>1. Verantwortlicher</h2>
+  <p>Proteus GmbH, Burkhardstraße 1, Suite 24, 30163 Hannover<br>E-Mail: <span class="offen">[E-Mail-Adresse]</span></p>
+</section>
+<section>
+  <h2>2. Aufruf der Seite</h2>
+  <p data-t="Wenn {du|Sie} die Seite {aufrufst|aufrufen}, verarbeitet der Server {deine|Ihre} IP-Adresse, um die Seite auszuliefern. Rechtsgrundlage ist Art. 6 Abs. 1 Buchstabe f DSGVO; unser Interesse ist der technische Betrieb."></p>
+  <p>Die Seite liegt auf einem Server der Hetzner Online GmbH, Industriestraße 25, 91710 Gunzenhausen, am Standort Nürnberg. <span class="offen">[Vertrag zur Auftragsverarbeitung mit Hetzner abschließen]</span> <span class="offen">[Prüfen: Speichert der Server Zugriffsprotokolle, und wie lange?]</span></p>
+</section>
+<section>
+  <h2>3. Eingaben im Check</h2>
+  <p data-t="Die Einträge, die {du|Sie} im Check {einträgst|eintragen}, bleiben in {deinem|Ihrem} Browser. Sie werden nicht an uns übertragen und nicht gespeichert. Wenn {du|Sie} die Seite {schließt|schließen}, sind sie weg."></p>
+  <p>Im Prototyp wird auch die E-Mail-Adresse aus dem Formular nicht übertragen.</p>
+</section>
+<section>
+  <h2>4. Speicherung auf dem Gerät</h2>
+  <p data-t="Die Seite merkt sich zwei Einstellungen im Speicher {deines|Ihres} Browsers: die Anrede (Du oder Sie) und die Ansicht (hell oder dunkel). Das ist nötig, damit die Seite so erscheint, wie {du|Sie} es gewählt {hast|haben} (§ 25 Abs. 2 Nr. 2 TDDDG). Die Angaben verlassen {dein|Ihr} Gerät nicht. {Du kannst|Sie können} sie über die Einstellungen {deines|Ihres} Browsers löschen."></p>
+</section>
+<section>
+  <h2>5. Keine Cookies, kein Tracking</h2>
+  <p>Die Seite setzt keine Cookies, nutzt keine Analysedienste und lädt keine Inhalte von fremden Servern. Auch die Schrift liegt auf unserem Server.</p>
+</section>
+<section>
+  <h2>6. Rechte</h2>
+  <p data-t="{Du hast|Sie haben} das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch (Art. 15 bis 21 DSGVO). Dafür genügt eine Nachricht an die oben genannte Adresse."></p>
+  <p data-t="Außerdem {kannst du dich|können Sie sich} bei einer Datenschutz-Aufsichtsbehörde beschweren. Für uns zuständig ist der Landesbeauftragte für den Datenschutz Niedersachsen."></p>
+</section>
+<section><p>Stand: Dezember 2026</p></section>
+<p class="fuss"><a href="./">Zurück zum Check</a><a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a></p>
+</main>
+<script>
+(function(){
+  var a=null,v=null; try{a=localStorage.getItem('fn-anrede');v=localStorage.getItem('fn-ansicht');}catch(e){}
+  if(v==='light'||v==='dark') document.documentElement.dataset.theme=v;
+  document.querySelectorAll('[data-t]').forEach(function(el){ el.textContent=el.dataset.t.replace(/\{([^|{}]*)\|([^|{}]*)\}/g,function(m,du,sie){return a==='du'?du:sie;}); });
+})();
+</script>
+</body>
+</html>
