@@ -159,6 +159,7 @@ form{display:flex;flex-direction:column;gap:12px;margin-top:12px}
     <label class="haken" for="f-bezahlt" id="l-bezahlt" hidden><input id="f-bezahlt" type="checkbox"> Der Gläubiger ist inzwischen vollständig bezahlt.</label>
     <label class="haken" for="f-bestritten" id="l-bestritten"><input id="f-bestritten" type="checkbox"> Ich habe dieser Forderung gegenüber dem Gläubiger widersprochen.</label>
     <label class="haken" for="f-falsch"><input id="f-falsch" type="checkbox"> Der Eintrag ist aus meiner Sicht sachlich falsch.</label>
+    <label class="haken" for="f-unbekannt"><input id="f-unbekannt" type="checkbox"> Der Vertragspartner ist mir unbekannt.</label>
     <p class="fehler" id="f-fehler" role="alert"></p>
     <div><button type="submit">Eintrag hinzufügen</button></div>
   </form>
@@ -233,9 +234,9 @@ form{display:flex;flex-direction:column;gap:12px;margin-top:12px}
 </style>
 <section class="paket" id="paket" aria-labelledby="h-paket" hidden>
   <h2 id="h-paket">Die passenden Briefe</h2>
-  <p style="margin:0" data-t="Zu {deinen|Ihren} Einträgen passen diese Schreiben. Im Briefpaket sind sie mit {deinen|Ihren} Angaben vorausgefüllt."></p>
+  <p style="margin:0" id="paket-text"></p>
   <ul id="briefe"></ul>
-  <p class="preis">Briefpaket: 27 € einmalig</p>
+  <p class="preis" id="preis">Briefpaket: 27 € einmalig</p>
   <div><button type="button" id="b-kauf">Briefpaket ansehen</button></div>
   <p class="klein" id="kauf-hinweis" role="status"></p>
 </section>
@@ -305,6 +306,7 @@ function bewerte(e, alle, heute){
   }
   if (e.bestritten && TYPEN[e.typ].negativ && r.farbe!=='rot'){ r.farbe='gelb'; r.text+=' {Du hast|Sie haben} der Forderung widersprochen.'; r.brief='S5 Bestrittene Forderung einschränken lassen'; }
   if (e.falsch && r.farbe!=='rot'){ r.farbe='gelb'; r.text+=' {Du hast|Sie haben} den Eintrag als falsch markiert.'; r.brief='S2 Falsche Daten berichtigen lassen'; }
+  if (e.unbekannt){ if (r.farbe!=='rot') r.farbe='gelb'; r.text+=' {Du kennst|Sie kennen} den Vertragspartner nicht. Die SCHUFA muss dann offenlegen, woher der Eintrag stammt.'; r.brief='S7 Unbekannter Vertragspartner: Herkunft und Nachweis verlangen'; }
   return r;
 }
 
@@ -375,15 +377,21 @@ if (typeof document !== 'undefined'){
       aendern.addEventListener('click', () => {
         const iso = d => d ? d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0') : '';
         $('f-typ').value=e.typ; felder(); $('f-partner').value=e.partner||''; $('f-meldung').value=iso(e.meldung); $('f-stichtag').value=iso(e.stichtag);
-        $('f-bezahlt').checked=!!e.bezahlt; $('f-bestritten').checked=!!e.bestritten; $('f-falsch').checked=!!e.falsch;
+        $('f-bezahlt').checked=!!e.bezahlt; $('f-bestritten').checked=!!e.bestritten; $('f-falsch').checked=!!e.falsch; $('f-unbekannt').checked=!!e.unbekannt;
         eintraege.splice(i,1); zeichne(); $('h-neu').scrollIntoView(); $('f-partner').focus();
       });
+      const kenn=document.createElement('label'); kenn.className='haken'; const kb=document.createElement('input'); kb.type='checkbox'; kb.checked=!!e.unbekannt;
+      kb.addEventListener('change', () => { e.unbekannt = kb.checked; zeichne(); });
+      kenn.append(kb, ' Der Vertragspartner ist mir unbekannt.'); li.append(kenn);
       const reihe=document.createElement('div'); reihe.className='knoepfe'; reihe.append(aendern, weg);
       li.append(reihe); liste.append(li);
     });
     const briefe = [...new Set(erg.map(r => r.brief).filter(Boolean))];
     $('paket').hidden = !(freigeschaltet && briefe.length);
     $('briefe').innerHTML = ''; briefe.forEach(b => { const li=document.createElement('li'); li.textContent=b; $('briefe').append(li); });
+    const anzahl = briefe.length===1 ? 'ein Brief' : briefe.length + ' Briefe';
+    $('paket-text').textContent = an('Aus dieser Auswertung ' + (briefe.length===1 ? 'entsteht ' : 'entstehen ') + anzahl + ', fertig ausgefüllt mit {deinen|Ihren} Angaben:');
+    $('preis').textContent = 'Briefpaket: ' + anzahl + ' für 27 € einmalig';
   }
 
   $('f-typ').addEventListener('change', felder);
@@ -393,7 +401,7 @@ if (typeof document !== 'undefined'){
     const m = $('f-meldung').value, s = $('f-stichtag').value;
     if ((t.t1 && !m) || (t.t2 && !s)){ $('f-fehler').textContent='Bitte das Datum eintragen. Es steht in der Datenkopie.'; return; }
     const e = {typ, partner:$('f-partner').value.trim(), meldung: t.t1 ? datum(m) : null, stichtag: t.t2 ? datum(s) : null,
-      bezahlt:$('f-bezahlt').checked && typ==='sv', bestritten:$('f-bestritten').checked && !!t.negativ, falsch:$('f-falsch').checked};
+      bezahlt:$('f-bezahlt').checked && typ==='sv', bestritten:$('f-bestritten').checked && !!t.negativ, falsch:$('f-falsch').checked, unbekannt:$('f-unbekannt').checked};
     if (e.meldung && e.stichtag && e.stichtag < e.meldung){ $('f-fehler').textContent='Der Ausgleich liegt vor der Meldung. Bitte die beiden Daten prüfen.'; return; }
     if ((e.meldung||e.stichtag) > heute){ $('f-fehler').textContent='Das Datum liegt in der Zukunft. Bitte die Eingabe prüfen.'; return; }
     $('f-fehler').textContent=''; eintraege.push(e); $('formular').reset(); felder(); zeichne();
@@ -507,7 +515,7 @@ if (typeof document !== 'undefined'){
       });
       const laufend = erg.eintraege.filter(e => e.typ==='laufend').length, unklar = erg.eintraege.filter(e => e.typ==='unbekannt').length;
       eintraege = neu; freigeschaltet = false; $('gruss').hidden = true; delete document.body.dataset.frei; zeichne();
-      status(neu.length + ' Einträge erkannt. Bitte jeden kurz mit der Auskunft vergleichen.' + (laufend ? ' ' + laufend + ' laufende Verträge ohne Störung sind weggelassen, für sie läuft keine Frist.' : '') + (unklar ? ' ' + unklar + ' Einträge ließen sich nicht zuordnen.' : ''));
+      status((neu.length===1 ? 'Ein Eintrag' : neu.length + ' Einträge') + ' erkannt. Bitte jeden kurz mit der Auskunft vergleichen.' + (laufend ? (laufend===1 ? ' Ein laufender Vertrag ohne Störung ist weggelassen' : ' ' + laufend + ' laufende Verträge ohne Störung sind weggelassen') + ', dafür läuft keine Frist.' : '') + (unklar ? (unklar===1 ? ' Ein Eintrag ließ sich nicht zuordnen.' : ' ' + unklar + ' Einträge ließen sich nicht zuordnen.') : ''));
       gewaehlt = []; zeigeDateien(); $('h-liste').scrollIntoView();
     } catch (f) { status(f.message || 'Die Erkennung hat nicht funktioniert.'); }
     clearInterval(uhr); $('warten').hidden = true; $('b-lesen').disabled = false;
