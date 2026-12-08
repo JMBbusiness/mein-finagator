@@ -67,6 +67,11 @@ fieldset input{width:auto}
 #lese-status{min-height:1.5em;font-weight:600}
 .pruefen{font:600 12px var(--body);color:var(--gelb);background:var(--gelb-bg);border-radius:99px;padding:3px 8px;white-space:nowrap}
 .knoepfe{display:flex;gap:8px;flex-wrap:wrap}
+.dateien{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.dateien:empty{display:none}
+.dateien li{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:14px}
+.dateien span{overflow-wrap:anywhere}
+.dateien button{font-size:13px;padding:4px 10px;flex:none}
 .kopf{display:flex;flex-direction:column;gap:8px;background:var(--band);color:var(--band-ink);border-radius:6px;padding:22px 18px;border-bottom:3px solid var(--gold)}
 .kopf h1{font-size:28px;line-height:1.15;color:var(--band-ink)}
 .kopf p{margin:0;color:var(--band-muted);max-width:60ch}
@@ -99,7 +104,8 @@ fieldset input{width:auto}
 <section id="hochladen" aria-labelledby="h-hoch" hidden>
   <h2 id="h-hoch">Auskunft hochladen</h2>
   <p>Die Auskunft als PDF oder je Seite ein Foto, höchstens zehn Seiten. Fotos bitte gerade, scharf und ohne Schatten.</p>
-  <label for="f-datei">Datei oder Fotos auswählen
+  <ul class="dateien" id="dateien"></ul>
+  <label for="f-datei"><span id="t-datei">Datei oder Fotos auswählen</span>
     <input id="f-datei" type="file" accept="image/*,application/pdf" multiple>
   </label>
   <label class="haken" for="f-ok"><input id="f-ok" type="checkbox"> Ich bin einverstanden, dass die Datei zum Auslesen an unseren Server und von dort an den KI-Dienst der Hetzner Online GmbH in Deutschland übertragen wird. Sie wird nur ausgelesen und danach nicht gespeichert.</label>
@@ -450,12 +456,28 @@ if (typeof document !== 'undefined'){
     return c.toDataURL('image/jpeg', 0.85).split(',')[1];
   }
   function alsBase64(datei){ return new Promise((ok, nein) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = nein; r.readAsDataURL(datei); }); }
+  let gewaehlt = [];
+  function zeigeDateien(){
+    const ul = $('dateien'); ul.textContent = '';
+    gewaehlt.forEach((d, i) => {
+      const li = document.createElement('li'), name = document.createElement('span'), weg = document.createElement('button');
+      name.textContent = d.name; weg.type = 'button'; weg.className = 'zweit'; weg.textContent = 'Entfernen';
+      weg.setAttribute('aria-label', d.name + ' entfernen');
+      weg.addEventListener('click', () => { gewaehlt.splice(i, 1); zeigeDateien(); });
+      li.append(name, weg); ul.append(li);
+    });
+    $('t-datei').textContent = gewaehlt.length ? 'Weitere Datei oder weiteres Foto hinzufügen' : 'Datei oder Fotos auswählen';
+  }
+  $('f-datei').addEventListener('change', () => {
+    for (const d of $('f-datei').files){ if (!gewaehlt.some(x => x.name===d.name && x.size===d.size)) gewaehlt.push(d); }
+    $('f-datei').value = ''; $('lese-status').textContent = ''; zeigeDateien();
+  });
   $('b-tippen').addEventListener('click', () => { $('hochladen').hidden = true; $('h-neu').scrollIntoView(); });
   $('b-lesen').addEventListener('click', async () => {
     const status = t => { $('lese-status').textContent = t; };
-    const wahl = [...$('f-datei').files];
+    const wahl = gewaehlt.slice();
     if (!wahl.length) return status('Bitte zuerst eine Datei oder Fotos auswählen.');
-    if (wahl.length>10) return status('Bitte höchstens zehn Seiten auf einmal.');
+    if (wahl.length>10) return status('Bitte höchstens zehn Dateien auf einmal.');
     if (!$('f-ok').checked) return status('Bitte zuerst das Häkchen zur Übertragung setzen.');
     $('b-lesen').disabled = true; status('Die Auskunft wird ausgelesen. Das dauert bis zu einer Minute.');
     try {
@@ -465,9 +487,11 @@ if (typeof document !== 'undefined'){
         else if (d.type.startsWith('image/')) dateien.push({art:'image/jpeg', daten: await verkleinern(d)});
         else throw new Error('Bitte Fotos oder ein PDF auswählen.');
       }
+      const bereit = await fetch('api/bereit', {cache:'no-store'}).then(r => r.ok ? r.json() : null).catch(() => null);
+      if (!bereit || !bereit.bereit) throw new Error('Die Erkennung ist auf dem Server noch nicht eingerichtet.');
       const antwort = await fetch('api/einlesen', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({dateien})});
       const erg = await antwort.json().catch(() => ({}));
-      if (!antwort.ok) throw new Error(erg.fehler || 'Das Auslesen hat nicht geklappt.');
+      if (!antwort.ok) throw new Error(erg.fehler || 'Die Erkennung hat nicht funktioniert.');
       if (!erg.ist_schufa || !erg.eintraege.length) throw new Error('Darin war keine SCHUFA-Auskunft zu erkennen. Bitte ein anderes Foto versuchen oder die Einträge eintippen.');
       const neu = erg.eintraege.filter(e => TYPEN[e.typ]).map(e => {
         const x = {typ:e.typ, partner:e.partner, meldung: TYPEN[e.typ].t1 && e.meldung ? datum(e.meldung) : null, stichtag: TYPEN[e.typ].t2 && e.stichtag ? datum(e.stichtag) : null, notiz:e.unsicher ? e.notiz : ''};
@@ -476,8 +500,8 @@ if (typeof document !== 'undefined'){
       const laufend = erg.eintraege.filter(e => e.typ==='laufend').length, unklar = erg.eintraege.filter(e => e.typ==='unbekannt').length;
       eintraege = neu; freigeschaltet = false; $('gruss').hidden = true; delete document.body.dataset.frei; zeichne();
       status(neu.length + ' Einträge erkannt. Bitte jeden kurz mit der Auskunft vergleichen.' + (laufend ? ' ' + laufend + ' laufende Verträge ohne Störung sind weggelassen, für sie läuft keine Frist.' : '') + (unklar ? ' ' + unklar + ' Einträge ließen sich nicht zuordnen.' : ''));
-      $('f-datei').value = ''; $('h-liste').scrollIntoView();
-    } catch (f) { status(f.message || 'Das Auslesen hat nicht geklappt.'); }
+      gewaehlt = []; zeigeDateien(); $('h-liste').scrollIntoView();
+    } catch (f) { status(f.message || 'Die Erkennung hat nicht funktioniert.'); }
     $('b-lesen').disabled = false;
   });
   function starteCheck(){

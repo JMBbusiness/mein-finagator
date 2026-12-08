@@ -124,7 +124,7 @@ class Bedienung(BaseHTTPRequestHandler):
         except urllib.error.HTTPError as f:
             return self.antwort(502, {"fehler": "Der KI-Dienst hat abgelehnt (Code %d)." % f.code})
         except Exception:
-            return self.antwort(502, {"fehler": "Das Auslesen hat nicht geklappt. Bitte noch einmal versuchen oder die Einträge eintippen."})
+            return self.antwort(502, {"fehler": "Die Erkennung hat nicht funktioniert. Bitte noch einmal versuchen oder die Einträge eintippen."})
         finally:
             daten = dateien = bilder = None
         self.antwort(200, ergebnis)
