@@ -56,6 +56,21 @@
 .eintraege li{border:1px solid var(--line);border-radius:4px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
 .eintraege .zeile{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .pille{font:600 12px var(--body);border-radius:3px;padding:2px 8px}
+.feld input[type=date]{font:400 16px var(--body);padding:10px 12px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);max-width:200px}
+.blatt{background:#fff;color:#222;border:1px solid var(--line);border-radius:4px;padding:20px;font-size:15px;line-height:1.5;display:flex;flex-direction:column;gap:12px;overflow-wrap:anywhere}
+.blatt p{margin:0;white-space:pre-line}
+.blatt .betreff{font-weight:700}
+.blatt .rechts{text-align:right}
+#druckblatt{display:none}
+@media print{
+  body.druck main{display:none}
+  body.druck{background:#fff}
+  body.druck #druckblatt{display:block;font:400 11.5pt/1.45 var(--body);color:#000;padding:0}
+  body.druck #druckblatt p{margin:0 0 11pt;white-space:pre-line}
+  body.druck #druckblatt .betreff{font-weight:700}
+  body.druck #druckblatt .rechts{text-align:right}
+  @page{margin:25mm 20mm 20mm 25mm}
+}
 .bildzeile{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 .bildzeile .gross{width:72px;height:72px;border-radius:50%;border:2px solid var(--gold);background:#0b2a45;color:#fff;display:grid;place-items:center;overflow:hidden;flex:none}
 .bildzeile .gross img{width:100%;height:100%;object-fit:cover}
@@ -129,7 +144,22 @@
 </div>
 
 <div class="ansicht" id="v-briefe" hidden>
-  <section><h2 tabindex="-1">Mein Briefpaket</h2><p id="b-text"></p><ul id="b-liste"></ul><p class="klein" id="b-hinweis"></p><div id="b-knopf"></div></section>
+  <section><h2 tabindex="-1">Mein Briefpaket</h2><p id="b-text"></p><p class="klein" id="b-hinweis"></p><div id="b-knopf"></div></section>
+  <section id="b-angaben" hidden><h2>Angaben für die Briefe</h2>
+    <p class="klein">Diese Angaben stehen im Briefkopf. Geburtsdatum und Geburtsort braucht die Auskunftei, um die Daten zuzuordnen.</p>
+    <form class="feld" id="a-form" novalidate>
+      <label for="a-strasse">Straße und Hausnummer</label><input id="a-strasse" type="text" autocomplete="street-address" maxlength="120">
+      <label for="a-plz">Postleitzahl</label><input id="a-plz" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="10" style="max-width:120px">
+      <label for="a-ort">Ort</label><input id="a-ort" type="text" autocomplete="address-level2" maxlength="80">
+      <label for="a-geb">Geburtsdatum</label><input id="a-geb" type="date" autocomplete="bday">
+      <label for="a-gort">Geburtsort</label><input id="a-gort" type="text" maxlength="80">
+      <label for="a-kopie">Datum der SCHUFA-Datenkopie</label><input id="a-kopie" type="date">
+      <div><button type="submit">Speichern und Briefe ausfüllen</button></div>
+      <p class="status" id="a-status" role="status"></p>
+    </form>
+  </section>
+  <section class="entwurf" id="b-entwurf" hidden><h2>Entwurf</h2><p>Die Brieftexte sind Entwürfe und noch nicht anwaltlich geprüft. Text in eckigen Klammern bitte vor dem Versand selbst ausfüllen.</p></section>
+  <div class="ansicht" id="b-briefe"></div>
 </div>
 
 <div class="ansicht" id="v-check" hidden>
@@ -175,6 +205,7 @@
 
 <p class="fuss"><a href="/impressum.html">Impressum</a><a href="/datenschutz.html">Datenschutz</a></p>
 </main>
+<div id="druckblatt"></div>
 <script>
 (function(){
   var a=null,v=null; try{a=localStorage.getItem('fn-anrede');v=localStorage.getItem('fn-ansicht');}catch(e){}
@@ -215,24 +246,42 @@
     bildSetzen();
     $('u-gruss').textContent = du ? 'Hallo ' + name : 'Guten Tag ' + name;
     $('u-text').textContent = an('Das ist {dein|Ihr} persönlicher Bereich. Hier {findest du|finden Sie} {dein|Ihr} Briefpaket, {deinen|Ihren} gespeicherten SCHUFA-Check und {deine|Ihre} Daten.');
-    const n = check && check.briefe ? check.briefe.length : 0, e = check ? check.eintraege.length : 0;
-    $('u-briefe').textContent = ich.briefpaket ? (n ? (n===1 ? 'Gekauft. Ein Brief' : 'Gekauft. ' + n + ' Briefe') + ' aus dem Check.' : 'Gekauft. Für die Briefe fehlt noch der Check.') : 'Noch nicht gekauft.';
+    const e = check ? check.eintraege.length : 0;
     $('u-check').textContent = check ? (e===1 ? 'Ein Eintrag' : e + ' Einträge') + ' gespeichert, Stand ' + tag(ich.check_stand) + '.' : 'Noch kein Check gespeichert.';
     $('u-mitglied').textContent = ich.mitglied ? 'Mitglied im Financial Navigator.' : 'Keine Mitgliedschaft.';
     // Briefpaket
-    const bl = $('b-liste'); bl.textContent = ''; $('b-knopf').textContent = ''; $('b-hinweis').textContent = '';
+    $('b-knopf').textContent = ''; $('b-hinweis').textContent = ''; $('b-briefe').textContent = '';
     const knopf = (text, ziel) => { const a = document.createElement('a'); a.className = 'knopf'; a.href = ziel; a.textContent = text; $('b-knopf').append(a); };
+    const fertige = ich.briefpaket && check ? briefe() : [];
+    $('b-angaben').hidden = !fertige.length; $('b-entwurf').hidden = !fertige.length;
+    $('u-briefe').textContent = ich.briefpaket ? (fertige.length ? (fertige.length===1 ? 'Gekauft. Ein Brief liegt bereit.' : 'Gekauft. ' + fertige.length + ' Briefe liegen bereit.') : 'Gekauft. Für die Briefe fehlt noch der Check.') : 'Noch nicht gekauft.';
     if (!ich.briefpaket){
       $('b-text').textContent = an('{Du hast|Sie haben} noch kein Briefpaket gekauft. Der SCHUFA-Check zeigt, welche Briefe zu {deinen|Ihren} Einträgen passen.');
       knopf('Zum SCHUFA-Check', '/schufahelp/');
-    } else if (!n){
-      $('b-text').textContent = an('{Dein|Ihr} Briefpaket ist gekauft. Welche Briefe es enthält, ergibt sich aus {deinem|Ihrem} SCHUFA-Check. ' + (check ? 'Der gespeicherte Check ergibt bisher keinen Brief.' : 'Es ist noch kein Check gespeichert.'));
+    } else if (!fertige.length){
+      $('b-text').textContent = an('{Dein|Ihr} Briefpaket ist gekauft. Welche Briefe es enthält, ergibt sich aus {deinem|Ihrem} SCHUFA-Check. ' + (check ? 'Der gespeicherte Check ergibt bisher keinen Brief. Wurde er vor längerer Zeit gespeichert, bitte einmal öffnen, dann wird neu gerechnet.' : 'Es ist noch kein Check gespeichert.'));
       knopf(check ? 'Check öffnen' : 'SCHUFA-Check starten', '/schufahelp/');
     } else {
-      $('b-text').textContent = an('Aus {deinem|Ihrem} gespeicherten Check ' + (n===1 ? 'entsteht ein Brief:' : 'entstehen ' + n + ' Briefe:'));
-      check.briefe.forEach(b => { const li = document.createElement('li'); li.textContent = b; bl.append(li); });
-      $('b-hinweis').textContent = an('Die fertig ausgefüllten Brieftexte werden hier bereitgestellt, sobald sie geprüft sind. ' + (ich.mitglied ? 'Als Mitglied tragen {deine|Ihre} Briefe den Zusatz „Mitglied im Financial Navigator“.' : ''));
+      $('b-text').textContent = an('Aus {deinem|Ihrem} gespeicherten Check ' + (fertige.length===1 ? 'ist ein Brief entstanden.' : 'sind ' + fertige.length + ' Briefe entstanden.') + ' {Du schreibst und verschickst|Sie schreiben und verschicken} sie selbst.');
+      const bd = ich.briefdaten || {};
+      if (!(bd.strasse && bd.plz && bd.ort && bd.geburtsdatum && bd.kopie)) $('b-hinweis').textContent = 'Es fehlen noch Angaben für den Briefkopf. Bitte unten eintragen.';
+      fertige.forEach(b => {
+        const sec = document.createElement('section'), h = document.createElement('h2'); h.textContent = b.titel; sec.append(h);
+        if (b.hinweis){ const p = document.createElement('p'); p.className = 'klein'; p.textContent = an(b.hinweis); sec.append(p); }
+        const blatt = document.createElement('div'); blatt.className = 'blatt';
+        b.teile.forEach(t => { const p = document.createElement('p'); if (t.art) p.className = t.art; p.textContent = t.text; blatt.append(p); });
+        const kn = document.createElement('div'); kn.className = 'knoepfe';
+        const k1 = document.createElement('button'); k1.type = 'button'; k1.textContent = 'Text kopieren';
+        const k2 = document.createElement('button'); k2.type = 'button'; k2.className = 'zweit'; k2.textContent = 'Drucken';
+        const st = document.createElement('p'); st.className = 'status'; st.setAttribute('role', 'status');
+        k1.addEventListener('click', async () => { try { await navigator.clipboard.writeText(b.teile.map(t => t.text).join('\n\n')); st.textContent = 'Der Text ist kopiert.'; } catch(e){ st.textContent = 'Kopieren hat nicht funktioniert. Bitte den Text markieren und von Hand kopieren.'; } });
+        k2.addEventListener('click', () => { $('druckblatt').innerHTML = blatt.innerHTML; document.body.classList.add('druck'); window.print(); });
+        kn.append(k1, k2); sec.append(blatt, kn, st); $('b-briefe').append(sec);
+      });
     }
+    const bd = ich.briefdaten || {};
+    $('a-strasse').value = bd.strasse || ''; $('a-plz').value = bd.plz || ''; $('a-ort').value = bd.ort || ''; $('a-geb').value = bd.geburtsdatum || '';
+    $('a-gort').value = bd.geburtsort || ''; $('a-kopie').value = bd.kopie || '';
     // Check
     const cl = $('c-liste'); cl.textContent = ''; $('c-kacheln').textContent = ''; $('c-loeschen').hidden = !check;
     if (!check){
@@ -257,6 +306,73 @@
     $('e-jetzt').textContent = ich.email;
     $('e-code').hidden = !ich.neu_email;
     if (ich.neu_email) $('e-hinweis').textContent = 'An ' + ich.neu_email + ' ist ein Code unterwegs. Er gilt 15 Minuten.';
+  }
+  const de = iso => { if (!iso) return ''; const [j,m,t] = iso.split('-'); return t + '.' + m + '.' + j; };
+  const plusJahre = (iso, n) => { const [j,m,t] = iso.split('-').map(Number); return new Date(j + n, m - 1, t, 12); };
+  function briefe(){
+    const bd = ich.briefdaten || {}, name = (ich.vorname + ' ' + ich.nachname).trim();
+    const kopie = bd.kopie ? de(bd.kopie) : '[Datum der Datenkopie]', heute = new Date(); heute.setHours(12,0,0,0);
+    const absender = [name, bd.strasse || '[Straße und Hausnummer]', (bd.plz && bd.ort) ? bd.plz + ' ' + bd.ort : '[Postleitzahl und Ort]'].concat(ich.mitglied ? ['Mitglied im Financial Navigator'] : []).join('\n');
+    const SCHUFA = 'SCHUFA Holding AG\nPrivatkunden ServiceCenter\nPostfach 10 34 41\n50474 Köln';
+    const ident = 'Zur Identifikation: ' + name + ', geboren am ' + (bd.geburtsdatum ? de(bd.geburtsdatum) : '[Geburtsdatum]') + (bd.geburtsort ? ' in ' + bd.geburtsort : '') + ', wohnhaft ' + (bd.strasse && bd.plz && bd.ort ? bd.strasse + ', ' + bd.plz + ' ' + bd.ort : '[Anschrift]') + '.';
+    const blatt = (empf, betreff, absaetze) => [{text: absender}, {text: empf}, {art:'rechts', text: (bd.ort || '[Ort]') + ', ' + heute.toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric'})},
+      {art:'betreff', text: betreff}, {text: 'Sehr geehrte Damen und Herren,'}].concat(absaetze.map(t => ({text: t})), [{text: 'Mit freundlichen Grüßen'}, {text: '\n' + name}]);
+    const alle = (check.ergebnis || []).map((r, i) => ({r, e: check.eintraege[i] || {}})).filter(x => x.r.brief);
+    const art = code => alle.filter(x => x.r.brief.startsWith(code));
+    const liste = (xs, zusatz) => xs.map((x, i) => (xs.length > 1 ? (i + 1) + '. ' : '') + (x.r.zeile || x.r.partner) + (zusatz ? '\n' + zusatz(x) : '')).join('\n\n');
+    const mz = (xs, ein, mehr) => xs.length === 1 ? ein : mehr;
+    const aus = [];
+    let xs = art('S3');
+    if (xs.length){
+      const grund = x => { const e = x.e, d = e.stichtag || e.meldung;
+        if (e.typ === 'ausgeglichen') return e.stichtag && heute >= plusJahre(e.stichtag, 3)
+          ? 'Die Forderung wurde am ' + de(e.stichtag) + ' ausgeglichen. Die Speicherfrist von drei Jahren nach Ziffer IV.1 b der Verhaltensregeln der deutschen Wirtschaftsauskunfteien ist abgelaufen.'
+          : 'Die Forderung wurde am ' + de(e.stichtag) + ' ausgeglichen, also innerhalb von 100 Tagen nach der Einmeldung vom ' + de(e.meldung) + '. Weitere Negativdaten und Daten aus dem Schuldnerverzeichnis oder aus Insolvenzbekanntmachungen liegen zu meiner Person nicht vor. Nach Ziffer IV.1 b der Verhaltensregeln der deutschen Wirtschaftsauskunfteien endet die Speicherung damit nach 18 Monaten. Diese Frist ist abgelaufen.';
+        if (e.typ === 'rsb') return 'Die Restschuldbefreiung wurde mir am ' + de(d) + ' erteilt. Die Speicherfrist von sechs Monaten nach Ziffer IV.2 b der Verhaltensregeln der deutschen Wirtschaftsauskunfteien ist abgelaufen. Das gilt auch für die davon umfassten Forderungen.';
+        if (e.typ === 'anfrage') return 'Die Anfrage vom ' + de(d) + ' ist älter als ein Jahr. Ich beantrage nach Ziffer IV.6 der Verhaltensregeln der deutschen Wirtschaftsauskunfteien das Ende der Speicherung.';
+        if (e.typ === 'sv') return 'Die Eintragung im Schuldnerverzeichnis vom ' + de(d) + ' liegt mehr als drei Jahre zurück. Die Speicherfrist nach Ziffer IV.2 a der Verhaltensregeln der deutschen Wirtschaftsauskunfteien ist abgelaufen.';
+        return 'Der Vertrag ist seit dem ' + de(d) + ' erledigt. Die Speicherfrist von drei Jahren nach Ziffer IV.3 a der Verhaltensregeln der deutschen Wirtschaftsauskunfteien ist abgelaufen.'; };
+      aus.push({titel: 'S3 Löschung nach Fristablauf', hinweis: 'Zahlungsnachweis oder Beschluss über die Restschuldbefreiung als Kopie beilegen.',
+        teile: blatt(SCHUFA, 'Löschung nach Ablauf der Speicherfrist, Ihre Datenkopie vom ' + kopie, [
+          'in Ihrer Datenkopie vom ' + kopie + mz(xs, ' ist folgender Eintrag enthalten:', ' sind folgende Einträge enthalten:'), liste(xs, grund),
+          'Ich verlange die Löschung ' + mz(xs, 'dieses Eintrags', 'dieser Einträge') + ' (Art. 17 Abs. 1 Buchstabe a DSGVO). Bitte unterrichten Sie die Empfänger der Daten (Art. 19 DSGVO) und bestätigen Sie mir die Löschung innerhalb eines Monats.', ident])});
+    }
+    xs = art('S2');
+    if (xs.length) aus.push({titel: 'S2 Falsche Daten berichtigen lassen', hinweis: 'Ohne Beleg fragt die Auskunftei beim meldenden Unternehmen nach. Ein Beleg beschleunigt die Sache deutlich.',
+      teile: blatt(SCHUFA, 'Berichtigung unrichtiger Daten, Ihre Datenkopie vom ' + kopie, [
+        'in Ihrer Datenkopie vom ' + kopie + ' sind folgende Angaben zu meiner Person unrichtig:', liste(xs, () => 'Richtig ist: [Korrektur]. Den Nachweis füge ich bei: [Beleg].'),
+        'Ich verlange die unverzügliche Berichtigung (Art. 16 DSGVO). Bis die Richtigkeit geklärt ist, verlange ich die Einschränkung der Verarbeitung dieser Daten (Art. 18 Abs. 1 Buchstabe a DSGVO).',
+        'Bitte unterrichten Sie die Empfänger, denen Sie die unrichtigen Daten übermittelt haben (Art. 19 DSGVO), und bestätigen Sie mir die Berichtigung innerhalb eines Monats mit einer aktualisierten Datenkopie.', ident])});
+    xs = art('S4');
+    xs.forEach(x => aus.push({titel: 'S4 Erledigung nachmelden: an ' + (x.r.partner || 'den Vertragspartner'), hinweis: 'Erst verwenden, wenn die Forderung bezahlt ist. Zahlungsnachweis beilegen.',
+      teile: blatt('[Name und Anschrift: ' + (x.r.partner || 'Vertragspartner') + ']', 'Bestätigung des Ausgleichs und Meldung an Auskunfteien, [Aktenzeichen]', [
+        'die Forderung zum Aktenzeichen [Aktenzeichen] habe ich am [Datum der Zahlung] vollständig bezahlt. Den Zahlungsnachweis füge ich bei.',
+        'Bitte bestätigen Sie mir den Ausgleich schriftlich mit Datum. Melden Sie die Erledigung außerdem unverzüglich an alle Auskunfteien, an die Sie die Forderung gemeldet haben (Art. 16 und 19 DSGVO). Ich bitte um Ihre Bestätigung bis zum [Datum in 14 Tagen].'])}));
+    if (xs.length) aus.push({titel: 'S4 Erledigung nachmelden: an die SCHUFA', hinweis: 'Erst verwenden, wenn die Forderung bezahlt ist. Zahlungsnachweis beilegen.',
+      teile: blatt(SCHUFA, 'Erledigungsvermerk, Ihre Datenkopie vom ' + kopie, [
+        'in Ihrer Datenkopie vom ' + kopie + mz(xs, ' wird folgender Eintrag als offen geführt:', ' werden folgende Einträge als offen geführt:'), liste(xs, () => 'Die Forderung wurde am [Datum der Zahlung] vollständig ausgeglichen. Den Nachweis füge ich bei.'),
+        'Ich verlange die Berichtigung ' + mz(xs, 'des Eintrags', 'der Einträge') + ' um den Erledigungsvermerk mit diesem Datum (Art. 16 DSGVO). Bitte unterrichten Sie die Empfänger der Daten (Art. 19 DSGVO) und bestätigen Sie mir die Berichtigung innerhalb eines Monats.', ident])});
+    xs = art('S5');
+    if (xs.length) aus.push({titel: 'S5 Bestrittene Forderung einschränken lassen', hinweis: 'Den Widerspruch an den Gläubiger und den Versandnachweis beilegen. Passt nicht, wenn ein Urteil oder Vollstreckungsbescheid vorliegt.',
+      teile: blatt(SCHUFA, 'Bestrittene Forderung, Einschränkung der Verarbeitung, Ihre Datenkopie vom ' + kopie, [
+        'in Ihrer Datenkopie vom ' + kopie + mz(xs, ' ist folgender Eintrag enthalten:', ' sind folgende Einträge enthalten:'),
+        liste(xs, x => 'Diese Forderung bestreite ich. Ich habe ihr am [Datum des Widerspruchs] gegenüber ' + (x.r.partner || '[Vertragspartner]') + ' widersprochen. Eine Kopie meines Schreibens füge ich bei.'),
+        'Die Verhaltensregeln der deutschen Wirtschaftsauskunfteien erfassen nur unbestrittene Forderungen. Ich bestreite die Richtigkeit der gespeicherten Daten und verlange die Einschränkung ihrer Verarbeitung, bis die Sache geklärt ist (Art. 18 Abs. 1 Buchstabe a DSGVO).',
+        'Bitte prüfen Sie ' + mz(xs, 'den Eintrag', 'die Einträge') + ' beim meldenden Unternehmen, unterrichten Sie die bisherigen Empfänger (Art. 19 DSGVO) und bestätigen Sie mir die Einschränkung innerhalb eines Monats.', ident])});
+    art('S6').forEach(x => aus.push({titel: 'S6 Vorzeitige Löschung im Schuldnerverzeichnis' + (x.r.partner ? ': ' + x.r.partner : ''), hinweis: 'Empfänger ist das zentrale Vollstreckungsgericht {deines|Ihres} Bundeslandes. Mit der Löschbestätigung des Gerichts geht danach Brief S3 an die Auskunftei.',
+      teile: blatt('[Zentrales Vollstreckungsgericht des Bundeslandes, Anschrift]', 'Antrag auf vorzeitige Löschung aus dem Schuldnerverzeichnis (§ 882e Abs. 3 ZPO)', [
+        'im Schuldnerverzeichnis besteht zu meiner Person eine Eintragung aufgrund der Eintragungsanordnung vom ' + (de(x.e.stichtag || x.e.meldung) || '[Datum]') + ', Aktenzeichen [Aktenzeichen], Gläubiger ' + (x.r.partner || '[Name des Gläubigers]') + '.',
+        'Die zugrunde liegende Forderung habe ich vollständig beglichen. Als Nachweis füge ich bei: [Bestätigung des Gläubigers oder quittierter Titel].',
+        'Ich beantrage die vorzeitige Löschung der Eintragung nach § 882e Abs. 3 ZPO und bitte um eine schriftliche Bestätigung der Löschung.', ident])}));
+    xs = art('S7');
+    if (xs.length) aus.push({titel: 'S7 Unbekannter Vertragspartner: Herkunft und Nachweis verlangen', hinweis: 'Für alle Einträge, deren Vertragspartner {du nicht kennst|Sie nicht kennen}.',
+      teile: blatt(SCHUFA, 'Herkunft und Nachweis von Einträgen, Ihre Datenkopie vom ' + kopie, [
+        'in Ihrer Datenkopie vom ' + kopie + mz(xs, ' ist folgender Eintrag enthalten:', ' sind folgende Einträge enthalten:'), liste(xs),
+        mz(xs, 'Dieser Vertragspartner ist mir nicht bekannt. Ich habe mit ihm keinen Vertrag geschlossen und keine Anfrage bei ihm veranlasst.', 'Diese Vertragspartner sind mir nicht bekannt. Ich habe mit ihnen keinen Vertrag geschlossen und keine Anfrage bei ihnen veranlasst.'),
+        'Ich verlange Auskunft über die Herkunft dieser Daten (Art. 15 Abs. 1 Buchstabe g DSGVO): Name und Anschrift der meldenden Stelle, Datum und Anlass der Meldung sowie den Nachweis, auf den sich die Meldung stützt.',
+        'Ich bestreite die Richtigkeit ' + mz(xs, 'dieses Eintrags', 'dieser Einträge') + ' und verlange die Einschränkung der Verarbeitung, bis die Sache geklärt ist (Art. 18 Abs. 1 Buchstabe a DSGVO). Lässt sich die Berechtigung nicht nachweisen, verlange ich die Löschung (Art. 17 Abs. 1 Buchstabe d DSGVO).',
+        'Bitte unterrichten Sie die bisherigen Empfänger (Art. 19 DSGVO) und antworten Sie mir innerhalb eines Monats.', ident])});
+    return aus;
   }
   function ansicht(fokus){
     if (!ich) return;
@@ -320,6 +436,13 @@
     if (!a.ok) return void ($('e-status').textContent = fehler(a));
     ich = a.d; $('e-neu').value = ''; fuelle(); $('e-status').textContent = 'Die E-Mail-Adresse ist geändert.';
   });
+  $('a-form').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const a = await ruf('briefdaten', {strasse: $('a-strasse').value, plz: $('a-plz').value, ort: $('a-ort').value, geburtsdatum: $('a-geb').value, geburtsort: $('a-gort').value, kopie: $('a-kopie').value});
+    if (!a.ok) return void ($('a-status').textContent = fehler(a));
+    ich = a.d; fuelle(); $('a-status').textContent = 'Gespeichert. Die Briefe sind neu ausgefüllt.';
+  });
+  addEventListener('afterprint', () => { document.body.classList.remove('druck'); $('druckblatt').textContent = ''; });
   $('p-datei').addEventListener('change', async () => {
     const datei = $('p-datei').files[0]; $('p-datei').value = ''; if (!datei) return;
     $('p-status').textContent = 'Einen Moment …';

@@ -414,8 +414,11 @@ if (typeof document !== 'undefined'){
     $('paket').hidden = !(freigeschaltet && briefe.length);
     if ($('paket').hidden) $('angebot').hidden = true;
     $('briefe').innerHTML = ''; briefe.forEach(b => { const li=document.createElement('li'); li.textContent=b; $('briefe').append(li); });
-    const anzahl = briefe.length===1 ? 'ein Brief' : briefe.length + ' Briefe';
-    $('paket-text').textContent = an('Aus dieser Auswertung ' + (briefe.length===1 ? 'entsteht ' : 'entstehen ') + anzahl + ', fertig ausgefüllt mit {deinen|Ihren} Angaben:');
+    // S4 geht je Vertragspartner und einmal an die Auskunftei hinaus, S6 je Eintragung.
+    const jeArt = code => erg.filter(r => r.brief && r.brief.startsWith(code)).length;
+    const stueck = briefe.length + jeArt('S4') + Math.max(0, jeArt('S6') - 1);
+    const anzahl = stueck===1 ? 'ein Brief' : stueck + ' Briefe';
+    $('paket-text').textContent = an('Aus dieser Auswertung ' + (stueck===1 ? 'entsteht ' : 'entstehen ') + anzahl + ', fertig ausgefüllt mit {deinen|Ihren} Angaben:');
     $('preis').textContent = konto && konto.briefpaket ? 'Briefpaket: gekauft, ' + anzahl : 'Briefpaket: ' + anzahl + ' für 27 € einmalig';
     $('b-kauf').textContent = konto && konto.briefpaket ? 'Zu meinem Briefpaket' : 'Briefpaket ansehen';
     sichern(erg, briefe);
@@ -426,7 +429,9 @@ if (typeof document !== 'undefined'){
     if (!konto || !geladen) return;
     const check = {
       eintraege: eintraege.map(e => ({typ:e.typ, partner:e.partner||'', meldung:iso(e.meldung), stichtag:iso(e.stichtag), bezahlt:!!e.bezahlt, bestritten:!!e.bestritten, falsch:!!e.falsch, unbekannt:!!e.unbekannt, pruefen:!!e.pruefen, notiz:e.notiz||''})),
-      ergebnis: eintraege.map((e,i) => ({partner:e.partner||'', art:TYPEN[e.typ].name, farbe:erg[i].farbe, text:erg[i].text})),
+      ergebnis: eintraege.map((e,i) => { const t = TYPEN[e.typ], de = d => d.toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric'});
+        return {partner:e.partner||'', art:t.name, farbe:erg[i].farbe, text:erg[i].text, brief:erg[i].brief||'',
+          zeile:[t.name, e.partner||'ohne Namen', t.t1 && e.meldung ? t.t1 + ' ' + de(e.meldung) : '', t.t2 && e.stichtag ? t.t2 + ' ' + de(e.stichtag) : ''].filter(Boolean).join(', ')}; }),
       briefe: briefe};
     clearTimeout(uhrSichern); $('konto-stand').textContent = '';
     uhrSichern = setTimeout(() => {
@@ -447,7 +452,7 @@ if (typeof document !== 'undefined'){
     document.body.dataset.stufe = 'check'; $('hochladen').hidden = false;
     $('weg-hinweis').textContent = alt.length ? an('Das ist {dein|Ihr} gespeicherter Check. Änderungen werden automatisch im Konto gespeichert.')
       : an('Noch kein Check gespeichert. Auskunft hochladen oder Einträge eintippen. Alles wird automatisch in {deinem|Ihrem} Konto gespeichert.');
-    einstellen(); zeichne(); geladen = true;
+    geladen = alt.length > 0; einstellen(); zeichne(); geladen = true;
   }
 
   $('f-typ').addEventListener('change', felder);

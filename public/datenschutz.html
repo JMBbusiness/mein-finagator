@@ -13,7 +13,7 @@
   <img src="logo/schufahelp-emblem-dunkel.svg" alt="SchufaHelp, ein Projekt von Financial Navigator">
   <div><span class="marke">Financial Navigator · SchufaHelp</span><h1>Datenschutz</h1></div>
 </header>
-<section class="entwurf"><h2>Entwurf</h2><p>Dieser Text beschreibt den jetzigen Prototyp und ist noch nicht rechtlich geprüft. Vor dem Start kommen Abschnitte zum E-Mail-Versand und zur Bezahlung hinzu. Gelb markierte Angaben fehlen noch.</p></section>
+<section class="entwurf"><h2>Entwurf</h2><p>Dieser Text beschreibt den jetzigen Prototyp und ist noch nicht rechtlich geprüft. Vor dem Start kommt ein Abschnitt zur Bezahlung hinzu. Gelb markierte Angaben fehlen noch.</p></section>
 <section>
   <h2>1. Verantwortlicher</h2>
   <p>LIQUELL GmbH (künftig Proteus GmbH), Burckhardtstraße 1, Suite 24, 30163 Hannover<br>E-Mail: <a href="mailto:email@finagator.com">email@finagator.com</a></p>
@@ -24,9 +24,9 @@
   <p>Die Seite liegt auf einem Server der Hetzner Online GmbH, Industriestraße 25, 91710 Gunzenhausen, am Standort Nürnberg. <span class="offen">[Vertrag zur Auftragsverarbeitung mit Hetzner abschließen]</span> <span class="offen">[Prüfen: Speichert der Server Zugriffsprotokolle, und wie lange?]</span></p>
 </section>
 <section>
-  <h2>3. Eingaben im Check</h2>
-  <p data-t="Die Einträge, die {du|Sie} im Check {einträgst|eintragen}, bleiben in {deinem|Ihrem} Browser. Sie werden nicht an uns übertragen und nicht gespeichert, außer {du lädst|Sie laden} die Auskunft zum Auslesen hoch (Abschnitt 4). Wenn {du|Sie} die Seite {schließt|schließen}, sind sie weg."></p>
-  <p>Im Prototyp werden auch Name und E-Mail-Adresse aus dem Formular nicht übertragen.</p>
+  <h2>3. Eingaben im Check ohne Anmeldung</h2>
+  <p data-t="Ohne Anmeldung bleiben die Einträge, die {du|Sie} im Check {einträgst|eintragen}, in {deinem|Ihrem} Browser. Sie werden nicht an uns übertragen und nicht gespeichert, außer {du lädst|Sie laden} die Auskunft zum Auslesen hoch (Abschnitt 4). Wenn {du|Sie} die Seite {schließt|schließen}, sind sie weg."></p>
+  <p>Name und E-Mail-Adresse aus dem Formular vor der Auswertung werden derzeit nicht übertragen.</p>
 </section>
 <section>
   <h2>4. Hochladen der Auskunft</h2>
@@ -35,15 +35,36 @@
   <p data-t="Rechtsgrundlage ist {deine|Ihre} Einwilligung (Art. 6 Abs. 1 Buchstabe a DSGVO), die {du|Sie} mit dem Häkchen vor dem Hochladen {gibst|geben}. Ohne Hochladen lässt sich der Check auch mit eingetippten Angaben nutzen."></p>
 </section>
 <section>
-  <h2>5. Speicherung auf dem Gerät</h2>
+  <h2>5. Kundenkonto</h2>
+  <p data-t="Wenn {du|Sie} ein Briefpaket {kaufst|kaufen} oder Mitglied {wirst|werden}, legen wir ein Kundenkonto an. Darin speichern wir:"></p>
+  <ul>
+    <li>E-Mail-Adresse, Vorname, Nachname und die gewählte Anrede</li>
+    <li>ob ein Briefpaket gekauft wurde und ob eine Mitgliedschaft besteht</li>
+    <li data-t="Anschrift und Geburtsdatum, wenn {du|Sie} sie für die Briefe {einträgst|eintragen}"></li>
+    <li data-t="{deinen|Ihren} SCHUFA-Check: die Einträge aus {deiner|Ihrer} Auskunft, die Bewertung dazu und die Liste der passenden Briefe"></li>
+    <li data-t="ein Profilbild, wenn {du|Sie} eines {hochlädst|hochladen}"></li>
+  </ul>
+  <p data-t="Solange {du angemeldet bist|Sie angemeldet sind}, wird der Check beim Bearbeiten automatisch im Konto gespeichert. Die Daten liegen auf unserem Server bei Hetzner in Nürnberg (Abschnitt 2). Wir geben sie nicht weiter."></p>
+  <p data-t="Rechtsgrundlage ist der Vertrag mit {dir|Ihnen} (Art. 6 Abs. 1 Buchstabe b DSGVO): Ohne diese Angaben können wir Kundenbereich und Briefe nicht bereitstellen."></p>
+  <p data-t="Den gespeicherten Check und das Profilbild {kannst du|können Sie} im Kundenbereich selbst löschen, Name, Anrede und E-Mail-Adresse dort ändern. Das ganze Konto löschen wir auf Nachricht an die oben genannte Adresse."></p>
+  <p><span class="offen">[Festlegen: Wie lange bleibt ein Konto nach Ende von Kauf oder Mitgliedschaft gespeichert?]</span></p>
+</section>
+<section>
+  <h2>6. Anmeldung und E-Mails</h2>
+  <p data-t="Die Anmeldung läuft ohne Passwort: Wir schicken an {deine|Ihre} E-Mail-Adresse einen Link und einen sechsstelligen Code. Beide gelten 15 Minuten und einmal; auf dem Server liegen sie nur als Prüfwert, nicht im Klartext. Dieselbe Art E-Mail kommt, wenn {du deine|Sie Ihre} E-Mail-Adresse {änderst|ändern}."></p>
+  <p>Die E-Mails gehen über unser Postfach service@finagator.com bei unserem E-Mail-Anbieter hinaus. <span class="offen">[Name und Anschrift des E-Mail-Anbieters eintragen, Vertrag zur Auftragsverarbeitung abschließen]</span></p>
+  <p data-t="Nach der Anmeldung setzt die Seite ein Cookie mit dem Namen „fn_sitzung“. Es enthält nur eine zufällige Kennung und sorgt dafür, dass {du|Sie} auf diesem Gerät 90 Tage angemeldet {bleibst|bleiben}. Beim Abmelden wird es gelöscht. Das Cookie ist für die Anmeldung technisch nötig (§ 25 Abs. 2 Nr. 2 TDDDG)."></p>
+</section>
+<section>
+  <h2>7. Speicherung auf dem Gerät</h2>
   <p data-t="Die Seite merkt sich zwei Einstellungen im Speicher {deines|Ihres} Browsers: die Anrede (Du oder Sie) und die Ansicht (hell oder dunkel). Das ist nötig, damit die Seite so erscheint, wie {du|Sie} es gewählt {hast|haben} (§ 25 Abs. 2 Nr. 2 TDDDG). Die Angaben verlassen {dein|Ihr} Gerät nicht. {Du kannst|Sie können} sie über die Einstellungen {deines|Ihres} Browsers löschen."></p>
 </section>
 <section>
-  <h2>6. Keine Cookies, kein Tracking</h2>
-  <p>Die Seite setzt keine Cookies, nutzt keine Analysedienste und lädt keine Inhalte von fremden Servern. Auch die Schrift liegt auf unserem Server.</p>
+  <h2>8. Kein Tracking</h2>
+  <p>Außer dem Cookie für die Anmeldung (Abschnitt 6) setzt die Seite keine Cookies. Sie nutzt keine Analysedienste und lädt keine Inhalte von fremden Servern. Auch die Schrift liegt auf unserem Server.</p>
 </section>
 <section>
-  <h2>7. Rechte</h2>
+  <h2>9. Rechte</h2>
   <p data-t="{Du hast|Sie haben} das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch (Art. 15 bis 21 DSGVO). Dafür genügt eine Nachricht an die oben genannte Adresse."></p>
   <p data-t="Außerdem {kannst du dich|können Sie sich} bei einer Datenschutz-Aufsichtsbehörde beschweren. Für uns zuständig ist der Landesbeauftragte für den Datenschutz Niedersachsen."></p>
 </section>
