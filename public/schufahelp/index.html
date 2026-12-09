@@ -95,6 +95,8 @@ fieldset input{width:auto}
   <p class="hinweis">Prototyp zum Durchklicken. Nichts wird versendet oder bei uns gespeichert.</p>
 </header>
 
+<p id="konto-leiste" hidden style="margin:0;font-size:14px;display:flex;gap:12px;flex-wrap:wrap;align-items:center"><span id="konto-wer"></span><a href="/#uebersicht" style="color:var(--accent)">Zurück zu Mein Bereich</a><span class="klein" id="konto-stand" role="status"></span></p>
+
 <section id="fragen" aria-labelledby="frage-titel">
   <p class="fortschritt" id="frage-nr"></p>
   <h2 id="frage-titel" tabindex="-1"></h2>
@@ -414,7 +416,38 @@ if (typeof document !== 'undefined'){
     $('briefe').innerHTML = ''; briefe.forEach(b => { const li=document.createElement('li'); li.textContent=b; $('briefe').append(li); });
     const anzahl = briefe.length===1 ? 'ein Brief' : briefe.length + ' Briefe';
     $('paket-text').textContent = an('Aus dieser Auswertung ' + (briefe.length===1 ? 'entsteht ' : 'entstehen ') + anzahl + ', fertig ausgefüllt mit {deinen|Ihren} Angaben:');
-    $('preis').textContent = 'Briefpaket: ' + anzahl + ' für 27 € einmalig';
+    $('preis').textContent = konto && konto.briefpaket ? 'Briefpaket: gekauft, ' + anzahl : 'Briefpaket: ' + anzahl + ' für 27 € einmalig';
+    $('b-kauf').textContent = konto && konto.briefpaket ? 'Zu meinem Briefpaket' : 'Briefpaket ansehen';
+    sichern(erg, briefe);
+  }
+  let konto = null, geladen = false, uhrSichern = null;
+  const iso = d => d ? d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0') : null;
+  function sichern(erg, briefe){
+    if (!konto || !geladen) return;
+    const check = {
+      eintraege: eintraege.map(e => ({typ:e.typ, partner:e.partner||'', meldung:iso(e.meldung), stichtag:iso(e.stichtag), bezahlt:!!e.bezahlt, bestritten:!!e.bestritten, falsch:!!e.falsch, unbekannt:!!e.unbekannt, pruefen:!!e.pruefen, notiz:e.notiz||''})),
+      ergebnis: eintraege.map((e,i) => ({partner:e.partner||'', art:TYPEN[e.typ].name, farbe:erg[i].farbe, text:erg[i].text})),
+      briefe: briefe};
+    clearTimeout(uhrSichern); $('konto-stand').textContent = '';
+    uhrSichern = setTimeout(() => {
+      fetch('/konto/check', {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify({check: eintraege.length ? check : null})})
+        .then(r => { $('konto-stand').textContent = r.ok ? (eintraege.length ? 'Im Konto gespeichert.' : '') : 'Speichern im Konto hat nicht funktioniert.'; }, () => { $('konto-stand').textContent = 'Speichern im Konto hat nicht funktioniert.'; });
+    }, 700);
+  }
+  async function anmeldungPruefen(){
+    const holen = pfad => fetch('/konto/' + pfad, {cache:'no-store', credentials:'same-origin'}).then(r => r.ok ? r.json() : null).catch(() => null);
+    const k = await holen('ich'); if (!k || !k.angemeldet) return;
+    konto = k; anrede = k.anrede; merke.setz('fn-anrede', anrede); freigeschaltet = true;
+    $('gruss').textContent = anrede==='du' ? 'Hallo ' + k.vorname + ', hier ist deine Auswertung.' : 'Guten Tag ' + k.vorname + ' ' + k.nachname + ', hier ist Ihre Auswertung.';
+    $('gruss').hidden = false; document.body.dataset.frei = '1';
+    $('konto-wer').textContent = 'Angemeldet: ' + k.email; $('konto-leiste').hidden = false;
+    const c = await holen('check'); const alt = c && c.check && Array.isArray(c.check.eintraege) ? c.check.eintraege.filter(e => TYPEN[e.typ]) : [];
+    eintraege = alt.map(e => ({typ:e.typ, partner:e.partner, meldung:e.meldung ? datum(e.meldung) : null, stichtag:e.stichtag ? datum(e.stichtag) : null,
+      bezahlt:e.bezahlt, bestritten:e.bestritten, falsch:e.falsch, unbekannt:e.unbekannt, pruefen:e.pruefen, notiz:e.notiz}));
+    document.body.dataset.stufe = 'check'; $('hochladen').hidden = false;
+    $('weg-hinweis').textContent = alt.length ? an('Das ist {dein|Ihr} gespeicherter Check. Änderungen werden automatisch im Konto gespeichert.')
+      : an('Noch kein Check gespeichert. Auskunft hochladen oder Einträge eintippen. Alles wird automatisch in {deinem|Ihrem} Konto gespeichert.');
+    einstellen(); zeichne(); geladen = true;
   }
 
   $('f-typ').addEventListener('change', felder);
@@ -442,6 +475,7 @@ if (typeof document !== 'undefined'){
     $('gruss').hidden = false; document.body.dataset.frei = '1'; einstellen(); zeichne();
   });
   $('b-kauf').addEventListener('click', () => {
+    if (konto && konto.briefpaket){ location.href = '/#briefe'; return; }
     $('kauf-hinweis').textContent='Im Prototyp ist der Kauf noch nicht angebunden. Hier führt der Knopf später zur Bestellseite, danach folgt das Angebot unten.';
     $('angebot-status').textContent=''; $('angebot').hidden=false; $('angebot').scrollIntoView({behavior:'smooth',block:'start'}); $('angebot').focus({preventScroll:true});
   });
@@ -542,7 +576,7 @@ if (typeof document !== 'undefined'){
         x.pruefen = e.unsicher || fehlt(x); return x;
       });
       const laufend = erg.eintraege.filter(e => e.typ==='laufend').length, unklar = erg.eintraege.filter(e => e.typ==='unbekannt').length;
-      eintraege = neu; freigeschaltet = false; $('gruss').hidden = true; delete document.body.dataset.frei; zeichne();
+      eintraege = neu; if (!konto){ freigeschaltet = false; $('gruss').hidden = true; delete document.body.dataset.frei; } zeichne();
       status((neu.length===1 ? 'Ein Eintrag' : neu.length + ' Einträge') + ' erkannt. Bitte jeden kurz mit der Auskunft vergleichen.' + (laufend ? (laufend===1 ? ' Ein laufender Vertrag ohne Störung ist weggelassen' : ' ' + laufend + ' laufende Verträge ohne Störung sind weggelassen') + ', dafür läuft keine Frist.' : '') + (unklar ? (unklar===1 ? ' Ein Eintrag ließ sich nicht zuordnen.' : ' ' + unklar + ' Einträge ließen sich nicht zuordnen.') : ''));
       gewaehlt = []; zeigeDateien(); $('h-liste').scrollIntoView();
     } catch (f) { status(f.message || 'Die Erkennung hat nicht funktioniert.'); }
@@ -559,7 +593,7 @@ if (typeof document !== 'undefined'){
   $('zurueck').addEventListener('click', () => { if (pfad.length>1){ pfad.pop(); zeigeFrage(true); } });
   document.body.dataset.stufe = 'fragen';
   if (anrede) { const r = $('a-' + anrede); if (r) r.checked = true; }
-  einstellen(); felder(); zeichne(); zeigeFrage(false);
+  einstellen(); felder(); zeichne(); zeigeFrage(false); anmeldungPruefen();
 }
 if (typeof module !== 'undefined') module.exports = {bewerte, plusMonate, datum, TYPEN};
 </script>

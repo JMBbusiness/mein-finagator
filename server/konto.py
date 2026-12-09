@@ -10,7 +10,7 @@ Verwaltung:          konto.py anlegen <email> <vorname> <nachname> <du|sie> [bri
                      konto.py loeschen <email>
                      konto.py testmail <email>
 """
-import hashlib, hmac, json, os, re, secrets, smtplib, sqlite3, ssl, sys, time
+import base64, hashlib, hmac, json, os, re, secrets, smtplib, sqlite3, ssl, sys, time
 from email.message import EmailMessage
 from email.utils import formataddr, formatdate, make_msgid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -31,7 +31,9 @@ ZUGANG_MINUTEN = 15
 SITZUNG_TAGE = 90
 MAX_VERSUCHE = 5
 MAX_ANFRAGEN_JE_KONTO = 3      # je ZUGANG_MINUTEN
-JE_STUNDE = {'anfordern': 10, 'einloesen': 40}
+JE_STUNDE = {'anfordern': 10, 'einloesen': 40, 'email': 10}
+MAX_BILD = 300 * 1024
+MAX_CHECK = 120 * 1024
 MAIL_RE = re.compile(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
 COOKIE = 'fn_sitzung'
 
@@ -56,6 +58,10 @@ def einrichten():
         CREATE TABLE IF NOT EXISTS sitzungen(hash TEXT PRIMARY KEY, konto_id INTEGER NOT NULL REFERENCES konten(id) ON DELETE CASCADE,
           ablauf INTEGER NOT NULL);
         ''')
+        vorhanden = {z['name'] for z in v.execute('PRAGMA table_info(konten)')}
+        for name, art in (('bild', 'BLOB'), ('bild_stand', 'INTEGER NOT NULL DEFAULT 0'), ('check_json', 'TEXT'), ('check_stand', 'INTEGER NOT NULL DEFAULT 0'),
+                          ('neu_email', 'TEXT'), ('neu_code_hash', 'TEXT'), ('neu_ablauf', 'INTEGER NOT NULL DEFAULT 0'), ('neu_versuche', 'INTEGER NOT NULL DEFAULT 0')):
+            if name not in vorhanden: v.execute('ALTER TABLE konten ADD COLUMN %s %s' % (name, art))
 
 
 def geheimnis():
@@ -87,6 +93,20 @@ def mail_text(konto, link, code):
     ]
     betreff = ('Dein Zugang zu Mein Financial Navigator' if du else 'Ihr Zugang zu Mein Financial Navigator')
     return betreff, '\n'.join(zeilen) + '\n'
+
+
+def mail_wechsel(konto, code):
+    du = konto['anrede'] == 'du'
+    gruss = ('Hallo %s,' % konto['vorname']) if du else ('Guten Tag %s %s,' % (konto['vorname'], konto['nachname']))
+    zeilen = [gruss, '',
+        ('diese Adresse soll deine neue E-Mail-Adresse bei Mein Financial Navigator werden.' if du
+         else 'diese Adresse soll Ihre neue E-Mail-Adresse bei Mein Financial Navigator werden.'), '',
+        'Zum Bestätigen diesen Code auf der Seite eintragen: %s' % code, '',
+        'Der Code gilt %d Minuten.' % ZUGANG_MINUTEN,
+        ('Wenn du das nicht angefordert hast, kannst du diese E-Mail ignorieren.' if du
+         else 'Wenn Sie das nicht angefordert haben, können Sie diese E-Mail ignorieren.'), '',
+        'Financial Navigator', SEITE]
+    return 'Neue E-Mail-Adresse bestätigen', '\n'.join(zeilen) + '\n'
 
 
 def sende(an, betreff, text):
@@ -169,26 +189,50 @@ class Dienst(BaseHTTPRequestHandler):
         return v.execute('SELECT k.* FROM sitzungen s JOIN konten k ON k.id=s.konto_id WHERE s.hash=? AND s.ablauf>?',
                          (h(s, GEHEIM), int(time.time()))).fetchone()
 
-    def koerper(self):
+    def koerper(self, grenze=4096):
         if 'application/json' not in self.headers.get('Content-Type', ''): return None
         herkunft = self.headers.get('Origin')
         if herkunft and herkunft.rstrip('/') != SEITE: return None
         n = int(self.headers.get('Content-Length') or 0)
-        if n <= 0 or n > 4096: return None
+        if n <= 0 or n > grenze: return None
         try:
             d = json.loads(self.rfile.read(n))
             return d if isinstance(d, dict) else None
         except Exception:
             return None
 
+    def roh(self, status, art, daten):
+        self.send_response(status)
+        self.send_header('Content-Type', art)
+        self.send_header('Content-Length', str(len(daten)))
+        self.send_header('Cache-Control', 'private, no-store')
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        self.end_headers(); self.wfile.write(daten)
+
+    def profil(self, k):
+        return {'angemeldet': True, 'vorname': k['vorname'], 'nachname': k['nachname'], 'anrede': k['anrede'], 'email': k['email'],
+                'briefpaket': bool(k['briefpaket']), 'mitglied': bool(k['mitglied']), 'bild': k['bild_stand'] if k['bild'] else 0,
+                'check_stand': k['check_stand'] if k['check_json'] else 0,
+                'neu_email': k['neu_email'] if k['neu_email'] and k['neu_ablauf'] > time.time() else ''}
+
     def do_GET(self):
-        if self.path.split('?')[0] != '/konto/ich':
+        pfad = self.path.split('?')[0]
+        if pfad not in ('/konto/ich', '/konto/bild', '/konto/check'):
             return self.antwort(404, {'fehler': 'unbekannt'})
         with db() as v:
             k = self.konto(v)
-        if not k: return self.antwort(200, {'angemeldet': False, 'bereit': mail_bereit()})
-        self.antwort(200, {'angemeldet': True, 'vorname': k['vorname'], 'nachname': k['nachname'], 'anrede': k['anrede'],
-                           'email': k['email'], 'briefpaket': bool(k['briefpaket']), 'mitglied': bool(k['mitglied'])})
+        if pfad == '/konto/ich':
+            if not k: return self.antwort(200, {'angemeldet': False, 'bereit': mail_bereit()})
+            return self.antwort(200, self.profil(k))
+        if not k: return self.antwort(401, {'fehler': 'anmelden'})
+        if pfad == '/konto/bild':
+            if not k['bild']: return self.antwort(404, {'fehler': 'keins'})
+            return self.roh(200, 'image/jpeg', bytes(k['bild']))
+        try:
+            daten = json.loads(k['check_json']) if k['check_json'] else None
+        except Exception:
+            daten = None
+        self.antwort(200, {'check': daten, 'stand': k['check_stand'] if daten else 0})
 
     def do_POST(self):
         pfad = self.path.split('?')[0]
@@ -198,11 +242,18 @@ class Dienst(BaseHTTPRequestHandler):
                 if s:
                     with db() as v: v.execute('DELETE FROM sitzungen WHERE hash=?', (h(s, GEHEIM),))
                 return self.antwort(200, {'ok': True}, self.cookie('', 0))
-            d = self.koerper()
+            grenze = {'/konto/bild': MAX_BILD * 2, '/konto/check': MAX_CHECK}.get(pfad, 4096)
+            d = self.koerper(grenze)
             if d is None: return self.antwort(400, {'fehler': 'anfrage'})
             if pfad == '/konto/anfordern': return self.anfordern(d)
             if pfad == '/konto/einloesen': return self.einloesen(d)
-            self.antwort(404, {'fehler': 'unbekannt'})
+            eigene = {'/konto/daten': self.daten, '/konto/email': self.email, '/konto/email-code': self.email_code,
+                      '/konto/bild': self.bild, '/konto/check': self.check}
+            if pfad not in eigene: return self.antwort(404, {'fehler': 'unbekannt'})
+            with db() as v:
+                k = self.konto(v)
+                if not k: return self.antwort(401, {'fehler': 'anmelden'})
+                eigene[pfad](v, k, d)
         except Exception as e:
             log(pfad, type(e).__name__)
             self.antwort(500, {'fehler': 'dienst'})
@@ -257,6 +308,73 @@ class Dienst(BaseHTTPRequestHandler):
             s = secrets.token_urlsafe(32)
             v.execute('INSERT INTO sitzungen(hash, konto_id, ablauf) VALUES(?,?,?)', (h(s, GEHEIM), kid, jetzt + SITZUNG_TAGE * 86400))
         self.antwort(200, {'ok': True}, self.cookie(s, SITZUNG_TAGE * 86400))
+
+
+    def fertig(self, v, k):
+        self.antwort(200, self.profil(v.execute('SELECT * FROM konten WHERE id=?', (k['id'],)).fetchone()))
+
+    def daten(self, v, k, d):
+        vor = str(d.get('vorname', '')).strip()[:80]; nach = str(d.get('nachname', '')).strip()[:80]; anrede = str(d.get('anrede', ''))
+        if not vor or anrede not in ('du', 'sie') or (anrede == 'sie' and not nach): return self.antwort(400, {'fehler': 'angaben'})
+        v.execute('UPDATE konten SET vorname=?, nachname=?, anrede=? WHERE id=?', (vor, nach, anrede, k['id']))
+        self.fertig(v, k)
+
+    def email(self, v, k, d):
+        neu = str(d.get('email', '')).strip().lower()
+        if not MAIL_RE.match(neu) or len(neu) > 200: return self.antwort(400, {'fehler': 'email'})
+        if neu == k['email']: return self.antwort(400, {'fehler': 'gleich'})
+        if not BREMSE.frei('email', self.ip()): return self.antwort(429, {'fehler': 'zuviel'})
+        if not mail_bereit(): return self.antwort(503, {'fehler': 'mail'})
+        code = '%06d' % secrets.randbelow(1000000)
+        v.execute('UPDATE konten SET neu_email=?, neu_code_hash=?, neu_ablauf=?, neu_versuche=0 WHERE id=?',
+                  (neu, h('neu:%d:%s' % (k['id'], code), GEHEIM), int(time.time()) + ZUGANG_MINUTEN * 60, k['id']))
+        v.commit()
+        # Ist die Adresse schon vergeben, geht keine E-Mail hinaus; die Antwort bleibt gleich.
+        if not v.execute('SELECT 1 FROM konten WHERE email=?', (neu,)).fetchone():
+            betreff, text = mail_wechsel(k, code)
+            try:
+                sende(neu, betreff, text)
+            except Exception as e:
+                log('versand', type(e).__name__)
+                return self.antwort(502, {'fehler': 'versand'})
+        self.antwort(200, {'ok': True, 'minuten': ZUGANG_MINUTEN})
+
+    def email_code(self, v, k, d):
+        code = re.sub(r'\D', '', str(d.get('code', '')))
+        offen = k['neu_email'] and k['neu_ablauf'] > time.time()
+        if offen and len(code) == 6 and hmac.compare_digest(k['neu_code_hash'] or '', h('neu:%d:%s' % (k['id'], code), GEHEIM)) \
+                and not v.execute('SELECT 1 FROM konten WHERE email=?', (k['neu_email'],)).fetchone():
+            v.execute('UPDATE konten SET email=neu_email, neu_email=NULL, neu_code_hash=NULL, neu_ablauf=0 WHERE id=?', (k['id'],))
+            return self.fertig(v, k)
+        if offen:
+            v.execute('UPDATE konten SET neu_versuche=neu_versuche+1 WHERE id=?', (k['id'],))
+            v.execute('UPDATE konten SET neu_email=NULL, neu_code_hash=NULL, neu_ablauf=0 WHERE id=? AND neu_versuche>=?', (k['id'], MAX_VERSUCHE))
+        v.commit()
+        self.antwort(403, {'fehler': 'ungueltig'})
+
+    def bild(self, v, k, d):
+        roh = str(d.get('daten', ''))
+        if not roh:
+            v.execute('UPDATE konten SET bild=NULL, bild_stand=0 WHERE id=?', (k['id'],))
+            return self.fertig(v, k)
+        try:
+            daten = base64.b64decode(roh, validate=True)
+        except Exception:
+            return self.antwort(400, {'fehler': 'bild'})
+        if len(daten) > MAX_BILD or daten[:3] != b'\xff\xd8\xff': return self.antwort(400, {'fehler': 'bild'})
+        v.execute('UPDATE konten SET bild=?, bild_stand=? WHERE id=?', (daten, int(time.time()), k['id']))
+        self.fertig(v, k)
+
+    def check(self, v, k, d):
+        c = d.get('check')
+        if c is None:
+            v.execute('UPDATE konten SET check_json=NULL, check_stand=0 WHERE id=?', (k['id'],))
+            return self.antwort(200, {'ok': True, 'stand': 0})
+        if not isinstance(c, dict) or not isinstance(c.get('eintraege'), list) or len(c['eintraege']) > 200:
+            return self.antwort(400, {'fehler': 'angaben'})
+        jetzt = int(time.time())
+        v.execute('UPDATE konten SET check_json=?, check_stand=? WHERE id=?', (json.dumps(c, ensure_ascii=False), jetzt, k['id']))
+        self.antwort(200, {'ok': True, 'stand': jetzt})
 
 
 def verwaltung(arg):

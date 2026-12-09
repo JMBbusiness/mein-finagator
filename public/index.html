@@ -7,32 +7,80 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/seite.css">
 <style>
+[hidden]{display:none!important}
 .karten{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px}
 .karte{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
 .karte img{width:72px;height:72px}
 .karte p{margin:0}
 .knopf{display:inline-block;font:500 16px var(--body);text-decoration:none;border-radius:4px;padding:10px 16px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink)}
+.knopf.zweit{background:transparent;color:var(--accent)}
 .feld{display:flex;flex-direction:column;gap:10px;align-items:stretch}
-.feld[hidden]{display:none}
 .feld p,.feld ul{margin:0}
 .feld ul{padding-left:20px}
-.feld label{font-weight:600;font-size:14px}
-.feld input{font:400 16px var(--body);padding:10px 12px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);max-width:340px}
+.feld label,.feld legend{font-weight:600;font-size:14px}
+.feld input[type=text],.feld input[type=email]{font:400 16px var(--body);padding:10px 12px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);max-width:340px}
+.feld fieldset{border:0;padding:0;margin:0;display:flex;gap:16px;flex-wrap:wrap}
+.feld fieldset label{font-weight:400;font-size:16px;display:flex;gap:6px;align-items:center}
 .knoepfe{display:flex;gap:8px;flex-wrap:wrap}
-#k-status:empty{display:none}
-.klein{font-size:13px;color:var(--muted)}
+.status:empty{display:none}
+.klein,.status{font-size:13px;color:var(--muted);margin:0}
 .bald{font:600 12px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:2px 6px}
 .nur-dunkel{display:none}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .nur-hell{display:none}:root:not([data-theme="light"]) .nur-dunkel{display:block}}
 :root[data-theme="dark"] .nur-hell{display:none}:root[data-theme="dark"] .nur-dunkel{display:block}
+.kopf{position:relative}
+.kopf .titel{min-width:0}
+.ich{margin-left:auto;position:relative;flex:none}
+.ich-knopf{width:48px;height:48px;border-radius:50%;padding:0;border:2px solid var(--gold);background:#0b2a45;color:#fff;display:grid;place-items:center;overflow:hidden}
+.ich-knopf img{width:100%;height:100%;object-fit:cover;display:block}
+.ich-knopf svg{width:28px;height:28px}
+.ich-menue{position:absolute;right:0;top:56px;z-index:5;min-width:230px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 8px 24px rgba(0,20,63,.18);padding:6px;display:flex;flex-direction:column}
+.ich-menue .wer{padding:8px 10px;font-size:13px;color:var(--muted);border-bottom:1px solid var(--line);margin-bottom:4px;overflow-wrap:anywhere}
+.ich-menue a,.ich-menue button{font:400 16px var(--body);text-align:left;text-decoration:none;color:var(--ink);background:none;border:0;border-radius:4px;padding:10px}
+.ich-menue a:hover,.ich-menue button:hover,.ich-menue a[aria-current]{background:var(--bg)}
+.reiter{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.reiter a{font:500 15px var(--body);text-decoration:none;color:var(--muted);padding:10px 12px;border-bottom:3px solid transparent;margin-bottom:-1px}
+.reiter a[aria-current]{color:var(--head);border-bottom-color:var(--gold)}
+#bereich{display:flex;flex-direction:column;gap:20px}
+.ansicht{display:flex;flex-direction:column;gap:20px}
+.ansicht>section{display:flex;flex-direction:column;gap:10px}
+.ansicht>section p,.ansicht>section ul{margin:0}
+.ansicht>section h2{margin:0}
+.kacheln{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@media (max-width:480px){.kacheln{grid-template-columns:repeat(2,1fr)}}
+.kachel{border-radius:4px;padding:8px 10px;display:flex;flex-direction:column}
+.kachel b{font-size:22px}
+.kachel span{font-size:13px}
+.rot{background:var(--rot-bg);color:var(--rot)}.gelb{background:var(--gelb-bg);color:var(--gelb)}.gruen{background:var(--gruen-bg);color:var(--gruen)}.grau{background:var(--grau-bg);color:var(--grau)}
+.eintraege{list-style:none;padding:0;display:flex;flex-direction:column;gap:10px}
+.eintraege li{border:1px solid var(--line);border-radius:4px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.eintraege .zeile{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pille{font:600 12px var(--body);border-radius:3px;padding:2px 8px}
+.bildzeile{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.bildzeile .gross{width:72px;height:72px;border-radius:50%;border:2px solid var(--gold);background:#0b2a45;color:#fff;display:grid;place-items:center;overflow:hidden;flex:none}
+.bildzeile .gross img{width:100%;height:100%;object-fit:cover}
+.bildzeile .gross svg{width:40px;height:40px}
 </style>
 </head>
 <body>
 <main>
 <header class="kopf">
   <img src="/logo/financial-navigator-emblem-dunkel.svg" alt="Financial Navigator">
-  <div><span class="marke">Financial Navigator</span><h1>Mein Financial Navigator</h1></div>
+  <div class="titel"><span class="marke" id="kopf-marke">Financial Navigator</span><h1 id="kopf-titel">Mein Financial Navigator</h1></div>
+  <div class="ich" id="ich" hidden>
+    <button type="button" class="ich-knopf" id="ich-knopf" aria-haspopup="true" aria-expanded="false" aria-controls="ich-menue" aria-label="Mein Bereich: Menü öffnen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="4.2" fill="currentColor"/><path d="M3.5 21c0-4.7 3.8-7.6 8.5-7.6s8.5 2.9 8.5 7.6z" fill="currentColor"/></svg></button>
+    <nav class="ich-menue" id="ich-menue" aria-label="Mein Bereich" hidden>
+      <div class="wer" id="ich-wer"></div>
+      <a href="#uebersicht">Übersicht</a>
+      <a href="#briefe">Mein Briefpaket</a>
+      <a href="#check">Mein SCHUFA-Check</a>
+      <a href="#daten">Meine Daten</a>
+      <button type="button" id="k-ab">Abmelden</button>
+    </nav>
+  </div>
 </header>
+
+<div id="offen">
 <div class="karten">
 <section class="karte">
   <img class="nur-hell" src="/logo/schufahelp-emblem-hell.svg" alt="SchufaHelp"><img class="nur-dunkel" src="/logo/schufahelp-emblem-dunkel.svg" alt="SchufaHelp">
@@ -47,8 +95,8 @@
   <span class="bald">In Vorbereitung</span>
 </section>
 </div>
-<section id="konto" aria-labelledby="h-konto">
-  <h2 id="h-konto" tabindex="-1">Anmelden</h2>
+<section id="konto" aria-labelledby="h-konto" style="margin-top:20px">
+  <h2 id="h-konto">Anmelden</h2>
   <div id="k-aus"><p>Der Kundenbereich mit Briefen und Akte ist in Vorbereitung. Die Anmeldung läuft später über die E-Mail-Adresse, ohne Passwort.</p></div>
   <form id="k-mail" class="feld" hidden novalidate>
     <p>Für Kunden mit Briefpaket oder Mitgliedschaft. Die Anmeldung läuft über die E-Mail-Adresse, ohne Passwort.</p>
@@ -62,13 +110,69 @@
     <input id="k-zahl" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" pattern="[0-9 ]*" required>
     <div class="knoepfe"><button type="submit">Anmelden</button><button type="button" class="zweit" id="k-neu">Andere Adresse</button></div>
   </form>
-  <div id="k-drin" class="feld" hidden>
-    <p id="k-gruss"></p>
-    <ul id="k-stand"></ul>
-    <div><button type="button" class="zweit" id="k-ab">Abmelden</button></div>
-  </div>
-  <p class="klein" id="k-status" role="status"></p>
+  <p class="status" id="k-status" role="status"></p>
 </section>
+</div>
+
+<div id="bereich" hidden>
+<nav class="reiter" aria-label="Bereiche">
+  <a href="#uebersicht">Übersicht</a><a href="#briefe">Mein Briefpaket</a><a href="#check">Mein SCHUFA-Check</a><a href="#daten">Meine Daten</a>
+</nav>
+
+<div class="ansicht" id="v-uebersicht">
+  <section><h2 id="u-gruss" tabindex="-1"></h2><p id="u-text"></p></section>
+  <div class="karten">
+    <section class="karte"><h2>Mein Briefpaket</h2><p id="u-briefe"></p><a class="knopf zweit" href="#briefe">Öffnen</a></section>
+    <section class="karte"><h2>Mein SCHUFA-Check</h2><p id="u-check"></p><a class="knopf zweit" href="#check">Öffnen</a></section>
+    <section class="karte"><h2>Mitgliedschaft</h2><p id="u-mitglied"></p></section>
+  </div>
+</div>
+
+<div class="ansicht" id="v-briefe" hidden>
+  <section><h2 tabindex="-1">Mein Briefpaket</h2><p id="b-text"></p><ul id="b-liste"></ul><p class="klein" id="b-hinweis"></p><div id="b-knopf"></div></section>
+</div>
+
+<div class="ansicht" id="v-check" hidden>
+  <section><h2 tabindex="-1">Mein SCHUFA-Check</h2><p id="c-text"></p>
+    <div class="kacheln" id="c-kacheln"></div>
+    <ul class="eintraege" id="c-liste"></ul>
+    <div class="knoepfe"><a class="knopf" href="/schufahelp/" id="c-oeffnen">Check öffnen</a><button type="button" class="zweit" id="c-loeschen" hidden>Gespeicherten Check löschen</button></div>
+    <p class="status" id="c-status" role="status"></p>
+  </section>
+</div>
+
+<div class="ansicht" id="v-daten" hidden>
+  <section><h2 tabindex="-1">Meine Daten</h2>
+    <form class="feld" id="d-form" novalidate>
+      <label for="d-vor">Vorname</label><input id="d-vor" type="text" autocomplete="given-name" maxlength="80" required>
+      <label for="d-nach">Nachname</label><input id="d-nach" type="text" autocomplete="family-name" maxlength="80">
+      <fieldset><legend>Anrede</legend><label><input type="radio" name="d-anrede" value="du"> Du</label><label><input type="radio" name="d-anrede" value="sie"> Sie</label></fieldset>
+      <div><button type="submit">Speichern</button></div>
+      <p class="status" id="d-status" role="status"></p>
+    </form>
+  </section>
+  <section><h2>E-Mail-Adresse</h2>
+    <p>Aktuell: <b id="e-jetzt"></b></p>
+    <form class="feld" id="e-form" novalidate>
+      <label for="e-neu">Neue E-Mail-Adresse</label><input id="e-neu" type="email" autocomplete="email" inputmode="email" required>
+      <div><button type="submit">Code an die neue Adresse schicken</button></div>
+    </form>
+    <form class="feld" id="e-code" hidden novalidate>
+      <p id="e-hinweis"></p>
+      <label for="e-zahl">Code aus der E-Mail</label><input id="e-zahl" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required>
+      <div><button type="submit">Neue Adresse bestätigen</button></div>
+    </form>
+    <p class="status" id="e-status" role="status"></p>
+  </section>
+  <section><h2>Profilbild</h2>
+    <div class="bildzeile"><div class="gross" id="p-bild"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="4.2" fill="currentColor"/><path d="M3.5 21c0-4.7 3.8-7.6 8.5-7.6s8.5 2.9 8.5 7.6z" fill="currentColor"/></svg></div>
+      <div class="knoepfe"><label class="knopf zweit" for="p-datei" style="cursor:pointer">Bild auswählen</label><input id="p-datei" type="file" accept="image/*" hidden><button type="button" class="zweit" id="p-weg" hidden>Bild entfernen</button></div></div>
+    <p class="klein">Das Bild erscheint oben im blauen Feld. Es wird verkleinert und im Konto gespeichert.</p>
+    <p class="status" id="p-status" role="status"></p>
+  </section>
+</div>
+</div>
+
 <p class="fuss"><a href="/impressum.html">Impressum</a><a href="/datenschutz.html">Datenschutz</a></p>
 </main>
 <script>
@@ -81,34 +185,100 @@
 <script>
 (function(){
   const $ = id => document.getElementById(id);
-  const teile = ['k-aus','k-mail','k-code','k-drin'];
-  const zeig = was => teile.forEach(t => { $(t).hidden = t !== was; });
-  const status = t => { $('k-status').textContent = t; };
-  let adresse = '';
+  const MANN = $('p-bild').innerHTML;
+  const ANSICHTEN = ['uebersicht','briefe','check','daten'];
+  const FARBEN = {rot:'Rot', gelb:'Gelb', gruen:'Grün', grau:'Grau'};
+  const FEHLER = {zuviel:'Zu viele Versuche. Bitte in einer Stunde noch einmal probieren.', email:'Bitte eine gültige E-Mail-Adresse eintragen, zum Beispiel name@beispiel.de.',
+    ungueltig:'Der Code oder Link ist falsch oder abgelaufen. Bitte einen neuen anfordern.', versand:'Die E-Mail konnte nicht verschickt werden. Bitte später noch einmal probieren.',
+    mail:'Der Versand ist noch nicht eingerichtet.', gleich:'Das ist schon die aktuelle Adresse.', angaben:'Bitte Vorname und Anrede angeben, bei Sie auch den Nachnamen.',
+    bild:'Das Bild konnte nicht übernommen werden. Bitte ein anderes versuchen.', anmelden:'Die Anmeldung ist abgelaufen. Bitte neu anmelden.'};
+  let ich = null, check = null, adresse = '';
   const ruf = (pfad, daten) => fetch('/konto/' + pfad, daten === undefined ? {cache:'no-store', credentials:'same-origin'} :
     {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify(daten)})
     .then(r => r.json().then(d => ({ok:r.ok, status:r.status, d}), () => ({ok:false, status:r.status, d:{}})), () => ({ok:false, status:0, d:{}}));
-  const FEHLER = {zuviel:'Zu viele Versuche. Bitte in einer Stunde noch einmal probieren.', email:'Bitte eine gültige E-Mail-Adresse eintragen, zum Beispiel name@beispiel.de.',
-    ungueltig:'Der Code oder Link ist falsch oder abgelaufen. Bitte einen neuen Zugang anfordern.', versand:'Die E-Mail konnte nicht verschickt werden. Bitte später noch einmal probieren.',
-    mail:'Der Versand ist noch nicht eingerichtet.'};
   const fehler = a => FEHLER[a.d.fehler] || 'Das hat nicht funktioniert. Bitte später noch einmal probieren.';
-  function drin(k){
-    const du = k.anrede === 'du';
-    $('h-konto').textContent = 'Mein Bereich';
-    $('k-gruss').textContent = du ? 'Hallo ' + k.vorname + ', du bist angemeldet.' : 'Guten Tag ' + k.vorname + ' ' + k.nachname + ', Sie sind angemeldet.';
-    const zeilen = [k.briefpaket ? 'Briefpaket: gekauft' : 'Briefpaket: noch nicht gekauft', k.mitglied ? 'Mitgliedschaft: aktiv' : 'Mitgliedschaft: keine',
-      'Briefe und Akte folgen hier in Kürze.'];
-    $('k-stand').innerHTML = ''; zeilen.forEach(z => { const li = document.createElement('li'); li.textContent = z; $('k-stand').append(li); });
-    try { localStorage.setItem('fn-anrede', k.anrede); } catch(e){}
-    zeig('k-drin');
+  const an = s => s.replace(/\{([^|{}]*)\|([^|{}]*)\}/g, (m, du, sie) => ich && ich.anrede==='du' ? du : sie);
+  const tag = t => new Date(t*1000).toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric'});
+  const teile = ['k-aus','k-mail','k-code'];
+  const zeig = was => teile.forEach(t => { $(t).hidden = t !== was; });
+  const status = t => { $('k-status').textContent = t; };
+
+  function bildSetzen(){
+    const quelle = ich && ich.bild ? '<img src="/konto/bild?s=' + ich.bild + '" alt="">' : MANN;
+    $('ich-knopf').innerHTML = quelle; $('p-bild').innerHTML = quelle; $('p-weg').hidden = !(ich && ich.bild);
   }
+  function fuelle(){
+    const du = ich.anrede === 'du', name = du ? ich.vorname : ich.vorname + ' ' + ich.nachname;
+    try { localStorage.setItem('fn-anrede', ich.anrede); } catch(e){}
+    $('kopf-marke').textContent = 'Mein Bereich';
+    $('ich-wer').textContent = 'Angemeldet: ' + ich.email;
+    bildSetzen();
+    $('u-gruss').textContent = du ? 'Hallo ' + name : 'Guten Tag ' + name;
+    $('u-text').textContent = an('Das ist {dein|Ihr} persönlicher Bereich. Hier {findest du|finden Sie} {dein|Ihr} Briefpaket, {deinen|Ihren} gespeicherten SCHUFA-Check und {deine|Ihre} Daten.');
+    const n = check && check.briefe ? check.briefe.length : 0, e = check ? check.eintraege.length : 0;
+    $('u-briefe').textContent = ich.briefpaket ? (n ? (n===1 ? 'Gekauft. Ein Brief' : 'Gekauft. ' + n + ' Briefe') + ' aus dem Check.' : 'Gekauft. Für die Briefe fehlt noch der Check.') : 'Noch nicht gekauft.';
+    $('u-check').textContent = check ? (e===1 ? 'Ein Eintrag' : e + ' Einträge') + ' gespeichert, Stand ' + tag(ich.check_stand) + '.' : 'Noch kein Check gespeichert.';
+    $('u-mitglied').textContent = ich.mitglied ? 'Mitglied im Financial Navigator.' : 'Keine Mitgliedschaft.';
+    // Briefpaket
+    const bl = $('b-liste'); bl.textContent = ''; $('b-knopf').textContent = ''; $('b-hinweis').textContent = '';
+    const knopf = (text, ziel) => { const a = document.createElement('a'); a.className = 'knopf'; a.href = ziel; a.textContent = text; $('b-knopf').append(a); };
+    if (!ich.briefpaket){
+      $('b-text').textContent = an('{Du hast|Sie haben} noch kein Briefpaket gekauft. Der SCHUFA-Check zeigt, welche Briefe zu {deinen|Ihren} Einträgen passen.');
+      knopf('Zum SCHUFA-Check', '/schufahelp/');
+    } else if (!n){
+      $('b-text').textContent = an('{Dein|Ihr} Briefpaket ist gekauft. Welche Briefe es enthält, ergibt sich aus {deinem|Ihrem} SCHUFA-Check. ' + (check ? 'Der gespeicherte Check ergibt bisher keinen Brief.' : 'Es ist noch kein Check gespeichert.'));
+      knopf(check ? 'Check öffnen' : 'SCHUFA-Check starten', '/schufahelp/');
+    } else {
+      $('b-text').textContent = an('Aus {deinem|Ihrem} gespeicherten Check ' + (n===1 ? 'entsteht ein Brief:' : 'entstehen ' + n + ' Briefe:'));
+      check.briefe.forEach(b => { const li = document.createElement('li'); li.textContent = b; bl.append(li); });
+      $('b-hinweis').textContent = an('Die fertig ausgefüllten Brieftexte werden hier bereitgestellt, sobald sie geprüft sind. ' + (ich.mitglied ? 'Als Mitglied tragen {deine|Ihre} Briefe den Zusatz „Mitglied im Financial Navigator“.' : ''));
+    }
+    // Check
+    const cl = $('c-liste'); cl.textContent = ''; $('c-kacheln').textContent = ''; $('c-loeschen').hidden = !check;
+    if (!check){
+      $('c-text').textContent = an('Es ist noch kein Check gespeichert. Solange {du angemeldet bist|Sie angemeldet sind}, wird der Check beim Bearbeiten automatisch hier gespeichert.');
+      $('c-oeffnen').textContent = 'SCHUFA-Check starten'; $('c-kacheln').hidden = true;
+    } else {
+      $('c-text').textContent = 'Gespeichert am ' + tag(ich.check_stand) + '. Die Ampel ist der Stand von diesem Tag. Beim Öffnen wird neu gerechnet.';
+      $('c-oeffnen').textContent = 'Check öffnen und bearbeiten'; $('c-kacheln').hidden = false;
+      const zahl = {rot:0, gelb:0, gruen:0, grau:0};
+      (check.ergebnis || []).forEach(r => { if (zahl[r.farbe] !== undefined) zahl[r.farbe]++; });
+      Object.keys(FARBEN).forEach(f => { const d = document.createElement('div'); d.className = 'kachel ' + f; const b = document.createElement('b'); b.textContent = zahl[f]; const sp = document.createElement('span'); sp.textContent = FARBEN[f]; d.append(b, sp); $('c-kacheln').append(d); });
+      (check.ergebnis || []).forEach(r => {
+        const li = document.createElement('li'), z = document.createElement('div'); z.className = 'zeile';
+        const p = document.createElement('span'); p.className = 'pille ' + (FARBEN[r.farbe] ? r.farbe : 'grau'); p.textContent = FARBEN[r.farbe] || 'Grau';
+        const w = document.createElement('b'); w.textContent = r.partner || 'Ohne Namen'; const art = document.createElement('span'); art.className = 'klein'; art.textContent = r.art || '';
+        z.append(p, w, art); const t = document.createElement('span'); t.textContent = an(r.text || ''); li.append(z, t); cl.append(li);
+      });
+    }
+    // Daten
+    $('d-vor').value = ich.vorname; $('d-nach').value = ich.nachname;
+    document.querySelectorAll('input[name="d-anrede"]').forEach(r => { r.checked = r.value === ich.anrede; });
+    $('e-jetzt').textContent = ich.email;
+    $('e-code').hidden = !ich.neu_email;
+    if (ich.neu_email) $('e-hinweis').textContent = 'An ' + ich.neu_email + ' ist ein Code unterwegs. Er gilt 15 Minuten.';
+  }
+  function ansicht(fokus){
+    if (!ich) return;
+    let a = location.hash.slice(1); if (!ANSICHTEN.includes(a)) a = 'uebersicht';
+    ANSICHTEN.forEach(x => { $('v-' + x).hidden = x !== a; });
+    document.querySelectorAll('.reiter a, .ich-menue a').forEach(l => { if (l.getAttribute('href') === '#' + a) l.setAttribute('aria-current', 'page'); else l.removeAttribute('aria-current'); });
+    menue(false);
+    if (fokus){ const h = $('v-' + a).querySelector('h2'); if (h) h.focus({preventScroll:true}); window.scrollTo(0, 0); }
+  }
+  function menue(auf){ $('ich-menue').hidden = !auf; $('ich-knopf').setAttribute('aria-expanded', String(auf)); }
   async function lade(){
     const a = await ruf('ich');
-    if (!a.ok) return zeig('k-aus');
-    if (a.d.angemeldet) return drin(a.d);
-    $('h-konto').textContent = 'Anmelden';
-    zeig(a.d.bereit ? 'k-mail' : 'k-aus');
+    ich = a.ok && a.d.angemeldet ? a.d : null;
+    $('offen').hidden = !!ich; $('bereich').hidden = !ich; $('ich').hidden = !ich;
+    if (!ich){
+      $('kopf-marke').textContent = 'Financial Navigator';
+      return zeig(a.ok && a.d.bereit ? 'k-mail' : 'k-aus');
+    }
+    const c = await ruf('check'); check = c.ok && c.d.check ? c.d.check : null;
+    fuelle(); ansicht(false);
   }
+  // Anmeldung
   $('k-mail').addEventListener('submit', async ev => {
     ev.preventDefault(); adresse = $('k-email').value.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adresse)) return status(FEHLER.email);
@@ -122,18 +292,62 @@
     if (code.length !== 6) return status('Der Code hat sechs Ziffern.');
     status('Einen Moment …'); const a = await ruf('einloesen', {email: adresse, code});
     if (!a.ok) return status(fehler(a));
-    status(''); await lade(); $('h-konto').focus();
+    status(''); await lade(); ansicht(true);
   });
   $('k-neu').addEventListener('click', () => { status(''); zeig('k-mail'); $('k-email').focus(); });
-  $('k-ab').addEventListener('click', async () => { await ruf('abmelden', {}); status('Abgemeldet.'); lade(); });
+  $('k-ab').addEventListener('click', async () => { await ruf('abmelden', {}); history.replaceState(null, '', location.pathname); await lade(); status('Abgemeldet.'); });
+  // Menü
+  $('ich-knopf').addEventListener('click', () => menue($('ich-menue').hidden));
+  document.addEventListener('click', ev => { if (!$('ich').contains(ev.target)) menue(false); });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('ich-menue').hidden){ menue(false); $('ich-knopf').focus(); } });
+  // Meine Daten
+  $('d-form').addEventListener('submit', async ev => {
+    ev.preventDefault(); const wahl = document.querySelector('input[name="d-anrede"]:checked');
+    const a = await ruf('daten', {vorname: $('d-vor').value, nachname: $('d-nach').value, anrede: wahl ? wahl.value : ''});
+    if (!a.ok) return void ($('d-status').textContent = fehler(a));
+    ich = a.d; fuelle(); $('d-status').textContent = 'Gespeichert.';
+  });
+  $('e-form').addEventListener('submit', async ev => {
+    ev.preventDefault(); const neu = $('e-neu').value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(neu)) return void ($('e-status').textContent = FEHLER.email);
+    $('e-status').textContent = 'Einen Moment …'; const a = await ruf('email', {email: neu});
+    if (!a.ok) return void ($('e-status').textContent = fehler(a));
+    $('e-status').textContent = ''; $('e-hinweis').textContent = 'An ' + neu + ' ist ein Code unterwegs. Er gilt ' + (a.d.minuten || 15) + ' Minuten.';
+    $('e-code').hidden = false; $('e-zahl').value = ''; $('e-zahl').focus();
+  });
+  $('e-code').addEventListener('submit', async ev => {
+    ev.preventDefault(); const a = await ruf('email-code', {code: $('e-zahl').value});
+    if (!a.ok) return void ($('e-status').textContent = fehler(a));
+    ich = a.d; $('e-neu').value = ''; fuelle(); $('e-status').textContent = 'Die E-Mail-Adresse ist geändert.';
+  });
+  $('p-datei').addEventListener('change', async () => {
+    const datei = $('p-datei').files[0]; $('p-datei').value = ''; if (!datei) return;
+    $('p-status').textContent = 'Einen Moment …';
+    try {
+      const bild = await createImageBitmap(datei), k = Math.min(bild.width, bild.height), c = document.createElement('canvas'); c.width = c.height = 256;
+      c.getContext('2d').drawImage(bild, (bild.width-k)/2, (bild.height-k)/2, k, k, 0, 0, 256, 256);
+      const a = await ruf('bild', {daten: c.toDataURL('image/jpeg', 0.85).split(',')[1]});
+      if (!a.ok) throw new Error(fehler(a));
+      ich = a.d; bildSetzen(); $('p-status').textContent = 'Das Bild ist gespeichert.';
+    } catch(e){ $('p-status').textContent = e.message && FEHLER.bild !== e.message && /[.]$/.test(e.message) ? e.message : FEHLER.bild; }
+  });
+  $('p-weg').addEventListener('click', async () => { const a = await ruf('bild', {daten: ''}); if (a.ok){ ich = a.d; bildSetzen(); $('p-status').textContent = 'Das Bild ist entfernt.'; } });
+  let sicher = false;
+  $('c-loeschen').addEventListener('click', async () => {
+    if (!sicher){ sicher = true; $('c-loeschen').textContent = 'Wirklich löschen'; $('c-status').textContent = 'Der gespeicherte Check wird endgültig gelöscht. Zum Bestätigen noch einmal antippen.'; return; }
+    sicher = false; $('c-loeschen').textContent = 'Gespeicherten Check löschen';
+    const a = await ruf('check', {check: null}); if (!a.ok) return void ($('c-status').textContent = fehler(a));
+    await lade(); $('c-status').textContent = 'Der gespeicherte Check ist gelöscht.';
+  });
   async function start(){
     const m = location.hash.match(/^#zugang=([\w-]{20,})$/);
     if (m){
       history.replaceState(null, '', location.pathname);
       const a = await ruf('einloesen', {token: m[1]});
       status(a.ok ? '' : fehler(a));
-      await lade(); $('konto').scrollIntoView(); return;
+      await lade(); if (!ich) $('konto').scrollIntoView(); return;
     }
+    if (ich) return ansicht(true);
     lade();
   }
   addEventListener('hashchange', start); start();
