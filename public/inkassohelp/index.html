@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inkasso-Check · InkassoHelp</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/seite.css">
+<style>
+.karten{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px}
+.karte{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.karte img{width:72px;height:72px}
+.karte p{margin:0}
+.knopf{display:inline-block;font:500 16px var(--body);text-decoration:none;border-radius:4px;padding:10px 16px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink)}
+.klein{font-size:13px;color:var(--muted)}
+.bald{font:600 12px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:2px 6px}
+.nur-dunkel{display:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .nur-hell{display:none}:root:not([data-theme="light"]) .nur-dunkel{display:block}}
+:root[data-theme="dark"] .nur-hell{display:none}:root[data-theme="dark"] .nur-dunkel{display:block}
+</style>
+</head>
+<body>
+<main>
+<header class="kopf">
+  <img src="/logo/inkassohelp-emblem-dunkel.svg" alt="InkassoHelp, ein Projekt von Financial Navigator">
+  <div><span class="marke">Financial Navigator · InkassoHelp</span><h1>Der Inkasso-Check</h1></div>
+</header>
+<section>
+  <h2>In Vorbereitung</h2>
+  <p>Der Inkasso-Check ist noch nicht fertig. Der SCHUFA-Check lässt sich schon ausprobieren.</p>
+  <p><a class="knopf" href="/schufahelp/">Zum SCHUFA-Check</a></p>
+</section>
+<p class="fuss"><a href="/">Startseite</a><a href="/impressum.html">Impressum</a><a href="/datenschutz.html">Datenschutz</a></p>
+</main>
+<script>
+(function(){
+  var a=null,v=null; try{a=localStorage.getItem('fn-anrede');v=localStorage.getItem('fn-ansicht');}catch(e){}
+  if(v==='light'||v==='dark') document.documentElement.dataset.theme=v;
+  document.querySelectorAll('[data-t]').forEach(function(el){ el.textContent=el.dataset.t.replace(/\{([^|{}]*)\|([^|{}]*)\}/g,function(m,du,sie){return a==='du'?du:sie;}); });
+})();
+</script>
+</body>
+</html>
