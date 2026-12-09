@@ -12,6 +12,14 @@
 .karte img{width:72px;height:72px}
 .karte p{margin:0}
 .knopf{display:inline-block;font:500 16px var(--body);text-decoration:none;border-radius:4px;padding:10px 16px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink)}
+.feld{display:flex;flex-direction:column;gap:10px;align-items:stretch}
+.feld[hidden]{display:none}
+.feld p,.feld ul{margin:0}
+.feld ul{padding-left:20px}
+.feld label{font-weight:600;font-size:14px}
+.feld input{font:400 16px var(--body);padding:10px 12px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);max-width:340px}
+.knoepfe{display:flex;gap:8px;flex-wrap:wrap}
+#k-status:empty{display:none}
 .klein{font-size:13px;color:var(--muted)}
 .bald{font:600 12px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:2px 6px}
 .nur-dunkel{display:none}
@@ -39,9 +47,27 @@
   <span class="bald">In Vorbereitung</span>
 </section>
 </div>
-<section>
-  <h2>Anmelden</h2>
-  <p>Der Kundenbereich mit Briefen und Akte ist in Vorbereitung. Die Anmeldung läuft später über die E-Mail-Adresse, ohne Passwort.</p>
+<section id="konto" aria-labelledby="h-konto">
+  <h2 id="h-konto" tabindex="-1">Anmelden</h2>
+  <div id="k-aus"><p>Der Kundenbereich mit Briefen und Akte ist in Vorbereitung. Die Anmeldung läuft später über die E-Mail-Adresse, ohne Passwort.</p></div>
+  <form id="k-mail" class="feld" hidden novalidate>
+    <p>Für Kunden mit Briefpaket oder Mitgliedschaft. Die Anmeldung läuft über die E-Mail-Adresse, ohne Passwort.</p>
+    <label for="k-email">E-Mail-Adresse</label>
+    <input id="k-email" type="email" autocomplete="email" inputmode="email" required>
+    <div><button type="submit" id="k-senden">Zugang per E-Mail schicken</button></div>
+  </form>
+  <form id="k-code" class="feld" hidden novalidate>
+    <p>Wenn zu dieser Adresse ein Konto besteht, ist jetzt eine E-Mail unterwegs. Den Link darin antippen oder den Code hier eintragen. Beides gilt <span id="k-min">15</span> Minuten.</p>
+    <label for="k-zahl">Code aus der E-Mail</label>
+    <input id="k-zahl" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" pattern="[0-9 ]*" required>
+    <div class="knoepfe"><button type="submit">Anmelden</button><button type="button" class="zweit" id="k-neu">Andere Adresse</button></div>
+  </form>
+  <div id="k-drin" class="feld" hidden>
+    <p id="k-gruss"></p>
+    <ul id="k-stand"></ul>
+    <div><button type="button" class="zweit" id="k-ab">Abmelden</button></div>
+  </div>
+  <p class="klein" id="k-status" role="status"></p>
 </section>
 <p class="fuss"><a href="/impressum.html">Impressum</a><a href="/datenschutz.html">Datenschutz</a></p>
 </main>
@@ -50,6 +76,67 @@
   var a=null,v=null; try{a=localStorage.getItem('fn-anrede');v=localStorage.getItem('fn-ansicht');}catch(e){}
   if(v==='light'||v==='dark') document.documentElement.dataset.theme=v;
   document.querySelectorAll('[data-t]').forEach(function(el){ el.textContent=el.dataset.t.replace(/\{([^|{}]*)\|([^|{}]*)\}/g,function(m,du,sie){return a==='du'?du:sie;}); });
+})();
+</script>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const teile = ['k-aus','k-mail','k-code','k-drin'];
+  const zeig = was => teile.forEach(t => { $(t).hidden = t !== was; });
+  const status = t => { $('k-status').textContent = t; };
+  let adresse = '';
+  const ruf = (pfad, daten) => fetch('/konto/' + pfad, daten === undefined ? {cache:'no-store', credentials:'same-origin'} :
+    {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify(daten)})
+    .then(r => r.json().then(d => ({ok:r.ok, status:r.status, d}), () => ({ok:false, status:r.status, d:{}})), () => ({ok:false, status:0, d:{}}));
+  const FEHLER = {zuviel:'Zu viele Versuche. Bitte in einer Stunde noch einmal probieren.', email:'Bitte eine gültige E-Mail-Adresse eintragen, zum Beispiel name@beispiel.de.',
+    ungueltig:'Der Code oder Link ist falsch oder abgelaufen. Bitte einen neuen Zugang anfordern.', versand:'Die E-Mail konnte nicht verschickt werden. Bitte später noch einmal probieren.',
+    mail:'Der Versand ist noch nicht eingerichtet.'};
+  const fehler = a => FEHLER[a.d.fehler] || 'Das hat nicht funktioniert. Bitte später noch einmal probieren.';
+  function drin(k){
+    const du = k.anrede === 'du';
+    $('h-konto').textContent = 'Mein Bereich';
+    $('k-gruss').textContent = du ? 'Hallo ' + k.vorname + ', du bist angemeldet.' : 'Guten Tag ' + k.vorname + ' ' + k.nachname + ', Sie sind angemeldet.';
+    const zeilen = [k.briefpaket ? 'Briefpaket: gekauft' : 'Briefpaket: noch nicht gekauft', k.mitglied ? 'Mitgliedschaft: aktiv' : 'Mitgliedschaft: keine',
+      'Briefe und Akte folgen hier in Kürze.'];
+    $('k-stand').innerHTML = ''; zeilen.forEach(z => { const li = document.createElement('li'); li.textContent = z; $('k-stand').append(li); });
+    try { localStorage.setItem('fn-anrede', k.anrede); } catch(e){}
+    zeig('k-drin');
+  }
+  async function lade(){
+    const a = await ruf('ich');
+    if (!a.ok) return zeig('k-aus');
+    if (a.d.angemeldet) return drin(a.d);
+    $('h-konto').textContent = 'Anmelden';
+    zeig(a.d.bereit ? 'k-mail' : 'k-aus');
+  }
+  $('k-mail').addEventListener('submit', async ev => {
+    ev.preventDefault(); adresse = $('k-email').value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adresse)) return status(FEHLER.email);
+    $('k-senden').disabled = true; status('Einen Moment …');
+    const a = await ruf('anfordern', {email: adresse}); $('k-senden').disabled = false;
+    if (!a.ok) return status(fehler(a));
+    status(''); $('k-min').textContent = a.d.minuten || 15; zeig('k-code'); $('k-zahl').value = ''; $('k-zahl').focus();
+  });
+  $('k-code').addEventListener('submit', async ev => {
+    ev.preventDefault(); const code = $('k-zahl').value.replace(/\D/g, '');
+    if (code.length !== 6) return status('Der Code hat sechs Ziffern.');
+    status('Einen Moment …'); const a = await ruf('einloesen', {email: adresse, code});
+    if (!a.ok) return status(fehler(a));
+    status(''); await lade(); $('h-konto').focus();
+  });
+  $('k-neu').addEventListener('click', () => { status(''); zeig('k-mail'); $('k-email').focus(); });
+  $('k-ab').addEventListener('click', async () => { await ruf('abmelden', {}); status('Abgemeldet.'); lade(); });
+  async function start(){
+    const m = location.hash.match(/^#zugang=([\w-]{20,})$/);
+    if (m){
+      history.replaceState(null, '', location.pathname);
+      const a = await ruf('einloesen', {token: m[1]});
+      status(a.ok ? '' : fehler(a));
+      await lade(); $('konto').scrollIntoView(); return;
+    }
+    lade();
+  }
+  addEventListener('hashchange', start); start();
 })();
 </script>
 </body>
