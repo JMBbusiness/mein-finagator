@@ -10,17 +10,35 @@ echo "1/5 Benutzer und Ablage anlegen ..."
 id finagator >/dev/null 2>&1 || useradd --system --home-dir /var/lib/mein-finagator --shell /usr/sbin/nologin finagator
 install -d -m 755 /etc/mein-finagator
 install -d -m 700 -o finagator -g finagator /var/lib/mein-finagator
-if [ ! -s "$ENV" ] || [ ! -s "$PW" ] || [ "$1" = "--post" ]; then
-  echo "2/5 Postfach für den Versand hinterlegen"
-  read -r -p "Postausgangsserver (SMTP) [mail.premiumail.org]: " HOST; HOST=${HOST:-mail.premiumail.org}
-  read -r -p "Port [587]: " PORT; PORT=${PORT:-587}
-  read -r -p "Benutzername des Postfachs [service@finagator.com]: " NUTZER; NUTZER=${NUTZER:-service@finagator.com}
-  read -r -p "Absender-Adresse [service@finagator.com]: " VON; VON=${VON:-service@finagator.com}
-  read -r -s -p "Passwort des Postfachs einfügen und Enter drücken (die Eingabe bleibt unsichtbar): " P; echo
-  [ -n "$P" ] || { echo "Kein Passwort eingegeben, Abbruch."; exit 1; }
-  printf 'SMTP_HOST=%s\nSMTP_PORT=%s\nSMTP_USER=%s\nMAIL_VON=%s\nMAIL_NAME=Financial Navigator\n' "$HOST" "$PORT" "$NUTZER" "$VON" > "$ENV"
+wert() { [ -s "$ENV" ] && sed -n "s/^$1=//p" "$ENV" | head -1 | sed 's/^"//; s/"$//'; }
+ist_adresse() { [[ "$1" =~ ^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$ ]]; }
+ALT_VON=$(wert MAIL_VON); ist_adresse "$ALT_VON" || ALT_VON=""
+if [ ! -s "$ENV" ] || [ ! -s "$PW" ] || [ -z "$ALT_VON" ] || [ "$1" = "--post" ]; then
+  echo "2/5 Postfach für den Versand hinterlegen (Enter übernimmt den Vorschlag in eckigen Klammern)"
+  V=$(wert SMTP_HOST); V=${V:-mail.premiumail.org}
+  read -r -p "Postausgangsserver (SMTP) [$V]: " HOST; HOST=${HOST:-$V}
+  V=$(wert SMTP_PORT); V=${V:-587}
+  read -r -p "Port [$V]: " PORT; PORT=${PORT:-$V}
+  V=$(wert SMTP_USER); V=${V:-service@finagator.com}
+  read -r -p "Benutzername des Postfachs [$V]: " NUTZER; NUTZER=${NUTZER:-$V}
+  V=${ALT_VON:-service@finagator.com}
+  while :; do
+    read -r -p "Absender, als E-Mail-Adresse [$V]: " VON; VON=${VON:-$V}
+    ist_adresse "$VON" && break
+    echo "Das ist keine E-Mail-Adresse. Bitte eine Adresse wie service@finagator.com eintragen."
+  done
+  V=$(wert MAIL_NAME); V=${V:-Financial Navigator}
+  read -r -p "Name, der beim Empfänger als Absender erscheint [$V]: " NAME; NAME=${NAME:-$V}; NAME=${NAME//\"/}
+  if [ -s "$PW" ]; then
+    read -r -s -p "Passwort des Postfachs (Enter behält das bisherige, die Eingabe bleibt unsichtbar): " P; echo
+  else
+    read -r -s -p "Passwort des Postfachs einfügen und Enter drücken (die Eingabe bleibt unsichtbar): " P; echo
+    [ -n "$P" ] || { echo "Kein Passwort eingegeben, Abbruch."; exit 1; }
+  fi
+  printf 'SMTP_HOST="%s"\nSMTP_PORT="%s"\nSMTP_USER="%s"\nMAIL_VON="%s"\nMAIL_NAME="%s"\n' "$HOST" "$PORT" "$NUTZER" "$VON" "$NAME" > "$ENV"
   chmod 644 "$ENV"
-  ( umask 077; printf '%s\n' "$P" > "$PW" ); chown finagator:finagator "$PW"; chmod 600 "$PW"
+  if [ -n "$P" ]; then ( umask 077; printf '%s\n' "$P" > "$PW" ); fi
+  chown finagator:finagator "$PW"; chmod 600 "$PW"
   unset P
 else
   echo "2/5 Postfach ist schon hinterlegt."
