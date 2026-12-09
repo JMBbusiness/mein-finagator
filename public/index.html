@@ -241,6 +241,28 @@ form{display:flex;flex-direction:column;gap:12px;margin-top:12px}
   <p class="klein" id="kauf-hinweis" role="status"></p>
 </section>
 
+<style>
+.angebot{display:flex;flex-direction:column;gap:12px;border-left:6px solid var(--gold)}
+.angebot ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.angebot p{margin:0}
+.angebot .marke{color:var(--muted)}
+</style>
+<section class="angebot" id="angebot" aria-labelledby="h-angebot" hidden tabindex="-1">
+  <p class="marke">Nach dem Kauf: ein Angebot dazu</p>
+  <h2 id="h-angebot">Mit Rückenwind: Mitglied im Financial Navigator</h2>
+  <p data-t="{Dein|Ihr} Briefpaket ist ausgewählt. Als Mitglied im Verein Financial Navigator {gehst du|gehen Sie} nicht allein an die Sache."></p>
+  <ul>
+    <li data-t="{Deine|Ihre} Briefe tragen den Zusatz „Mitglied im Financial Navigator“ mit Mitgliedsnummer."></li>
+    <li data-t="Aktenverwaltung: Briefe, Fristen und Antworten an einem Ort."></li>
+    <li data-t="Tipps für die nächsten Schritte, passend zu {deiner|Ihrer} Auswertung."></li>
+  </ul>
+  <p class="preis">Mitgliedschaft: 97 € im Jahr</p>
+  <p class="klein" data-t="Die Briefe {schreibst und verschickst du|schreiben und verschicken Sie} weiterhin selbst. Der Verein vertritt {dich|Sie} nicht und prüft den Einzelfall nicht."></p>
+  <p class="hinweis">Der Verein wird gerade gegründet. Bis dahin ist das eine unverbindliche Vormerkung ohne Zahlung. Der Zusatz steht erst im Brief, wenn die Mitgliedschaft besteht.</p>
+  <div class="knoepfe"><button type="button" id="b-mitglied">Mitgliedschaft vormerken</button><button type="button" class="zweit" id="b-ohne">Nein danke, nur die Briefe</button></div>
+  <p class="klein" id="angebot-status" role="status"></p>
+</section>
+
 </div>
 <p style="font-size:14px;margin:0;display:flex;gap:16px"><a href="impressum.html" style="color:var(--accent)">Impressum</a><a href="datenschutz.html" style="color:var(--accent)">Datenschutz</a></p>
 <div class="schalter">
@@ -388,6 +410,7 @@ if (typeof document !== 'undefined'){
     });
     const briefe = [...new Set(erg.map(r => r.brief).filter(Boolean))];
     $('paket').hidden = !(freigeschaltet && briefe.length);
+    if ($('paket').hidden) $('angebot').hidden = true;
     $('briefe').innerHTML = ''; briefe.forEach(b => { const li=document.createElement('li'); li.textContent=b; $('briefe').append(li); });
     const anzahl = briefe.length===1 ? 'ein Brief' : briefe.length + ' Briefe';
     $('paket-text').textContent = an('Aus dieser Auswertung ' + (briefe.length===1 ? 'entsteht ' : 'entstehen ') + anzahl + ', fertig ausgefüllt mit {deinen|Ihren} Angaben:');
@@ -418,7 +441,12 @@ if (typeof document !== 'undefined'){
     $('gruss').textContent = anrede==='du' ? 'Hallo ' + vor + ', hier ist deine Auswertung.' : 'Guten Tag ' + vor + ' ' + nach + ', hier ist Ihre Auswertung.';
     $('gruss').hidden = false; document.body.dataset.frei = '1'; einstellen(); zeichne();
   });
-  $('b-kauf').addEventListener('click', () => { $('kauf-hinweis').textContent='Im Prototyp ist der Kauf noch nicht angebunden. Hier führt der Knopf später zur Bestellseite.'; });
+  $('b-kauf').addEventListener('click', () => {
+    $('kauf-hinweis').textContent='Im Prototyp ist der Kauf noch nicht angebunden. Hier führt der Knopf später zur Bestellseite, danach folgt das Angebot unten.';
+    $('angebot-status').textContent=''; $('angebot').hidden=false; $('angebot').scrollIntoView({behavior:'smooth',block:'start'}); $('angebot').focus({preventScroll:true});
+  });
+  $('b-mitglied').addEventListener('click', () => { $('angebot-status').textContent = an('Vorgemerkt. Sobald der Verein besteht, {bekommst du|bekommen Sie} das Angebot per E-Mail. Im Prototyp wird noch nichts gespeichert oder verschickt.'); });
+  $('b-ohne').addEventListener('click', () => { $('angebot-status').textContent = an('In Ordnung. {Du bekommst|Sie bekommen} die Briefe ohne den Zusatz. Die Mitgliedschaft bleibt später jederzeit möglich.'); });
   const FRAGEN = {
     auskunft:{nr:1, titel:'Liegt die aktuelle SCHUFA-Auskunft schon vor?', hinweis:'Gemeint ist die kostenlose Datenkopie der SCHUFA, nicht die Bonitätsauskunft für Vermieter.',
       wahl:[['datei','Ja, als Datei oder Foto'],['papier','Ja, auf Papier'],['nein','Nein, noch nicht']]},
