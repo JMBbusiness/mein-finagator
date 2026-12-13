@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SCHUFA-Check · SchufaHelp</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=dd86246850">
+<link rel="stylesheet" href="/seite.css?v=a58649f55e">
 <style>
 body[data-stufe="fragen"] .check{display:none}
 body[data-stufe="check"] #fragen{display:none}
@@ -178,7 +178,7 @@ body:not([data-frei]) .gruppe-anrede{display:none}
   <h2 id="h-liste">Die Einträge</h2>
   <div class="inhalt">
     <ul class="liste" id="liste"></ul>
-    <p class="klein">Berechnet nach den veröffentlichten Speicherfristen aus den eingetragenen Angaben. Keine rechtliche Prüfung des Einzelfalls.</p>
+    <p class="klein">Berechnet nach den veröffentlichten Speicherfristen aus den eingetragenen Angaben. Keine rechtliche Prüfung des Einzelfalls. <a href="/hinweise.html">Rechtliche Hinweise</a></p>
   </div>
 </section>
 
@@ -199,19 +199,18 @@ body:not([data-frei]) .gruppe-anrede{display:none}
     <ul class="vorteile">
       <li data-t="{Deine|Ihre} Briefe tragen den Zusatz „Mitglied im Financial Navigator“ mit Mitgliedsnummer."></li>
       <li data-t="Die Akte: Versand, Fristen, Antworten und der passende Folgebrief an einem Ort."></li>
-      <li data-t="Das Inkasso-Briefpaket dazu: Als Mitglied {bekommst du|bekommen Sie} es ohne weitere Kosten, sobald der Inkasso-Check fertig ist."></li>
+      <li data-th="Das „&lt;b&gt;INKASSO-Briefpaket&lt;/b&gt;“ dazu: Als Mitglied {bekommst du|bekommen Sie} es ohne weitere Kosten, sobald der INKASSO-Check fertig ist."></li>
       <li data-t="Tipps für die nächsten Schritte, passend zu {deiner|Ihrer} Auswertung."></li>
     </ul>
-    <p class="preis">97 € im Jahr</p>
-    <p class="klein">Zusätzlich zum Briefpaket für 27 €.</p>
-    <p class="klein" data-t="Die Briefe {schreibst und verschickst du|schreiben und verschicken Sie} weiterhin selbst. Der Verein vertritt {dich|Sie} nicht und prüft den Einzelfall nicht."></p>
+    <div class="preiszeile"><p class="klein">Zusätzlich zum Briefpaket für 27 €.</p><p class="preis">97 € <span>im Jahr</span></p></div>
+    <p class="klein" data-th="Die Briefe {schreibst und verschickst du|schreiben und verschicken Sie} weiterhin selbst. Aus rechtlichen Gründen können und dürfen wir keine Rechtsberatung leisten, {deinen|Ihren} Einzelfall nicht prüfen und {dich|Sie} nicht vertreten. &lt;a href=&quot;/hinweise.html&quot;&gt;Rechtliche Hinweise&lt;/a&gt;"></p>
     <p class="hinweis">Der Verein wird gerade gegründet. Bis dahin ist das eine unverbindliche Vormerkung ohne Zahlung. Der Zusatz steht erst im Brief, wenn die Mitgliedschaft besteht.</p>
   </div>
   <div class="aktionen"><p class="status" id="angebot-status" role="status"></p><button type="button" class="zweit" id="b-ohne">Nein danke, nur die Briefe</button><button type="button" id="b-mitglied">Mitgliedschaft vormerken</button></div>
 </section>
 
 </div>
-<p class="fuss"><a href="/">Startseite</a><a href="/impressum.html">Impressum</a><a href="/datenschutz.html">Datenschutz</a></p>
+<p class="fuss"><a href="/">Startseite</a><a href="/impressum.html">Impressum</a><a href="/datenschutz.html">Datenschutz</a><a href="/hinweise.html">Rechtliche Hinweise</a></p>
 <div class="schalter">
     <div class="gruppe gruppe-anrede" role="group" aria-label="Anrede"><span>Anrede</span><button type="button" data-anrede="du">Du</button><button type="button" data-anrede="sie">Sie</button></div>
     <div class="gruppe" role="group" aria-label="Ansicht"><span>Ansicht</span><button type="button" data-ansicht="auto">Automatisch</button><button type="button" data-ansicht="light">Hell</button><button type="button" data-ansicht="dark">Dunkel</button></div>
@@ -297,6 +296,7 @@ if (typeof document !== 'undefined'){
   function einstellen(){
     document.body.dataset.anrede = anrede || 'offen';
     document.querySelectorAll('[data-t]').forEach(el => { el.textContent = an(el.dataset.t); });
+    document.querySelectorAll('[data-th]').forEach(el => { el.innerHTML = an(el.dataset.th); });
     document.querySelectorAll('.schalter [data-anrede]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.anrede===anrede)));
     if (ansicht==='auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = ansicht;
     document.querySelectorAll('[data-ansicht]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ansicht===ansicht)));

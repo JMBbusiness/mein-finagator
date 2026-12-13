@@ -196,3 +196,6 @@ button.schloss{display:inline-flex;gap:6px;align-items:center}
 .adminleiste .wahl{height:28px}
 .inhalt .haken{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.45}
 .inhalt .haken input{margin:3px 0 0;flex:none}
+.preiszeile{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px}
+.preiszeile .preis{margin-left:auto;text-align:right;white-space:nowrap}
+.preis span{font-size:13px;font-weight:600;color:var(--muted)}

@@ -3,7 +3,7 @@
 damit Browser die neue Fassung laden und nicht die zwischengespeicherte alte."""
 import hashlib, re
 v = hashlib.sha256(open('public/seite.css', 'rb').read()).hexdigest()[:10]
-for p in ('public/index.html', 'public/schufahelp/index.html', 'public/inkassohelp/index.html', 'public/impressum.html', 'public/datenschutz.html'):
+for p in ('public/index.html', 'public/schufahelp/index.html', 'public/inkassohelp/index.html', 'public/impressum.html', 'public/datenschutz.html', 'public/hinweise.html'):
     s = open(p, encoding='utf-8').read()
     open(p, 'w', encoding='utf-8').write(re.sub(r'href="/seite\.css(\?v=\w+)?"', 'href="/seite.css?v=%s"' % v, s))
 print('Stylesheet-Kennung:', v)
