@@ -7,57 +7,96 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/seite.css">
 <style>
+:root{--knopf:#00143f;--knopf-ink:#ffffff;--feld:#ffffff;--feld-rand:#c3ccd6;--fuss:#f7f9fb}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--knopf:#e8edf3;--knopf-ink:#00143f;--feld:#071d30;--feld-rand:#2c5275;--fuss:#0a2540}}
+:root[data-theme="dark"]{--knopf:#e8edf3;--knopf-ink:#00143f;--feld:#071d30;--feld-rand:#2c5275;--fuss:#0a2540}
 [hidden]{display:none!important}
-.karten{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px}
-.karte{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
-.karte img{width:72px;height:72px}
-.karte p{margin:0}
-.knopf{display:inline-block;font:500 16px var(--body);text-decoration:none;border-radius:4px;padding:10px 16px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink)}
-.knopf.zweit{background:transparent;color:var(--accent)}
-.feld{display:flex;flex-direction:column;gap:10px;align-items:stretch}
-.feld p,.feld ul{margin:0}
-.feld ul{padding-left:20px}
-.feld label,.feld legend{font-weight:600;font-size:14px}
-.feld input[type=text],.feld input[type=email]{font:400 16px var(--body);padding:10px 12px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);max-width:340px}
-.feld fieldset{border:0;padding:0;margin:0;display:flex;gap:16px;flex-wrap:wrap}
-.feld fieldset label{font-weight:400;font-size:16px;display:flex;gap:6px;align-items:center}
-.knoepfe{display:flex;gap:8px;flex-wrap:wrap}
+body{font-size:14.5px;line-height:1.55}
+main{max-width:760px;gap:16px;padding-top:16px}
+/* Kopf */
+.kopf{position:relative;padding:12px 16px;gap:12px;border-radius:8px}
+.kopf>img{width:44px;height:44px}
+.kopf h1{font-size:19px}
+.kopf .titel{min-width:0}
+.marke{font-size:11px}
+.ich{margin-left:auto;position:relative;flex:none}
+.ich-knopf{width:40px;height:40px;border-radius:50%;padding:0;border:2px solid var(--gold);background:#0b2a45;color:#fff;display:grid;place-items:center;overflow:hidden}
+.ich-knopf img{width:100%;height:100%;object-fit:cover;display:block}
+.ich-knopf svg{width:22px;height:22px}
+.ich-menue{position:absolute;right:0;top:48px;z-index:5;min-width:220px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,20,63,.18);padding:6px;display:flex;flex-direction:column}
+.ich-menue .wer{padding:6px 10px 8px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--line);margin-bottom:4px;overflow-wrap:anywhere}
+.ich-menue a,.ich-menue button{font:400 14px var(--body);text-align:left;text-decoration:none;color:var(--ink);background:none;border:0;border-radius:5px;padding:8px 10px}
+.ich-menue a:hover,.ich-menue button:hover,.ich-menue a[aria-current]{background:var(--bg)}
+/* Reiter */
+.reiter{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.reiter a{font:500 13.5px var(--body);text-decoration:none;color:var(--muted);padding:8px 12px;border-bottom:2px solid transparent;margin-bottom:-1px}
+.reiter a:hover{color:var(--head)}
+.reiter a[aria-current]{color:var(--head);border-bottom-color:var(--gold);font-weight:600}
+/* Karten */
+section{border-radius:8px;padding:0;overflow:hidden;box-shadow:0 1px 2px rgba(0,20,63,.04)}
+section>h2{font-size:15px;font-weight:600;margin:0;padding:12px 18px;border-bottom:1px solid var(--line)}
+.inhalt{padding:14px 18px;display:flex;flex-direction:column;gap:12px}
+.inhalt p,.inhalt ul{margin:0}
+.inhalt ul{padding-left:18px}
+.aktionen{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;padding:10px 18px;border-top:1px solid var(--line);background:var(--fuss)}
+.aktionen .status{margin-right:auto;text-align:left}
+.entwurf{border-left:4px solid var(--gold)}
+.hinweis{background:var(--gelb-bg);color:var(--gelb);border-radius:6px;padding:8px 12px;font-size:13px}
+.hinweis a{color:inherit;font-weight:600}
+.klein,.status{font-size:12.5px;color:var(--muted);margin:0}
 .status:empty{display:none}
-.klein,.status{font-size:13px;color:var(--muted);margin:0}
-.bald{font:600 12px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:2px 6px}
+/* Knöpfe */
+button,.knopf{display:inline-block;font:600 13px var(--body);line-height:1.2;text-decoration:none;cursor:pointer;border-radius:6px;padding:8px 14px;border:1px solid var(--knopf);background:var(--knopf);color:var(--knopf-ink)}
+button.zweit,.knopf.zweit{background:transparent;color:var(--knopf);border-color:var(--feld-rand)}
+button:hover,.knopf:hover{filter:brightness(1.25)}
+button.zweit:hover,.knopf.zweit:hover{filter:none;border-color:var(--knopf)}
+button:disabled{opacity:.55;cursor:default}
+/* Formulare */
+.raster{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}
+.raster .breit{grid-column:1/-1}
+.raster .schmal{max-width:160px}
+@media (max-width:540px){.raster{grid-template-columns:1fr}.raster .schmal{max-width:none}}
+.f{display:flex;flex-direction:column;gap:4px;min-width:0}
+.f label,.f legend,.etikett{font:600 12px var(--body);color:var(--muted);padding:0}
+.f input[type=text],.f input[type=email],.f input[type=date]{font:400 14px var(--body);height:36px;padding:0 10px;border:1px solid var(--feld-rand);border-radius:6px;background:var(--feld);color:var(--ink);width:100%;min-width:0}
+.f input:focus-visible{outline:2px solid var(--knopf);outline-offset:0;border-color:var(--knopf)}
+@media (max-width:540px){.f input[type=text],.f input[type=email],.f input[type=date]{font-size:16px;height:40px}}
+fieldset.f{border:0;margin:0;padding:0}
+.wahl{display:inline-flex;border:1px solid var(--feld-rand);border-radius:6px;overflow:hidden;width:max-content}
+.wahl label{font:500 13px var(--body);color:var(--ink);padding:7px 16px;cursor:pointer;position:relative}
+.wahl label+label{border-left:1px solid var(--feld-rand)}
+.wahl input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.wahl label:has(input:checked){background:var(--knopf);color:var(--knopf-ink)}
+.wahl label:has(input:focus-visible){outline:2px solid var(--knopf);outline-offset:-2px}
+.zeile-f{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.zeile-f .f{flex:1 1 200px;max-width:320px}
+/* Übersicht */
+.karten{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}
+.karte{display:flex;flex-direction:column}
+.karte .inhalt{flex:1}
+.karte .inhalt img{width:56px;height:56px}
+.wert{font:600 15px var(--body);color:var(--head)}
+.bald{font:600 11px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:2px 6px}
 .nur-dunkel{display:none}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .nur-hell{display:none}:root:not([data-theme="light"]) .nur-dunkel{display:block}}
 :root[data-theme="dark"] .nur-hell{display:none}:root[data-theme="dark"] .nur-dunkel{display:block}
-.kopf{position:relative}
-.kopf .titel{min-width:0}
-.ich{margin-left:auto;position:relative;flex:none}
-.ich-knopf{width:48px;height:48px;border-radius:50%;padding:0;border:2px solid var(--gold);background:#0b2a45;color:#fff;display:grid;place-items:center;overflow:hidden}
-.ich-knopf img{width:100%;height:100%;object-fit:cover;display:block}
-.ich-knopf svg{width:28px;height:28px}
-.ich-menue{position:absolute;right:0;top:56px;z-index:5;min-width:230px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 8px 24px rgba(0,20,63,.18);padding:6px;display:flex;flex-direction:column}
-.ich-menue .wer{padding:8px 10px;font-size:13px;color:var(--muted);border-bottom:1px solid var(--line);margin-bottom:4px;overflow-wrap:anywhere}
-.ich-menue a,.ich-menue button{font:400 16px var(--body);text-align:left;text-decoration:none;color:var(--ink);background:none;border:0;border-radius:4px;padding:10px}
-.ich-menue a:hover,.ich-menue button:hover,.ich-menue a[aria-current]{background:var(--bg)}
-.reiter{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
-.reiter a{font:500 15px var(--body);text-decoration:none;color:var(--muted);padding:10px 12px;border-bottom:3px solid transparent;margin-bottom:-1px}
-.reiter a[aria-current]{color:var(--head);border-bottom-color:var(--gold)}
-#bereich{display:flex;flex-direction:column;gap:20px}
-.ansicht{display:flex;flex-direction:column;gap:20px}
-.ansicht>section{display:flex;flex-direction:column;gap:10px}
-.ansicht>section p,.ansicht>section ul{margin:0}
-.ansicht>section h2{margin:0}
+#bereich,.ansicht{display:flex;flex-direction:column;gap:16px}
+.gruss h2{border:0;padding:14px 18px 0;font-size:17px}
+.gruss .inhalt{padding-top:4px}
+/* Check */
 .kacheln{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 @media (max-width:480px){.kacheln{grid-template-columns:repeat(2,1fr)}}
-.kachel{border-radius:4px;padding:8px 10px;display:flex;flex-direction:column}
-.kachel b{font-size:22px}
-.kachel span{font-size:13px}
+.kachel{border-radius:6px;padding:6px 10px;display:flex;align-items:baseline;gap:6px}
+.kachel b{font-size:18px}
+.kachel span{font-size:12px}
 .rot{background:var(--rot-bg);color:var(--rot)}.gelb{background:var(--gelb-bg);color:var(--gelb)}.gruen{background:var(--gruen-bg);color:var(--gruen)}.grau{background:var(--grau-bg);color:var(--grau)}
-.eintraege{list-style:none;padding:0;display:flex;flex-direction:column;gap:10px}
-.eintraege li{border:1px solid var(--line);border-radius:4px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.eintraege{list-style:none;padding:0!important;display:flex;flex-direction:column}
+.eintraege li{border-top:1px solid var(--line);padding:10px 0;display:flex;flex-direction:column;gap:2px;font-size:13.5px}
+.eintraege li:first-child{border-top:0;padding-top:0}
 .eintraege .zeile{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.pille{font:600 12px var(--body);border-radius:3px;padding:2px 8px}
-.feld input[type=date]{font:400 16px var(--body);padding:10px 12px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);max-width:200px}
-.blatt{background:#fff;color:#222;border:1px solid var(--line);border-radius:4px;padding:20px;font-size:15px;line-height:1.5;display:flex;flex-direction:column;gap:12px;overflow-wrap:anywhere}
+.pille{font:600 11px var(--body);border-radius:4px;padding:1px 7px}
+/* Briefe */
+.blatt{background:#fff;color:#222;border:1px solid var(--line);border-radius:4px;padding:22px 24px;font-size:13px;line-height:1.5;display:flex;flex-direction:column;gap:10px;overflow-wrap:anywhere;max-height:420px;overflow-y:auto}
 .blatt p{margin:0;white-space:pre-line}
 .blatt .betreff{font-weight:700}
 .blatt .rechts{text-align:right}
@@ -72,9 +111,10 @@
   @page{margin:25mm 20mm 20mm 25mm}
 }
 .bildzeile{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
-.bildzeile .gross{width:72px;height:72px;border-radius:50%;border:2px solid var(--gold);background:#0b2a45;color:#fff;display:grid;place-items:center;overflow:hidden;flex:none}
+.bildzeile .gross{width:56px;height:56px;border-radius:50%;border:2px solid var(--gold);background:#0b2a45;color:#fff;display:grid;place-items:center;overflow:hidden;flex:none}
 .bildzeile .gross img{width:100%;height:100%;object-fit:cover}
-.bildzeile .gross svg{width:40px;height:40px}
+.bildzeile .gross svg{width:30px;height:30px}
+.fuss{font-size:12.5px}
 </style>
 </head>
 <body>
@@ -95,37 +135,33 @@
   </div>
 </header>
 
-<div id="offen">
+<div id="offen" class="ansicht">
 <div class="karten">
 <section class="karte">
-  <img class="nur-hell" src="/logo/schufahelp-emblem-hell.svg" alt="SchufaHelp"><img class="nur-dunkel" src="/logo/schufahelp-emblem-dunkel.svg" alt="SchufaHelp">
   <h2>SCHUFA-Check</h2>
-  <p>Kostenlos prüfen, welche Einträge weg können, welche noch laufen und was sich tun lässt.</p>
-  <a class="knopf" href="/schufahelp/">SCHUFA-Check starten</a>
+  <div class="inhalt"><img class="nur-hell" src="/logo/schufahelp-emblem-hell.svg" alt="SchufaHelp"><img class="nur-dunkel" src="/logo/schufahelp-emblem-dunkel.svg" alt="SchufaHelp"><p>Kostenlos prüfen, welche Einträge weg können, welche noch laufen und was sich tun lässt.</p></div>
+  <div class="aktionen"><a class="knopf" href="/schufahelp/">SCHUFA-Check starten</a></div>
 </section>
 <section class="karte">
-  <img class="nur-hell" src="/logo/inkassohelp-emblem-hell.svg" alt="InkassoHelp"><img class="nur-dunkel" src="/logo/inkassohelp-emblem-dunkel.svg" alt="InkassoHelp">
   <h2>Inkasso-Check</h2>
-  <p>Prüfen, ob eine Inkasso-Forderung berechtigt ist und welche Kosten verlangt werden dürfen.</p>
-  <span class="bald">In Vorbereitung</span>
+  <div class="inhalt"><img class="nur-hell" src="/logo/inkassohelp-emblem-hell.svg" alt="InkassoHelp"><img class="nur-dunkel" src="/logo/inkassohelp-emblem-dunkel.svg" alt="InkassoHelp"><p>Prüfen, ob eine Inkasso-Forderung berechtigt ist und welche Kosten verlangt werden dürfen.</p></div>
+  <div class="aktionen"><span class="bald">In Vorbereitung</span></div>
 </section>
 </div>
-<section id="konto" aria-labelledby="h-konto" style="margin-top:20px">
+<section id="konto" aria-labelledby="h-konto">
   <h2 id="h-konto">Anmelden</h2>
-  <div id="k-aus"><p>Der Kundenbereich mit Briefen und Akte ist in Vorbereitung. Die Anmeldung läuft später über die E-Mail-Adresse, ohne Passwort.</p></div>
-  <form id="k-mail" class="feld" hidden novalidate>
-    <p>Für Kunden mit Briefpaket oder Mitgliedschaft. Die Anmeldung läuft über die E-Mail-Adresse, ohne Passwort.</p>
-    <label for="k-email">E-Mail-Adresse</label>
-    <input id="k-email" type="email" autocomplete="email" inputmode="email" required>
-    <div><button type="submit" id="k-senden">Zugang per E-Mail schicken</button></div>
+  <div id="k-aus" class="inhalt"><p>Der Kundenbereich mit Briefen und Akte ist in Vorbereitung. Die Anmeldung läuft später über die E-Mail-Adresse, ohne Passwort.</p></div>
+  <form id="k-mail" hidden novalidate>
+    <div class="inhalt"><p>Für Kunden mit Briefpaket oder Mitgliedschaft. Die Anmeldung läuft über die E-Mail-Adresse, ohne Passwort.</p>
+    <div class="f" style="max-width:320px"><label for="k-email">E-Mail-Adresse</label><input id="k-email" type="email" autocomplete="email" inputmode="email" required></div></div>
+    <div class="aktionen"><button type="submit" id="k-senden">Zugang per E-Mail schicken</button></div>
   </form>
-  <form id="k-code" class="feld" hidden novalidate>
-    <p>Wenn zu dieser Adresse ein Konto besteht, ist jetzt eine E-Mail unterwegs. Den Link darin antippen oder den Code hier eintragen. Beides gilt <span id="k-min">15</span> Minuten.</p>
-    <label for="k-zahl">Code aus der E-Mail</label>
-    <input id="k-zahl" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" pattern="[0-9 ]*" required>
-    <div class="knoepfe"><button type="submit">Anmelden</button><button type="button" class="zweit" id="k-neu">Andere Adresse</button></div>
+  <form id="k-code" hidden novalidate>
+    <div class="inhalt"><p>Wenn zu dieser Adresse ein Konto besteht, ist jetzt eine E-Mail unterwegs. Den Link darin antippen oder den Code hier eintragen. Beides gilt <span id="k-min">15</span> Minuten.</p>
+    <div class="f" style="max-width:160px"><label for="k-zahl">Code aus der E-Mail</label><input id="k-zahl" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" pattern="[0-9 ]*" required></div></div>
+    <div class="aktionen"><button type="button" class="zweit" id="k-neu">Andere Adresse</button><button type="submit">Anmelden</button></div>
   </form>
-  <p class="status" id="k-status" role="status"></p>
+  <div class="inhalt" id="k-statusfeld" hidden><p class="status" id="k-status" role="status"></p></div>
 </section>
 </div>
 
@@ -135,70 +171,71 @@
 </nav>
 
 <div class="ansicht" id="v-uebersicht">
-  <section><h2 id="u-gruss" tabindex="-1"></h2><p id="u-text"></p></section>
+  <section class="gruss"><h2 id="u-gruss" tabindex="-1"></h2><div class="inhalt"><p id="u-text"></p></div></section>
   <div class="karten">
-    <section class="karte"><h2>Mein SCHUFA-Check</h2><p id="u-check"></p><a class="knopf zweit" href="#check">Öffnen</a></section>
-    <section class="karte"><h2>Mein Briefpaket</h2><p id="u-briefe"></p><a class="knopf zweit" href="#briefe">Öffnen</a></section>
-    <section class="karte"><h2>Mitgliedschaft</h2><p id="u-mitglied"></p></section>
+    <section class="karte"><h2>Mein SCHUFA-Check</h2><div class="inhalt"><p id="u-check"></p></div><div class="aktionen"><a class="knopf" href="#check">Öffnen</a></div></section>
+    <section class="karte"><h2>Mein Briefpaket</h2><div class="inhalt"><p id="u-briefe"></p></div><div class="aktionen"><a class="knopf" href="#briefe">Öffnen</a></div></section>
+    <section class="karte"><h2>Mitgliedschaft</h2><div class="inhalt"><p id="u-mitglied"></p></div></section>
   </div>
 </div>
 
-<div class="ansicht" id="v-briefe" hidden>
-  <section><h2 tabindex="-1">Mein Briefpaket</h2><p id="b-text"></p><p class="klein" id="b-hinweis"></p><div id="b-knopf"></div></section>
-  <section id="b-angaben" hidden><h2>Angaben für die Briefe</h2>
-    <p class="klein">Diese Angaben stehen im Briefkopf. Geburtsdatum und Geburtsort braucht die Auskunftei, um die Daten zuzuordnen.</p>
-    <form class="feld" id="a-form" novalidate>
-      <label for="a-strasse">Straße und Hausnummer</label><input id="a-strasse" type="text" autocomplete="street-address" maxlength="120">
-      <label for="a-plz">Postleitzahl</label><input id="a-plz" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="10" style="max-width:120px">
-      <label for="a-ort">Ort</label><input id="a-ort" type="text" autocomplete="address-level2" maxlength="80">
-      <label for="a-geb">Geburtsdatum</label><input id="a-geb" type="date" autocomplete="bday">
-      <label for="a-gort">Geburtsort</label><input id="a-gort" type="text" maxlength="80">
-      <label for="a-kopie">Datum der SCHUFA-Datenkopie</label><input id="a-kopie" type="date">
-      <div><button type="submit">Speichern und Briefe ausfüllen</button></div>
-      <p class="status" id="a-status" role="status"></p>
-    </form>
+<div class="ansicht" id="v-check" hidden>
+  <section><h2 tabindex="-1">Mein SCHUFA-Check</h2>
+    <div class="inhalt"><p id="c-text"></p><div class="kacheln" id="c-kacheln"></div><ul class="eintraege" id="c-liste"></ul></div>
+    <div class="aktionen"><p class="status" id="c-status" role="status"></p><button type="button" class="zweit" id="c-loeschen" hidden>Gespeicherten Check löschen</button><a class="knopf" href="/schufahelp/" id="c-oeffnen">Check öffnen</a></div>
   </section>
-  <section class="entwurf" id="b-entwurf" hidden><h2>Entwurf</h2><p>Die Brieftexte sind Entwürfe und noch nicht anwaltlich geprüft. Text in eckigen Klammern bitte vor dem Versand selbst ausfüllen.</p></section>
+</div>
+
+<div class="ansicht" id="v-briefe" hidden>
+  <section><h2 tabindex="-1">Mein Briefpaket</h2>
+    <div class="inhalt"><p id="b-text"></p><p class="hinweis" id="b-hinweis" hidden></p>
+      <form class="zeile-f" id="kp-form" hidden novalidate>
+        <div class="f" style="max-width:200px"><label for="a-kopie">Datum der SCHUFA-Datenkopie</label><input id="a-kopie" type="date"></div>
+        <button type="submit" class="zweit">Übernehmen</button>
+        <p class="status" id="kp-status" role="status"></p>
+      </form>
+    </div>
+    <div class="aktionen" id="b-knopf" hidden></div>
+  </section>
+  <section class="entwurf" id="b-entwurf" hidden><div class="inhalt"><p class="klein"><b>Entwurf.</b> Die Brieftexte sind noch nicht anwaltlich geprüft. Text in eckigen Klammern bitte vor dem Versand selbst ausfüllen.</p></div></section>
   <div class="ansicht" id="b-briefe"></div>
 </div>
 
-<div class="ansicht" id="v-check" hidden>
-  <section><h2 tabindex="-1">Mein SCHUFA-Check</h2><p id="c-text"></p>
-    <div class="kacheln" id="c-kacheln"></div>
-    <ul class="eintraege" id="c-liste"></ul>
-    <div class="knoepfe"><a class="knopf" href="/schufahelp/" id="c-oeffnen">Check öffnen</a><button type="button" class="zweit" id="c-loeschen" hidden>Gespeicherten Check löschen</button></div>
-    <p class="status" id="c-status" role="status"></p>
-  </section>
-</div>
-
 <div class="ansicht" id="v-daten" hidden>
-  <section><h2 tabindex="-1">Meine Daten</h2>
-    <form class="feld" id="d-form" novalidate>
-      <label for="d-vor">Vorname</label><input id="d-vor" type="text" autocomplete="given-name" maxlength="80" required>
-      <label for="d-nach">Nachname</label><input id="d-nach" type="text" autocomplete="family-name" maxlength="80">
-      <fieldset><legend>Anrede</legend><label><input type="radio" name="d-anrede" value="du"> Du</label><label><input type="radio" name="d-anrede" value="sie"> Sie</label></fieldset>
-      <div><button type="submit">Speichern</button></div>
-      <p class="status" id="d-status" role="status"></p>
+  <section><h2 tabindex="-1">Persönliche Angaben</h2>
+    <form id="d-form" novalidate>
+      <div class="inhalt">
+        <p class="klein" id="d-wozu"></p>
+        <div class="raster">
+          <div class="f"><label for="d-vor">Vorname</label><input id="d-vor" type="text" autocomplete="given-name" maxlength="80" required></div>
+          <div class="f"><label for="d-nach">Nachname</label><input id="d-nach" type="text" autocomplete="family-name" maxlength="80"></div>
+          <fieldset class="f breit"><legend>Anrede</legend><div class="wahl"><label><input type="radio" name="d-anrede" value="du">Du</label><label><input type="radio" name="d-anrede" value="sie">Sie</label></div></fieldset>
+          <div class="f breit"><label for="a-strasse">Straße und Hausnummer</label><input id="a-strasse" type="text" autocomplete="street-address" maxlength="120"></div>
+          <div class="f schmal"><label for="a-plz">Postleitzahl</label><input id="a-plz" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="10"></div>
+          <div class="f"><label for="a-ort">Ort</label><input id="a-ort" type="text" autocomplete="address-level2" maxlength="80"></div>
+          <div class="f schmal"><label for="a-geb">Geburtsdatum</label><input id="a-geb" type="date" autocomplete="bday"></div>
+          <div class="f"><label for="a-gort">Geburtsort</label><input id="a-gort" type="text" maxlength="80"></div>
+        </div>
+      </div>
+      <div class="aktionen"><p class="status" id="d-status" role="status"></p><button type="submit">Speichern</button></div>
     </form>
   </section>
   <section><h2>E-Mail-Adresse</h2>
-    <p>Aktuell: <b id="e-jetzt"></b></p>
-    <form class="feld" id="e-form" novalidate>
-      <label for="e-neu">Neue E-Mail-Adresse</label><input id="e-neu" type="email" autocomplete="email" inputmode="email" required>
-      <div><button type="submit">Code an die neue Adresse schicken</button></div>
+    <form id="e-form" novalidate>
+      <div class="inhalt"><p>Aktuell: <b id="e-jetzt"></b></p>
+        <p class="klein" id="e-wozu"></p>
+        <div class="f" style="max-width:320px"><label for="e-neu">Neue E-Mail-Adresse</label><input id="e-neu" type="email" autocomplete="email" inputmode="email" required></div></div>
+      <div class="aktionen"><p class="status" id="e-status" role="status"></p><button type="submit">Code an die neue Adresse schicken</button></div>
     </form>
-    <form class="feld" id="e-code" hidden novalidate>
-      <p id="e-hinweis"></p>
-      <label for="e-zahl">Code aus der E-Mail</label><input id="e-zahl" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required>
-      <div><button type="submit">Neue Adresse bestätigen</button></div>
+    <form id="e-code" hidden novalidate>
+      <div class="inhalt" style="border-top:1px solid var(--line)"><p id="e-hinweis"></p>
+        <div class="f" style="max-width:160px"><label for="e-zahl">Code aus der E-Mail</label><input id="e-zahl" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required></div></div>
+      <div class="aktionen"><button type="submit">Neue Adresse bestätigen</button></div>
     </form>
-    <p class="status" id="e-status" role="status"></p>
   </section>
   <section><h2>Profilbild</h2>
-    <div class="bildzeile"><div class="gross" id="p-bild"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="4.2" fill="currentColor"/><path d="M3.5 21c0-4.7 3.8-7.6 8.5-7.6s8.5 2.9 8.5 7.6z" fill="currentColor"/></svg></div>
-      <div class="knoepfe"><label class="knopf zweit" for="p-datei" style="cursor:pointer">Bild auswählen</label><input id="p-datei" type="file" accept="image/*" hidden><button type="button" class="zweit" id="p-weg" hidden>Bild entfernen</button></div></div>
-    <p class="klein">Das Bild erscheint oben im blauen Feld. Es wird verkleinert und im Konto gespeichert.</p>
-    <p class="status" id="p-status" role="status"></p>
+    <div class="inhalt"><div class="bildzeile"><div class="gross" id="p-bild"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="4.2" fill="currentColor"/><path d="M3.5 21c0-4.7 3.8-7.6 8.5-7.6s8.5 2.9 8.5 7.6z" fill="currentColor"/></svg></div><p class="klein">Das Bild erscheint oben rechts im blauen Feld. Es wird verkleinert und im Konto gespeichert.</p></div></div>
+    <div class="aktionen"><p class="status" id="p-status" role="status"></p><button type="button" class="zweit" id="p-weg" hidden>Bild entfernen</button><label class="knopf" for="p-datei">Bild auswählen</label><input id="p-datei" type="file" accept="image/*" hidden></div>
   </section>
 </div>
 </div>
@@ -232,7 +269,7 @@
   const tag = t => new Date(t*1000).toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric'});
   const teile = ['k-aus','k-mail','k-code'];
   const zeig = was => teile.forEach(t => { $(t).hidden = t !== was; });
-  const status = t => { $('k-status').textContent = t; };
+  const status = t => { $('k-status').textContent = t; $('k-statusfeld').hidden = !t; };
 
   function bildSetzen(){
     const quelle = ich && ich.bild ? '<img src="/konto/bild?s=' + ich.bild + '" alt="">' : MANN;
@@ -250,10 +287,10 @@
     $('u-check').textContent = check ? (e===1 ? 'Ein Eintrag' : e + ' Einträge') + ' gespeichert, Stand ' + tag(ich.check_stand) + '.' : 'Noch kein Check gespeichert.';
     $('u-mitglied').textContent = ich.mitglied ? 'Mitglied im Financial Navigator.' : 'Keine Mitgliedschaft.';
     // Briefpaket
-    $('b-knopf').textContent = ''; $('b-hinweis').textContent = ''; $('b-briefe').textContent = '';
-    const knopf = (text, ziel) => { const a = document.createElement('a'); a.className = 'knopf'; a.href = ziel; a.textContent = text; $('b-knopf').append(a); };
+    $('b-knopf').textContent = ''; $('b-knopf').hidden = true; $('b-hinweis').textContent = ''; $('b-hinweis').hidden = true; $('b-briefe').textContent = '';
+    const knopf = (text, ziel) => { const a = document.createElement('a'); a.className = 'knopf'; a.href = ziel; a.textContent = text; $('b-knopf').append(a); $('b-knopf').hidden = false; };
     const fertige = ich.briefpaket && check ? briefe() : [];
-    $('b-angaben').hidden = !fertige.length; $('b-entwurf').hidden = !fertige.length;
+    $('kp-form').hidden = !fertige.length; $('b-entwurf').hidden = !fertige.length;
     $('u-briefe').textContent = ich.briefpaket ? (fertige.length ? (fertige.length===1 ? 'Gekauft. Ein Brief liegt bereit.' : 'Gekauft. ' + fertige.length + ' Briefe liegen bereit.') : 'Gekauft. Für die Briefe fehlt noch der Check.') : 'Noch nicht gekauft.';
     if (!ich.briefpaket){
       $('b-text').textContent = an('{Du hast|Sie haben} noch kein Briefpaket gekauft. Der SCHUFA-Check zeigt, welche Briefe zu {deinen|Ihren} Einträgen passen.');
@@ -264,19 +301,26 @@
     } else {
       $('b-text').textContent = an('Aus {deinem|Ihrem} gespeicherten Check ' + (fertige.length===1 ? 'ist ein Brief entstanden.' : 'sind ' + fertige.length + ' Briefe entstanden.') + ' {Du schreibst und verschickst|Sie schreiben und verschicken} sie selbst.');
       const bd = ich.briefdaten || {};
-      if (!(bd.strasse && bd.plz && bd.ort && bd.geburtsdatum && bd.kopie)) $('b-hinweis').textContent = 'Es fehlen noch Angaben für den Briefkopf. Bitte unten eintragen.';
+      const fehlt = [];
+      if (!(bd.strasse && bd.plz && bd.ort)) fehlt.push('Anschrift'); if (!bd.geburtsdatum) fehlt.push('Geburtsdatum');
+      if (fehlt.length || !bd.kopie){
+        const h = $('b-hinweis'); h.hidden = false;
+        if (fehlt.length){ h.append('Für den Briefkopf ' + (fehlt.length===1 ? 'fehlt' : 'fehlen') + ' noch: ' + fehlt.join(' und ') + '. '); const l = document.createElement('a'); l.href = '#daten'; l.textContent = 'Unter „Meine Daten“ ergänzen'; h.append(l, '. '); }
+        if (!bd.kopie) h.append('Das Datum der Datenkopie bitte hier eintragen.');
+      }
       fertige.forEach(b => {
         const sec = document.createElement('section'), h = document.createElement('h2'); h.textContent = b.titel; sec.append(h);
-        if (b.hinweis){ const p = document.createElement('p'); p.className = 'klein'; p.textContent = an(b.hinweis); sec.append(p); }
-        const blatt = document.createElement('div'); blatt.className = 'blatt';
+        const inh = document.createElement('div'); inh.className = 'inhalt';
+        if (b.hinweis){ const p = document.createElement('p'); p.className = 'klein'; p.textContent = an(b.hinweis); inh.append(p); }
+        const blatt = document.createElement('div'); blatt.className = 'blatt'; blatt.tabIndex = 0; blatt.setAttribute('role', 'group'); blatt.setAttribute('aria-label', 'Brieftext: ' + b.titel);
         b.teile.forEach(t => { const p = document.createElement('p'); if (t.art) p.className = t.art; p.textContent = t.text; blatt.append(p); });
-        const kn = document.createElement('div'); kn.className = 'knoepfe';
-        const k1 = document.createElement('button'); k1.type = 'button'; k1.textContent = 'Text kopieren';
-        const k2 = document.createElement('button'); k2.type = 'button'; k2.className = 'zweit'; k2.textContent = 'Drucken';
+        const kn = document.createElement('div'); kn.className = 'aktionen';
+        const k1 = document.createElement('button'); k1.type = 'button'; k1.className = 'zweit'; k1.textContent = 'Text kopieren';
+        const k2 = document.createElement('button'); k2.type = 'button'; k2.textContent = 'Drucken';
         const st = document.createElement('p'); st.className = 'status'; st.setAttribute('role', 'status');
         k1.addEventListener('click', async () => { try { await navigator.clipboard.writeText(b.teile.map(t => t.text).join('\n\n')); st.textContent = 'Der Text ist kopiert.'; } catch(e){ st.textContent = 'Kopieren hat nicht funktioniert. Bitte den Text markieren und von Hand kopieren.'; } });
         k2.addEventListener('click', () => { $('druckblatt').innerHTML = blatt.innerHTML; document.body.classList.add('druck'); window.print(); });
-        kn.append(k1, k2); sec.append(blatt, kn, st); $('b-briefe').append(sec);
+        inh.append(blatt); kn.append(st, k1, k2); sec.append(inh, kn); $('b-briefe').append(sec);
       });
     }
     const bd = ich.briefdaten || {};
@@ -304,6 +348,8 @@
     $('d-vor').value = ich.vorname; $('d-nach').value = ich.nachname;
     document.querySelectorAll('input[name="d-anrede"]').forEach(r => { r.checked = r.value === ich.anrede; });
     $('e-jetzt').textContent = ich.email;
+    $('d-wozu').textContent = an('Name und Anschrift stehen im Kopf {deiner|Ihrer} Briefe. Geburtsdatum und Geburtsort braucht die Auskunftei, um {dich|Sie} eindeutig zuzuordnen. Die Anrede bestimmt, wie wir {dich|Sie} hier und in E-Mails ansprechen.');
+    $('e-wozu').textContent = an('An diese Adresse gehen der Anmelde-Link und alle Nachrichten. Eine neue Adresse {bestätigst du|bestätigen Sie} mit einem Code.');
     $('e-code').hidden = !ich.neu_email;
     if (ich.neu_email) $('e-hinweis').textContent = 'An ' + ich.neu_email + ' ist ein Code unterwegs. Er gilt 15 Minuten.';
   }
@@ -417,11 +463,18 @@
   document.addEventListener('click', ev => { if (!$('ich').contains(ev.target)) menue(false); });
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('ich-menue').hidden){ menue(false); $('ich-knopf').focus(); } });
   // Meine Daten
+  const angaben = () => ({strasse: $('a-strasse').value, plz: $('a-plz').value, ort: $('a-ort').value, geburtsdatum: $('a-geb').value, geburtsort: $('a-gort').value, kopie: $('a-kopie').value});
   $('d-form').addEventListener('submit', async ev => {
     ev.preventDefault(); const wahl = document.querySelector('input[name="d-anrede"]:checked');
-    const a = await ruf('daten', {vorname: $('d-vor').value, nachname: $('d-nach').value, anrede: wahl ? wahl.value : ''});
+    let a = await ruf('daten', {vorname: $('d-vor').value, nachname: $('d-nach').value, anrede: wahl ? wahl.value : ''});
+    if (a.ok) a = await ruf('briefdaten', angaben());
     if (!a.ok) return void ($('d-status').textContent = fehler(a));
     ich = a.d; fuelle(); $('d-status').textContent = 'Gespeichert.';
+  });
+  $('kp-form').addEventListener('submit', async ev => {
+    ev.preventDefault(); const a = await ruf('briefdaten', angaben());
+    if (!a.ok) return void ($('kp-status').textContent = fehler(a));
+    ich = a.d; fuelle(); $('kp-status').textContent = 'Übernommen.';
   });
   $('e-form').addEventListener('submit', async ev => {
     ev.preventDefault(); const neu = $('e-neu').value.trim();
@@ -435,12 +488,6 @@
     ev.preventDefault(); const a = await ruf('email-code', {code: $('e-zahl').value});
     if (!a.ok) return void ($('e-status').textContent = fehler(a));
     ich = a.d; $('e-neu').value = ''; fuelle(); $('e-status').textContent = 'Die E-Mail-Adresse ist geändert.';
-  });
-  $('a-form').addEventListener('submit', async ev => {
-    ev.preventDefault();
-    const a = await ruf('briefdaten', {strasse: $('a-strasse').value, plz: $('a-plz').value, ort: $('a-ort').value, geburtsdatum: $('a-geb').value, geburtsort: $('a-gort').value, kopie: $('a-kopie').value});
-    if (!a.ok) return void ($('a-status').textContent = fehler(a));
-    ich = a.d; fuelle(); $('a-status').textContent = 'Gespeichert. Die Briefe sind neu ausgefüllt.';
   });
   addEventListener('afterprint', () => { document.body.classList.remove('druck'); $('druckblatt').textContent = ''; });
   $('p-datei').addEventListener('change', async () => {
