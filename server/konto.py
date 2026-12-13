@@ -7,11 +7,12 @@ Protokolliert keine E-Mail-Adressen, Codes oder Links, nur Schritt und Fehlerart
 Aufruf als Dienst:   konto.py
 Verwaltung:          konto.py anlegen <email> <vorname> <nachname> <du|sie> [briefpaket] [mitglied]
                      konto.py mitglied <email> <0|1>     (ebenso: briefpaket, admin)
+                     konto.py erinnern                   (Erinnerungen zu abgelaufenen Fristen jetzt verschicken)
                      konto.py liste
                      konto.py loeschen <email>
                      konto.py testmail <email>
 """
-import base64, hashlib, hmac, json, os, re, secrets, smtplib, sqlite3, ssl, sys, time
+import base64, hashlib, hmac, json, os, re, secrets, smtplib, sqlite3, ssl, sys, threading, time
 from email.message import EmailMessage
 from email.utils import formataddr, formatdate, make_msgid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -73,6 +74,7 @@ def einrichten():
         CREATE TABLE IF NOT EXISTS akte_datei(id INTEGER PRIMARY KEY, akte_id INTEGER NOT NULL REFERENCES akte(id) ON DELETE CASCADE,
           konto_id INTEGER NOT NULL REFERENCES konten(id) ON DELETE CASCADE, name TEXT NOT NULL, typ TEXT NOT NULL, daten BLOB NOT NULL, angelegt INTEGER NOT NULL);
         ''')
+        if 'erinnert' not in {z['name'] for z in v.execute('PRAGMA table_info(akte)')}: v.execute('ALTER TABLE akte ADD COLUMN erinnert INTEGER NOT NULL DEFAULT 0')
         vorhanden = {z['name'] for z in v.execute('PRAGMA table_info(konten)')}
         for name, art in (('bild', 'BLOB'), ('bild_stand', 'INTEGER NOT NULL DEFAULT 0'), ('check_json', 'TEXT'), ('check_stand', 'INTEGER NOT NULL DEFAULT 0'),
                           ('neu_email', 'TEXT'), ('neu_code_hash', 'TEXT'), ('neu_ablauf', 'INTEGER NOT NULL DEFAULT 0'), ('neu_versuche', 'INTEGER NOT NULL DEFAULT 0'), ('brief_json', 'TEXT'), ('vormerkung', 'INTEGER NOT NULL DEFAULT 0'), ('admin', 'INTEGER NOT NULL DEFAULT 0')):
@@ -122,6 +124,53 @@ def mail_wechsel(konto, code):
          else 'Wenn Sie das nicht angefordert haben, können Sie diese E-Mail ignorieren.'), '',
         'Financial Navigator', SEITE]
     return 'Neue E-Mail-Adresse bestätigen', '\n'.join(zeilen) + '\n'
+
+
+def mail_frist(konto, anzahl):
+    du = konto['anrede'] == 'du'
+    gruss = ('Hallo %s,' % konto['vorname']) if du else ('Guten Tag %s %s,' % (konto['vorname'], konto['nachname']))
+    was = ('bei einem Brief in deiner Akte' if du else 'bei einem Brief in Ihrer Akte') if anzahl == 1 else (('bei %d Briefen in deiner Akte' if du else 'bei %d Briefen in Ihrer Akte') % anzahl)
+    zeilen = [gruss, '', was + ' ist die Antwortfrist abgelaufen, ohne dass eine Antwort eingetragen ist.', '',
+        ('In der Akte liegt der passende Folgebrief bereit. Ist inzwischen eine Antwort gekommen, trag sie dort bitte ein.' if du
+         else 'In der Akte liegt der passende Folgebrief bereit. Ist inzwischen eine Antwort gekommen, tragen Sie sie dort bitte ein.'), '',
+        'Zur Akte:', SEITE + '/#briefe', '',
+        ('Diese Erinnerung kannst du unter „Meine Daten“ abschalten.' if du else 'Diese Erinnerung können Sie unter „Meine Daten“ abschalten.'), '',
+        'Financial Navigator', SEITE]
+    return 'Antwortfrist abgelaufen', '\n'.join(zeilen) + '\n'
+
+
+def erinnern():
+    """Ein Durchlauf: je Mitglied eine E-Mail, wenn bei Vorgängen die Frist abgelaufen ist und noch nicht erinnert wurde."""
+    if not mail_bereit(): return 0
+    heute = time.strftime('%Y-%m-%d'); verschickt = 0
+    with db() as v:
+        offen = {}
+        for z in v.execute("SELECT a.id, a.konto_id FROM akte a JOIN konten k ON k.id=a.konto_id WHERE k.mitglied=1 AND a.antwort_am='' AND a.ergebnis='' AND a.erinnert=0 AND a.frist<?", (heute,)):
+            offen.setdefault(z['konto_id'], []).append(z['id'])
+        for kid, ids in offen.items():
+            k = v.execute('SELECT * FROM konten WHERE id=?', (kid,)).fetchone()
+            try:
+                an = json.loads(k['brief_json']) if k['brief_json'] else {}
+            except Exception:
+                an = {}
+            if not an.get('erinnern', True): continue
+            betreff, text = mail_frist(k, len(ids))
+            try:
+                sende(k['email'], betreff, text)
+            except Exception as e:
+                log('erinnerung', type(e).__name__); continue
+            v.execute('UPDATE akte SET erinnert=? WHERE id IN (%s)' % ','.join('?' * len(ids)), [int(time.time())] + ids)
+            v.commit(); verschickt += 1
+    return verschickt
+
+
+def erinnerer():
+    while True:
+        time.sleep(1800)
+        try:
+            if 8 <= time.localtime().tm_hour < 20: erinnern()
+        except Exception as e:
+            log('erinnerer', type(e).__name__)
 
 
 def sende(an, betreff, text):
@@ -392,6 +441,15 @@ class Dienst(BaseHTTPRequestHandler):
         for feld in ('geburtsdatum', 'kopie'):
             wert = str(d.get(feld, '')).strip()
             angaben[feld] = wert if re.match(r'^\d{4}-\d{2}-\d{2}$', wert) else ''
+        try:
+            alt = json.loads(k['brief_json']) if k['brief_json'] else {}
+        except Exception:
+            alt = {}
+        angaben['telefon'] = re.sub(r'[^0-9+ /()-]', '', str(d.get('telefon', alt.get('telefon', ''))))[:25].strip()
+        angaben['erinnern'] = bool(d.get('erinnern', alt.get('erinnern', True)))
+        angaben['whatsapp'] = bool(d.get('whatsapp', alt.get('whatsapp', False))) and bool(angaben['telefon'])
+        # Zeitpunkt der Einwilligung festhalten, solange sie besteht
+        angaben['whatsapp_seit'] = (alt.get('whatsapp_seit') or int(time.time())) if angaben['whatsapp'] else 0
         v.execute('UPDATE konten SET brief_json=? WHERE id=?', (json.dumps(angaben, ensure_ascii=False), k['id']))
         self.fertig(v, k)
 
@@ -446,8 +504,8 @@ class Dienst(BaseHTTPRequestHandler):
                 if 'antwort_am' in d: neu['antwort_am'] = tag(d['antwort_am'])
                 if 'ergebnis' in d and d['ergebnis'] in ERGEBNISSE: neu['ergebnis'] = d['ergebnis']
                 if 'notiz' in d: neu['notiz'] = str(d['notiz'])[:2000]
-                v.execute('UPDATE akte SET verschickt=?, frist=?, art=?, antwort_am=?, ergebnis=?, notiz=? WHERE id=?',
-                          (neu['verschickt'], neu['frist'], neu['art'], neu['antwort_am'], neu['ergebnis'], neu['notiz'], z['id']))
+                v.execute('UPDATE akte SET verschickt=?, frist=?, art=?, antwort_am=?, ergebnis=?, notiz=?, erinnert=? WHERE id=?',
+                          (neu['verschickt'], neu['frist'], neu['art'], neu['antwort_am'], neu['ergebnis'], neu['notiz'], z['erinnert'] if neu['frist'] == z['frist'] else 0, z['id']))
         else:
             return self.antwort(400, {'fehler': 'anfrage'})
         self.antwort(200, {'vorgaenge': self.vorgaenge(v, k)})
@@ -509,6 +567,8 @@ def verwaltung(arg):
         elif was in ('mitglied', 'briefpaket', 'admin') and len(arg) == 3 and arg[2] in ('0', '1'):
             n = v.execute('UPDATE konten SET %s=? WHERE email=?' % was, (int(arg[2]), arg[1].strip().lower())).rowcount
             print(('%s=%s gesetzt für' % (was.capitalize(), arg[2])) if n else 'Kein Konto mit dieser Adresse:', arg[1])
+        elif was == 'erinnern':
+            print('Erinnerungen verschickt:', erinnern())
         elif was == 'liste':
             for k in v.execute('SELECT * FROM konten ORDER BY id'):
                 print('%d  %s  %s %s  %s  Briefpaket=%d  Mitglied=%d  Vormerkung=%s' % (k['id'], k['email'], k['vorname'], k['nachname'], k['anrede'], k['briefpaket'], k['mitglied'], time.strftime('%d.%m.%Y', time.localtime(k['vormerkung'])) if k['vormerkung'] else 'nein'))
@@ -529,4 +589,5 @@ if __name__ == '__main__':
         verwaltung(sys.argv[1:])
     else:
         log('start', 'mail=%s' % ('ja' if mail_bereit() else 'nein'))
+        threading.Thread(target=erinnerer, daemon=True).start()
         ThreadingHTTPServer(('127.0.0.1', PORT), Dienst).serve_forever()

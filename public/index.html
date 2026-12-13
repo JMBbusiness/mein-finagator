@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein Financial Navigator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=c07a674d19">
+<link rel="stylesheet" href="/seite.css?v=dd86246850">
 </head>
 <body>
 <main>
@@ -160,6 +160,18 @@
       <div class="inhalt" style="border-top:1px solid var(--line)"><p id="e-hinweis"></p>
         <div class="f" style="max-width:160px"><label for="e-zahl">Code aus der E-Mail</label><input id="e-zahl" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required></div></div>
       <div class="aktionen"><button type="submit">Neue Adresse bestätigen</button></div>
+    </form>
+  </section>
+  <section><h2>Benachrichtigungen</h2>
+    <form id="n-form" novalidate>
+      <div class="inhalt">
+        <p class="klein" id="n-wozu"></p>
+        <label class="haken" for="n-mail"><input id="n-mail" type="checkbox"> <span>Per E-Mail erinnern, wenn in der Akte eine Antwortfrist abgelaufen ist.</span></label>
+        <div class="f" style="max-width:240px"><label for="n-tel">Mobilnummer</label><input id="n-tel" type="text" inputmode="tel" autocomplete="tel" maxlength="25" placeholder="+49 170 1234567"></div>
+        <label class="haken" for="n-wa"><input id="n-wa" type="checkbox"> <span id="n-wa-text"></span></label>
+        <p class="klein">Der Versand per WhatsApp ist in Vorbereitung. Die Einwilligung wird schon gespeichert und lässt sich hier jederzeit zurücknehmen.</p>
+      </div>
+      <div class="aktionen"><p class="status" id="n-status" role="status"></p><button type="submit">Speichern</button></div>
     </form>
   </section>
   <section><h2>Profilbild</h2>
@@ -329,6 +341,9 @@
     $('d-vor').value = ich.vorname; $('d-nach').value = ich.nachname;
     document.querySelectorAll('input[name="d-anrede"]').forEach(r => { r.checked = r.value === ich.anrede; });
     $('e-jetzt').textContent = ich.email;
+    $('n-tel').value = bd.telefon || ''; $('n-mail').checked = bd.erinnern !== false; $('n-wa').checked = !!bd.whatsapp;
+    $('n-wozu').textContent = an('Die Erinnerungen gehören zur Akte der Mitgliedschaft. So {verpasst du|verpassen Sie} keine Frist und {weißt|wissen}, wann ein Folgebrief fällig ist.');
+    $('n-wa-text').textContent = an('Ich bin einverstanden, dass ich diese Hinweise zusätzlich per WhatsApp an die Mobilnummer oben bekomme.');
     $('d-wozu').textContent = an('Name und Anschrift stehen im Kopf {deiner|Ihrer} Briefe. Geburtsdatum und Geburtsort braucht die Auskunftei, um {dich|Sie} eindeutig zuzuordnen. Die Anrede bestimmt, wie wir {dich|Sie} hier und in E-Mails ansprechen.');
     $('e-wozu').textContent = an('An diese Adresse gehen der Anmelde-Link und alle Nachrichten. Eine neue Adresse {bestätigst du|bestätigen Sie} mit einem Code.');
     $('e-code').hidden = !ich.neu_email;
@@ -545,7 +560,15 @@
   document.addEventListener('click', ev => { if (!$('ich').contains(ev.target)) menue(false); });
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('ich-menue').hidden){ menue(false); $('ich-knopf').focus(); } });
   // Meine Daten
-  const angaben = () => ({strasse: $('a-strasse').value, plz: $('a-plz').value, ort: $('a-ort').value, geburtsdatum: $('a-geb').value, geburtsort: $('a-gort').value, kopie: $('a-kopie').value});
+  const angaben = () => ({strasse: $('a-strasse').value, plz: $('a-plz').value, ort: $('a-ort').value, geburtsdatum: $('a-geb').value, geburtsort: $('a-gort').value, kopie: $('a-kopie').value,
+    telefon: $('n-tel').value, erinnern: $('n-mail').checked, whatsapp: $('n-wa').checked});
+  $('n-form').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    if ($('n-wa').checked && $('n-tel').value.replace(/\D/g, '').length < 7) return void ($('n-status').textContent = 'Für WhatsApp bitte die Mobilnummer eintragen, zum Beispiel +49 170 1234567.');
+    const a = await ruf('briefdaten', angaben());
+    if (!a.ok) return void ($('n-status').textContent = fehler(a));
+    ich = a.d; fuelle(); $('n-status').textContent = 'Gespeichert.';
+  });
   $('d-form').addEventListener('submit', async ev => {
     ev.preventDefault(); const wahl = document.querySelector('input[name="d-anrede"]:checked');
     let a = await ruf('daten', {vorname: $('d-vor').value, nachname: $('d-nach').value, anrede: wahl ? wahl.value : ''});

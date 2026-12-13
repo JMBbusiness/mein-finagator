@@ -194,3 +194,5 @@ button.schloss{display:inline-flex;gap:6px;align-items:center}
 .adminleiste .wahl button+button{border-left:1px solid var(--feld-rand)}
 .adminleiste .wahl button[aria-pressed="true"]{background:var(--knopf);color:var(--knopf-ink)}
 .adminleiste .wahl{height:28px}
+.inhalt .haken{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.45}
+.inhalt .haken input{margin:3px 0 0;flex:none}
