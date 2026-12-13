@@ -74,7 +74,24 @@ def einrichten():
         CREATE TABLE IF NOT EXISTS akte_datei(id INTEGER PRIMARY KEY, akte_id INTEGER NOT NULL REFERENCES akte(id) ON DELETE CASCADE,
           konto_id INTEGER NOT NULL REFERENCES konten(id) ON DELETE CASCADE, name TEXT NOT NULL, typ TEXT NOT NULL, daten BLOB NOT NULL, angelegt INTEGER NOT NULL);
         ''')
-        if 'erinnert' not in {z['name'] for z in v.execute('PRAGMA table_info(akte)')}: v.execute('ALTER TABLE akte ADD COLUMN erinnert INTEGER NOT NULL DEFAULT 0')
+        v.execute('''CREATE TABLE IF NOT EXISTS fall(id INTEGER PRIMARY KEY, konto_id INTEGER NOT NULL REFERENCES konten(id) ON DELETE CASCADE,
+          titel TEXT NOT NULL, bereich TEXT NOT NULL DEFAULT 'schufa', gegenueber TEXT NOT NULL DEFAULT '', notiz TEXT NOT NULL DEFAULT '',
+          abgeschlossen INTEGER NOT NULL DEFAULT 0, angelegt INTEGER NOT NULL)''')
+        spalten = {z['name'] for z in v.execute('PRAGMA table_info(akte)')}
+        if 'erinnert' not in spalten: v.execute('ALTER TABLE akte ADD COLUMN erinnert INTEGER NOT NULL DEFAULT 0')
+        if 'fall_id' not in spalten: v.execute('ALTER TABLE akte ADD COLUMN fall_id INTEGER NOT NULL DEFAULT 0')
+        if 'fall_id' not in {z['name'] for z in v.execute('PRAGMA table_info(akte_datei)')}: v.execute('ALTER TABLE akte_datei ADD COLUMN fall_id INTEGER NOT NULL DEFAULT 0')
+        # Umzug: Briefe ohne Fall bekommen einen. Folgebriefe ("Erinnerung zu: X") kommen zum Fall ihres ersten Briefs.
+        vorsilben = ('Erinnerung zu: ', 'Nachfrage zu: ', 'Nachreichung zu: ', 'Offener Rest zu: ', 'Beschwerde zu: ')
+        for z in v.execute('SELECT * FROM akte WHERE fall_id=0 ORDER BY verschickt, id').fetchall():
+            kern = z['titel']
+            for vs in vorsilben:
+                if kern.startswith(vs): kern = kern[len(vs):]
+            ziel = v.execute('SELECT fall_id FROM akte WHERE konto_id=? AND titel=? AND fall_id>0 ORDER BY id LIMIT 1', (z['konto_id'], kern)).fetchone() if kern != z['titel'] else None
+            if ziel: fid = ziel['fall_id']
+            else: fid = v.execute('INSERT INTO fall(konto_id, titel, gegenueber, notiz, angelegt) VALUES(?,?,?,?,?)', (z['konto_id'], re.sub(r'^S\d ', '', kern), z['empfaenger'], z['notiz'], z['angelegt'])).lastrowid
+            v.execute('UPDATE akte SET fall_id=? WHERE id=?', (fid, z['id']))
+            v.execute('UPDATE akte_datei SET fall_id=? WHERE akte_id=?', (fid, z['id']))
         vorhanden = {z['name'] for z in v.execute('PRAGMA table_info(konten)')}
         for name, art in (('bild', 'BLOB'), ('bild_stand', 'INTEGER NOT NULL DEFAULT 0'), ('check_json', 'TEXT'), ('check_stand', 'INTEGER NOT NULL DEFAULT 0'),
                           ('neu_email', 'TEXT'), ('neu_code_hash', 'TEXT'), ('neu_ablauf', 'INTEGER NOT NULL DEFAULT 0'), ('neu_versuche', 'INTEGER NOT NULL DEFAULT 0'), ('brief_json', 'TEXT'), ('vormerkung', 'INTEGER NOT NULL DEFAULT 0'), ('admin', 'INTEGER NOT NULL DEFAULT 0')):
@@ -145,7 +162,9 @@ def erinnern():
     heute = time.strftime('%Y-%m-%d'); verschickt = 0
     with db() as v:
         offen = {}
-        for z in v.execute("SELECT a.id, a.konto_id FROM akte a JOIN konten k ON k.id=a.konto_id WHERE k.mitglied=1 AND a.antwort_am='' AND a.ergebnis='' AND a.erinnert=0 AND a.frist<?", (heute,)):
+        for z in v.execute("""SELECT a.id, a.konto_id FROM akte a JOIN konten k ON k.id=a.konto_id JOIN fall f ON f.id=a.fall_id
+                              WHERE k.mitglied=1 AND f.abgeschlossen=0 AND a.antwort_am='' AND a.ergebnis='' AND a.erinnert=0 AND a.frist<?
+                              AND a.id=(SELECT b.id FROM akte b WHERE b.fall_id=a.fall_id ORDER BY b.verschickt DESC, b.id DESC LIMIT 1)""", (heute,)):
             offen.setdefault(z['konto_id'], []).append(z['id'])
         for kid, ids in offen.items():
             k = v.execute('SELECT * FROM konten WHERE id=?', (kid,)).fetchone()
@@ -296,7 +315,7 @@ class Dienst(BaseHTTPRequestHandler):
         if pfad in ('/konto/akte', '/konto/akte-datei'):
             if not k['mitglied']: return self.antwort(403, {'fehler': 'mitglied'})
             with db() as v:
-                if pfad == '/konto/akte': return self.antwort(200, {'vorgaenge': self.vorgaenge(v, k)})
+                if pfad == '/konto/akte': return self.antwort(200, {'faelle': self.faelle(v, k)})
                 m = re.search(r'[?&]id=(\d+)', self.path)
                 z = v.execute('SELECT * FROM akte_datei WHERE id=? AND konto_id=?', (int(m.group(1)) if m else 0, k['id'])).fetchone()
             if not z: return self.antwort(404, {'fehler': 'keins'})
@@ -465,12 +484,15 @@ class Dienst(BaseHTTPRequestHandler):
         v.execute('UPDATE konten SET vormerkung=? WHERE id=?', (int(time.time()) if d.get('ja') else 0, k['id']))
         self.fertig(v, k)
 
-    def vorgaenge(self, v, k):
-        dateien = {}
-        for z in v.execute('SELECT id, akte_id, name, length(daten) AS groesse FROM akte_datei WHERE konto_id=? ORDER BY id', (k['id'],)):
-            dateien.setdefault(z['akte_id'], []).append({'id': z['id'], 'name': z['name'], 'groesse': z['groesse']})
-        return [dict(z, dateien=dateien.get(z['id'], [])) for z in
-                map(dict, v.execute('SELECT id, titel, kurz, empfaenger, text, verschickt, art, frist, antwort_am, ergebnis, notiz FROM akte WHERE konto_id=? ORDER BY verschickt DESC, id DESC', (k['id'],)))]
+    def faelle(self, v, k):
+        briefe, dateien = {}, {}
+        for z in v.execute('SELECT id, fall_id, titel, kurz, empfaenger, text, verschickt, art, frist, antwort_am, ergebnis FROM akte WHERE konto_id=? ORDER BY verschickt, id', (k['id'],)):
+            briefe.setdefault(z['fall_id'], []).append(dict(z))
+        for z in v.execute('SELECT id, fall_id, name, length(daten) AS groesse FROM akte_datei WHERE konto_id=? ORDER BY id', (k['id'],)):
+            dateien.setdefault(z['fall_id'], []).append({'id': z['id'], 'name': z['name'], 'groesse': z['groesse']})
+        aus = [dict(z, abgeschlossen=bool(z['abgeschlossen']), briefe=briefe.get(z['id'], []), dateien=dateien.get(z['id'], []))
+               for z in map(dict, v.execute('SELECT id, titel, bereich, gegenueber, notiz, abgeschlossen FROM fall WHERE konto_id=? ORDER BY id DESC', (k['id'],)))]
+        return [f for f in aus if f['briefe']]
 
     @staticmethod
     def plus_monat(iso):
@@ -482,51 +504,66 @@ class Dienst(BaseHTTPRequestHandler):
     def akte(self, v, k, d):
         if not k['mitglied']: return self.antwort(403, {'fehler': 'mitglied'})
         aktion = d.get('aktion'); tag = lambda w: w if isinstance(w, str) and ISO_RE.match(w) else ''
+        ganz = lambda w: w if isinstance(w, int) and not isinstance(w, bool) else 0
+        fall = v.execute('SELECT * FROM fall WHERE id=? AND konto_id=?', (ganz(d.get('fall')), k['id'])).fetchone()
+        neu_id = 0
         if aktion == 'neu':
             if v.execute('SELECT COUNT(*) FROM akte WHERE konto_id=?', (k['id'],)).fetchone()[0] >= MAX_VORGAENGE: return self.antwort(400, {'fehler': 'voll'})
             titel = str(d.get('titel', '')).strip()[:200]; verschickt = tag(d.get('verschickt'))
             if not titel or not verschickt: return self.antwort(400, {'fehler': 'angaben'})
-            v.execute('INSERT INTO akte(konto_id, titel, kurz, empfaenger, text, verschickt, art, frist, angelegt) VALUES(?,?,?,?,?,?,?,?,?)',
-                      (k['id'], titel, str(d.get('kurz', ''))[:60], str(d.get('empfaenger', ''))[:200], str(d.get('text', ''))[:20000], verschickt,
+            empf = str(d.get('empfaenger', ''))[:200]
+            if d.get('fall') and not fall: return self.antwort(404, {'fehler': 'keins'})
+            if fall: fid = fall['id']; v.execute('UPDATE fall SET abgeschlossen=0 WHERE id=?', (fid,))
+            else:
+                bereich = d.get('bereich') if d.get('bereich') in ('schufa', 'inkasso') else 'schufa'
+                fid = v.execute('INSERT INTO fall(konto_id, titel, bereich, gegenueber, angelegt) VALUES(?,?,?,?,?)',
+                                (k['id'], str(d.get('fall_titel', '')).strip()[:200] or titel, bereich, empf, int(time.time()))).lastrowid
+            neu_id = fid
+            v.execute('INSERT INTO akte(konto_id, fall_id, titel, kurz, empfaenger, text, verschickt, art, frist, angelegt) VALUES(?,?,?,?,?,?,?,?,?,?)',
+                      (k['id'], fid, titel, str(d.get('kurz', ''))[:60], empf, str(d.get('text', ''))[:20000], verschickt,
                        str(d.get('art', ''))[:40], self.plus_monat(verschickt), int(time.time())))
         elif aktion in ('aendern', 'loeschen'):
-            z = v.execute('SELECT * FROM akte WHERE id=? AND konto_id=?', (d.get('id') if isinstance(d.get('id'), int) else 0, k['id'])).fetchone()
-            if not z: return self.antwort(404, {'fehler': 'keins'})
+            if not fall: return self.antwort(404, {'fehler': 'keins'})
             if aktion == 'loeschen':
-                v.execute('DELETE FROM akte WHERE id=?', (z['id'],))
+                v.execute('DELETE FROM akte_datei WHERE fall_id=?', (fall['id'],))
+                v.execute('DELETE FROM akte WHERE fall_id=?', (fall['id'],))
+                v.execute('DELETE FROM fall WHERE id=?', (fall['id'],))
             else:
-                neu = dict(z)
-                if 'verschickt' in d and tag(d['verschickt']):
-                    neu['verschickt'] = d['verschickt']
-                    if 'frist' not in d: neu['frist'] = self.plus_monat(d['verschickt'])
-                if 'frist' in d and tag(d['frist']): neu['frist'] = d['frist']
-                if 'art' in d: neu['art'] = str(d['art'])[:40]
-                if 'antwort_am' in d: neu['antwort_am'] = tag(d['antwort_am'])
-                if 'ergebnis' in d and d['ergebnis'] in ERGEBNISSE: neu['ergebnis'] = d['ergebnis']
-                if 'notiz' in d: neu['notiz'] = str(d['notiz'])[:2000]
-                v.execute('UPDATE akte SET verschickt=?, frist=?, art=?, antwort_am=?, ergebnis=?, notiz=?, erinnert=? WHERE id=?',
-                          (neu['verschickt'], neu['frist'], neu['art'], neu['antwort_am'], neu['ergebnis'], neu['notiz'], z['erinnert'] if neu['frist'] == z['frist'] else 0, z['id']))
+                if 'notiz' in d: v.execute('UPDATE fall SET notiz=? WHERE id=?', (str(d['notiz'])[:2000], fall['id']))
+                if 'abgeschlossen' in d: v.execute('UPDATE fall SET abgeschlossen=? WHERE id=?', (int(bool(d['abgeschlossen'])), fall['id']))
+                # Antwort, Frist und Versanddatum gehören zum jüngsten Brief des Falls.
+                z = v.execute('SELECT * FROM akte WHERE fall_id=? ORDER BY verschickt DESC, id DESC LIMIT 1', (fall['id'],)).fetchone()
+                if z and any(f in d for f in ('verschickt', 'frist', 'antwort_am', 'ergebnis')):
+                    neu = dict(z)
+                    if tag(d.get('verschickt')):
+                        neu['verschickt'] = d['verschickt']
+                        if not tag(d.get('frist')): neu['frist'] = self.plus_monat(d['verschickt'])
+                    if tag(d.get('frist')): neu['frist'] = d['frist']
+                    if 'antwort_am' in d: neu['antwort_am'] = tag(d['antwort_am'])
+                    if 'ergebnis' in d and d['ergebnis'] in ERGEBNISSE: neu['ergebnis'] = d['ergebnis']
+                    v.execute('UPDATE akte SET verschickt=?, frist=?, antwort_am=?, ergebnis=?, erinnert=? WHERE id=?',
+                              (neu['verschickt'], neu['frist'], neu['antwort_am'], neu['ergebnis'], z['erinnert'] if neu['frist'] == z['frist'] else 0, z['id']))
         else:
             return self.antwort(400, {'fehler': 'anfrage'})
-        self.antwort(200, {'vorgaenge': self.vorgaenge(v, k)})
+        self.antwort(200, {'faelle': self.faelle(v, k), 'fall': neu_id})
 
     def akte_datei(self, v, k, d):
         if not k['mitglied']: return self.antwort(403, {'fehler': 'mitglied'})
         if d.get('aktion') == 'loeschen':
             v.execute('DELETE FROM akte_datei WHERE id=? AND konto_id=?', (d.get('datei') if isinstance(d.get('datei'), int) else 0, k['id']))
-            return self.antwort(200, {'vorgaenge': self.vorgaenge(v, k)})
-        z = v.execute('SELECT id FROM akte WHERE id=? AND konto_id=?', (d.get('id') if isinstance(d.get('id'), int) else 0, k['id'])).fetchone()
+            return self.antwort(200, {'faelle': self.faelle(v, k)})
+        z = v.execute('SELECT id FROM akte WHERE fall_id=? AND konto_id=? ORDER BY verschickt, id LIMIT 1', (d.get('fall') if isinstance(d.get('fall'), int) else 0, k['id'])).fetchone()
         if not z: return self.antwort(404, {'fehler': 'keins'})
-        if v.execute('SELECT COUNT(*) FROM akte_datei WHERE akte_id=?', (z['id'],)).fetchone()[0] >= MAX_DATEIEN: return self.antwort(400, {'fehler': 'voll'})
+        if v.execute('SELECT COUNT(*) FROM akte_datei WHERE fall_id=?', (d['fall'],)).fetchone()[0] >= MAX_DATEIEN: return self.antwort(400, {'fehler': 'voll'})
         typ = str(d.get('typ', ''))
         try:
             daten = base64.b64decode(str(d.get('daten', '')), validate=True)
         except Exception:
             return self.antwort(400, {'fehler': 'datei'})
         if typ not in DATEI_ARTEN or not daten.startswith(DATEI_ARTEN[typ]) or len(daten) > MAX_DATEI: return self.antwort(400, {'fehler': 'datei'})
-        v.execute('INSERT INTO akte_datei(akte_id, konto_id, name, typ, daten, angelegt) VALUES(?,?,?,?,?,?)',
-                  (z['id'], k['id'], str(d.get('name', 'Datei')).strip()[:120] or 'Datei', typ, daten, int(time.time())))
-        self.antwort(200, {'vorgaenge': self.vorgaenge(v, k)})
+        v.execute('INSERT INTO akte_datei(akte_id, fall_id, konto_id, name, typ, daten, angelegt) VALUES(?,?,?,?,?,?,?)',
+                  (z['id'], d['fall'], k['id'], str(d.get('name', 'Datei')).strip()[:120] or 'Datei', typ, daten, int(time.time())))
+        self.antwort(200, {'faelle': self.faelle(v, k)})
 
     def bild(self, v, k, d):
         roh = str(d.get('daten', ''))
