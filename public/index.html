@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein Financial Navigator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=5f1f1cdeec">
+<link rel="stylesheet" href="/seite.css?v=c69855470f">
 </head>
 <body>
 <main>
@@ -120,17 +120,20 @@
       <ul id="akte-vorteile" class="vorteile">
         <li><b>Versand festhalten.</b> Zu jedem Brief Datum und Versandart, der Brieftext bleibt so abgelegt, wie er hinausging.</li>
         <li><b>Fristen im Blick.</b> Die Antwortfrist läuft mit, eine Ampel zeigt: läuft, endet bald, abgelaufen.</li>
-        <li><b>Antworten ablegen.</b> Antwortschreiben und Belege als PDF oder Foto beim passenden Brief.</li>
+        <li><b>Schreiben, Zahlungen und Belege ablegen.</b> Als PDF oder Foto. Datum, Absender, Betrag und Aktenzeichen werden ausgelesen, bei Zahlungsbelegen auch Zahler, Konto und Verwendungszweck.</li>
+        <li><b>Aktenzeichen im Abgleich.</b> Trägt ein Schreiben oder eine Zahlung ein anderes Aktenzeichen als der Fall, fällt das sofort auf.</li>
+        <li><b>Die ganze Akte als PDF.</b> Mit Verlauf, Zahlungsübersicht und allen Belegen als Anlagen, zum Beispiel für die Anwältin oder den Anwalt.</li>
         <li><b>Der passende Folgebrief.</b> Bleibt die Antwort aus oder kommt eine Ablehnung, liegt die Erinnerung, die Nachfrage oder die Beschwerde fertig ausgefüllt bereit.</li>
         <li><b>Das andere Briefpaket dazu.</b> Zum gekauften „<b>SCHUFA-Briefpaket</b>“ kommt das „<b>INKASSO-Briefpaket</b>“, und umgekehrt. Beide liegen in derselben Akte.</li>
       </ul>
       <p class="status" id="akte-meld" role="status"></p>
       <div class="filter" id="akte-filter" hidden></div></div>
     <div id="akte-tabelle"></div>
+    <div id="akte-neu" hidden></div>
     <div class="aktionen" id="akte-aktionen"><p class="status" id="akte-status" role="status"></p><button type="button" id="akte-knopf">Mehr zur Mitgliedschaft</button></div>
   </section>
   <section id="fall" hidden aria-labelledby="fall-titel"></section>
-  <p class="klein" id="akte-fuss" hidden>Die Hinweise zu den nächsten Schritten sind allgemein und keine Prüfung des Einzelfalls. Die Folgebriefe sind Entwürfe und noch nicht anwaltlich geprüft. Abgelegt werden können PDF, JPG und PNG bis 4 MB.</p>
+  <p class="klein" id="akte-fuss" hidden>Die Hinweise zu den nächsten Schritten sind allgemein und keine Prüfung des Einzelfalls. Der Abgleich der Aktenzeichen vergleicht nur die eingetragenen Zeichen. Die Folgebriefe sind Entwürfe und noch nicht anwaltlich geprüft. Abgelegt werden können PDF bis 8 MB sowie Fotos (JPG, PNG), die beim Ablegen verkleinert werden.</p>
 </div>
 
 <div class="ansicht" id="v-mitglied" hidden>
@@ -223,7 +226,7 @@
     ungueltig:'Der Code oder Link ist falsch oder abgelaufen. Bitte einen neuen anfordern.', versand:'Die E-Mail konnte nicht verschickt werden. Bitte später noch einmal probieren.',
     mail:'Der Versand ist noch nicht eingerichtet.', gleich:'Das ist schon die aktuelle Adresse.', angaben:'Bitte Vorname und Anrede angeben, bei Sie auch den Nachnamen.',
     bild:'Das Bild konnte nicht übernommen werden. Bitte ein anderes versuchen.', anmelden:'Die Anmeldung ist abgelaufen. Bitte neu anmelden.'};
-  let ich = null, check = null, adresse = '', gewaehlt = 0, akte = [], fallOffen = 0, akteFilter = 'alle', akteBereich = '', fallForm = false, fallBrief = -1;
+  let ich = null, check = null, adresse = '', gewaehlt = 0, akte = [], fallOffen = 0, akteFilter = 'alle', akteBereich = '', fallForm = false, fallBrief = -1, fallAuf = '', fallMeld = '', akteNeu = false;
   const offenV = new Set();
   const ruf = (pfad, daten) => fetch('/konto/' + pfad, daten === undefined ? {cache:'no-store', credentials:'same-origin'} :
     {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify(daten)})
@@ -264,9 +267,9 @@
     $('m-grenze').innerHTML = an('Die Briefe {schreibst und verschickst du|schreiben und verschicken Sie} weiterhin selbst. Aus rechtlichen Gründen können und dürfen wir keine Rechtsberatung leisten, {deinen|Ihren} Einzelfall nicht prüfen und {dich|Sie} nicht vertreten.') + ' <a href="/hinweise.html">Rechtliche Hinweise</a>';
     $('m-gruendung').hidden = ich.mitglied; $('m-aktionen').hidden = ich.mitglied; $('m-preis').hidden = ich.mitglied;
     $('m-knopf').hidden = ich.vorgemerkt; $('m-zurueck').hidden = !ich.vorgemerkt;
-    $('akte-marke').hidden = ich.mitglied; $('akte-vorteile').hidden = ich.mitglied; $('akte-aktionen').hidden = ich.mitglied; $('akte-fuss').hidden = !(ich.mitglied && akte.length);
+    $('akte-marke').hidden = ich.mitglied; $('akte-vorteile').hidden = ich.mitglied; $('akte-aktionen').hidden = ich.mitglied; $('akte-fuss').hidden = !ich.mitglied;
     $('akte-text').textContent = !ich.mitglied ? an('In der Akte {führst du deine|führen Sie Ihre} Fälle nach dem Versand weiter. Sie gehört zur Mitgliedschaft. Mit ihr kommt auch das „INKASSO-Briefpaket“ dazu.')
-      : akte.length ? '' : an('Noch ist kein Fall in der Akte. Unter SCHUFA bei einem Brief „In die Akte legen“ wählen, sobald {du ihn verschickt hast|Sie ihn verschickt haben}.');
+      : akte.length ? '' : an('Noch ist kein Fall in der Akte. Unter SCHUFA bei einem Brief „In die Akte legen“ wählen, sobald {du ihn verschickt hast|Sie ihn verschickt haben}. Oder hier einen Fall von Hand anlegen, zum Beispiel für ein Inkasso-Schreiben.');
     $('akte-text').hidden = !$('akte-text').textContent;
     $('b-akte-zeiger').hidden = !ich.briefpaket;
     $('i-text').textContent = an('Der INKASSO-Check wird gerade gebaut. Er arbeitet wie der SCHUFA-Check: ein paar Fragen, die Angaben aus dem Inkasso-Schreiben, dann die Einschätzung und die passenden Briefe.');
@@ -449,23 +452,55 @@
   const isoHeute = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
   const tage = (von, bis) => Math.round((plusJahre(bis, 0) - plusJahre(von, 0)) / 86400000);
   const ERG = {erledigt:'Erledigt wie verlangt', teilweise:'Teilweise erledigt', abgelehnt:'Abgelehnt', rueckfrage:'Rückfrage der Gegenseite'};
+  const euro = c => (c / 100).toLocaleString('de-DE', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' €';
+  const centAus = s => { const t = String(s || '').replace(/[^\d,.]/g, ''); if (!t) return null; const n = Number(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t); return isFinite(n) && n >= 0 ? Math.round(n * 100) : null; };
+  const centEin = c => c ? (c / 100).toFixed(2).replace('.', ',') : '';
+  const azNorm = s => String(s).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const azListe = s => String(s || '').split(/[;\n]/).map(x => x.trim()).filter(Boolean);
+  const azGleich = (a, b) => { a = azNorm(a); b = azNorm(b); return a.length >= 4 && b.length >= 4 && (a === b || (Math.min(a.length, b.length) >= 8 && (a.startsWith(b) || b.startsWith(a)))); };
+  const azFall = f => f.beteiligte.flatMap(b => azListe(b.az));
+  const ART = {eingang:'Schreiben erhalten', gericht:'Schreiben vom Gericht oder Gerichtsvollzieher', zahlung:'Zahlung', ausgang:'Eigenes Schreiben verschickt'};
+  const ROLLEN = ['Gläubiger', 'Inkassobüro', 'Kanzlei', 'Gericht', 'Gerichtsvollzieher', 'Auskunftei', 'Sonstige'];
+  const rolleZu = name => /gerichtsvollzieh|obergerichtsvollzieh/i.test(name) ? 'Gerichtsvollzieher' : /gericht/i.test(name) ? 'Gericht' : /inkasso|forderungsmanagement|collect/i.test(name) ? 'Inkassobüro' : /anw[aä]lt|kanzlei|rechtsanw/i.test(name) ? 'Kanzlei' : /schufa|creditreform|crif|auskunftei|boniversum/i.test(name) ? 'Auskunftei' : 'Sonstige';
+  const beginn = f => [...f.briefe.map(b => b.verschickt), ...f.eintraege.map(e => e.datum)].sort()[0] || '';
+  // Abgleich der Aktenzeichen: reiner Vergleich der eingetragenen Zeichen, keine Bewertung.
+  function abgleich(f){
+    const eigene = azFall(f), aus = [];
+    if (!eigene.length) return aus;
+    f.eintraege.forEach(e => { const alle = azListe(e.az), fremd = alle.filter(nr => !eigene.some(x => azGleich(x, nr)));
+      fremd.forEach(nr => aus.push({e, nr, keins: fremd.length === alle.length, ziel: akte.find(g => g.id !== f.id && azFall(g).some(x => azGleich(x, nr))) || null})); });
+    return aus;
+  }
+  const wasIst = e => e.art === 'zahlung' ? 'Die Zahlung vom ' + de(e.datum) + (e.betrag ? ' über ' + euro(e.betrag) : '') : e.art === 'ausgang' ? 'Das eigene Schreiben vom ' + de(e.datum) : 'Das Schreiben vom ' + de(e.datum) + (e.von ? ' (' + e.von + ')' : '');
+  const hinweisText = h => wasIst(h.e) + ' trägt das Aktenzeichen ' + h.nr + '. ' + (h.ziel ? 'Dieses Zeichen ist beim Fall „' + h.ziel.titel + '“ eingetragen, nicht bei diesem.' : h.keins ? 'Dieses Zeichen ist bei diesem Fall nicht eingetragen.' : 'Dieses Zeichen ist bei diesem Fall bisher nicht eingetragen, ein anderes Zeichen auf demselben Beleg schon.');
   function stand(f){
     const v = f.briefe[f.briefe.length - 1], heute = isoHeute();
-    if (f.abgeschlossen || v.ergebnis === 'erledigt') return {gruppe:'erledigt', farbe:'gruen', kurz:'Erledigt', schritt:'Nichts mehr zu tun', zusatz:'in der nächsten Datenkopie prüfen', tipp:'Der Fall ist abgeschlossen. In der nächsten Datenkopie prüfen, ob wirklich alles geändert oder gelöscht ist.'};
+    if (f.abgeschlossen || (v && v.ergebnis === 'erledigt')) return {gruppe:'erledigt', farbe:'gruen', kurz:'Erledigt', schritt:'Nichts mehr zu tun', zusatz: f.bereich === 'schufa' ? 'in der nächsten Datenkopie prüfen' : '', tipp: f.bereich === 'schufa' ? 'Der Fall ist abgeschlossen. In der nächsten Datenkopie prüfen, ob wirklich alles geändert oder gelöscht ist.' : 'Der Fall ist abgeschlossen. Die Unterlagen bleiben in der Akte.'};
+    // Eine Frist aus einem Schreiben gilt als offen, bis sie als erledigt markiert ist oder danach eine eigene Zahlung oder ein eigenes Schreiben eingetragen wurde.
+    const eigen = [...f.briefe.map(b => b.verschickt), ...f.eintraege.filter(e => e.art === 'zahlung' || e.art === 'ausgang').map(e => e.datum)];
+    const gerichtlich = f.stufe === 'gericht' || f.eintraege.some(e => e.art === 'gericht');
+    const fristen = f.eintraege.filter(e => e.frist && !e.erledigt && (e.art === 'gericht' ? e.frist >= heute || !gerichtlich : e.art === 'eingang' && !gerichtlich && !eigen.some(d => d >= e.datum))).sort((a, b) => a.frist.localeCompare(b.frist)), nah = fristen[0];
+    if (gerichtlich) return {gruppe:'handeln', farbe:'rot', kurz:'Gericht oder Vollstreckung', anwalt:true, ueber: false, schritt:'Anwaltlichen Rat einholen',
+      zusatz: nah ? 'Frist oder Termin: ' + de(nah.frist) : '', tipp: an('An diesem Fall ist ein Gericht oder ein Gerichtsvollzieher beteiligt. Dort laufen kurze gesetzliche Fristen, und es kommt auf den Einzelfall an. Den können und dürfen wir nicht prüfen. Bitte {wende dich|wenden Sie sich} jetzt an eine Anwältin, einen Anwalt oder eine Schuldnerberatungsstelle. Die ganze Akte {kannst du|können Sie} dafür als PDF mitgeben.')};
+    if (nah){ const rest = tage(heute, nah.frist), wo = 'Im Schreiben vom ' + de(nah.datum) + (nah.von ? ' (' + nah.von + ')' : '') + ' ist der ' + de(nah.frist) + ' als Frist oder Termin genannt.';
+      if (rest < 0) return {gruppe:'handeln', farbe:'rot', kurz:'Frist abgelaufen', ueber:true, schritt:'Schreiben prüfen', zusatz:'Frist war am ' + de(nah.frist), tipp: wo + ' Dieser Tag ist vorbei. Ist die Sache erledigt, den Eintrag im Verlauf als erledigt markieren.'};
+      return {gruppe:'handeln', farbe: rest <= 7 ? 'gelb' : 'grau', kurz: rest === 0 ? 'Frist endet heute' : rest === 1 ? 'Frist endet morgen' : 'Frist in ' + rest + ' Tagen', schritt:'Auf das Schreiben reagieren', zusatz:'bis ' + de(nah.frist), tipp: wo + ' Was verlangt wird, steht im Schreiben. Ist die Sache erledigt, den Eintrag im Verlauf als erledigt markieren.'}; }
+    if (!v) return f.eintraege.length ? {gruppe:'laeuft', farbe:'grau', kurz:'In Arbeit', schritt:'Unterlagen vollständig halten', zusatz:'', tipp:'Jedes neue Schreiben und jede Zahlung hier eintragen, am einfachsten gleich mit dem Beleg.'}
+      : {gruppe:'laeuft', farbe:'grau', kurz:'Angelegt', schritt:'Unterlagen eintragen', zusatz:'', tipp:'Der Fall ist angelegt. Jetzt die Schreiben und Zahlungen eintragen, am einfachsten gleich mit dem Beleg. Datum, Absender, Betrag und Aktenzeichen werden dabei ausgelesen.'};
     if (v.ergebnis === 'abgelehnt') return {gruppe:'handeln', farbe:'rot', kurz:'Abgelehnt', schritt:'Begründung verlangen', zusatz: v.antwort_am ? 'Antwort vom ' + de(v.antwort_am) : '', tipp:'Die Begründung prüfen. Mögliche nächste Schritte sind die Nachfrage nach Begründung und Nachweisen oder eine Beschwerde bei der Datenschutz-Aufsichtsbehörde, bei der SCHUFA auch deren Schlichtungsstelle (Ombudsmann).'};
     if (v.ergebnis === 'rueckfrage') return {gruppe:'handeln', farbe:'gelb', kurz:'Rückfrage', schritt:'Unterlagen nachreichen', zusatz: v.antwort_am ? 'Antwort vom ' + de(v.antwort_am) : '', tipp:'Die Gegenseite hat nachgefragt. Fehlende Angaben oder Belege nachreichen.'};
     if (v.ergebnis === 'teilweise') return {gruppe:'handeln', farbe:'gelb', kurz:'Teilweise erledigt', schritt:'Offenen Rest verlangen', zusatz: v.antwort_am ? 'Antwort vom ' + de(v.antwort_am) : '', tipp:'Für den offenen Rest erneut schreiben und auf die erste Antwort verweisen.'};
     if (v.antwort_am) return {gruppe:'handeln', farbe:'gelb', kurz:'Antwort erhalten', schritt:'Ergebnis eintragen', zusatz:'Antwort vom ' + de(v.antwort_am), tipp:'Bitte noch auswählen, was die Antwort ergeben hat.'};
     const rest = tage(heute, v.frist);
-    if (rest < 0) return {gruppe:'handeln', farbe:'rot', kurz:'Frist abgelaufen', schritt:'Erinnerung schicken', zusatz:'seit ' + (rest === -1 ? 'einem Tag' : -rest + ' Tagen') + ' überfällig', tipp:'Die Antwortfrist ist abgelaufen. Üblich ist jetzt eine Erinnerung mit zwei Wochen Nachfrist. Bleibt auch die ohne Antwort, ist eine Beschwerde bei der Datenschutz-Aufsichtsbehörde möglich.'};
+    if (rest < 0) return {gruppe:'handeln', farbe:'rot', kurz:'Frist abgelaufen', ueber:true, schritt:'Erinnerung schicken', zusatz:'seit ' + (rest === -1 ? 'einem Tag' : -rest + ' Tagen') + ' überfällig', tipp:'Die Antwortfrist ist abgelaufen. Üblich ist jetzt eine Erinnerung mit zwei Wochen Nachfrist. Bleibt auch die ohne Antwort, ist eine Beschwerde bei der Datenschutz-Aufsichtsbehörde möglich.'};
     return {gruppe:'laeuft', farbe: rest <= 7 ? 'gelb' : 'grau', kurz: rest === 0 ? 'Frist endet heute' : rest === 1 ? 'Frist endet morgen' : rest <= 7 ? 'Frist in ' + rest + ' Tagen' : 'Läuft', schritt:'Abwarten', zusatz:'Antwort bis ' + de(v.frist), tipp:'Die Antwort wird bis zum ' + de(v.frist) + ' erwartet. Bis dahin ist nichts zu tun.'};
   }
   const el = (tag, attr, ...kinder) => { const e = document.createElement(tag); for (const k in (attr || {})){ if (k === 'text') e.textContent = attr[k]; else if (k === 'klasse') e.className = attr[k]; else e.setAttribute(k, attr[k]); } e.append(...kinder.filter(x => x !== null && x !== undefined)); return e; };
   const feld = (id, titel, typ, wert, breite) => { const i = el('input', {type: typ, id}); i.value = wert || ''; const f = el('div', {klasse: 'f'}, el('label', {for: id, text: titel}), i); if (breite) f.style.maxWidth = breite; return [f, i]; };
-  async function akteRuf(pfad, daten, meldung, wo){ const a = await ruf(pfad, daten); if (!a.ok){ (wo || $('akte-meld')).textContent = a.d.fehler === 'datei' ? 'Die Datei konnte nicht abgelegt werden. Möglich sind PDF, JPG und PNG bis 4 MB.' : a.d.fehler === 'voll' ? 'Mehr geht hier nicht: Die Grenze für diesen Bereich ist erreicht.' : fehler(a); return false; } akte = a.d.faelle; fuelle(); $('akte-meld').textContent = meldung; return true; }
+  async function akteRuf(pfad, daten, meldung, wo){ const a = await ruf(pfad, daten); if (!a.ok){ (wo || $('akte-meld')).textContent = a.d.fehler === 'datei' ? 'Die Datei konnte nicht abgelegt werden. Möglich sind PDF, JPG und PNG bis 8 MB.' : a.d.fehler === 'voll' ? 'Mehr geht hier nicht: Die Grenze für diesen Bereich ist erreicht.' : fehler(a); return false; } akte = a.d.faelle; fuelle(); $('akte-meld').textContent = meldung; return true; }
   function folgebriefe(f){
     const v = f.briefe[f.briefe.length - 1], erster = f.briefe[0];
-    if (f.abgeschlossen || v.ergebnis === 'erledigt' || erster.titel.startsWith('S6')) return [];
+    if (!v || f.abgeschlossen || v.ergebnis === 'erledigt' || erster.titel.startsWith('S6')) return [];
     const bl = v.text.split('\n\n'), bl0 = erster.text.split('\n\n'), absender = bl[0] || '', empf = bl0[1] || erster.empfaenger, betreff = bl0[3] || erster.titel, name = absender.split('\n')[0];
     const ort = (bl[2] || '').split(',')[0] || '[Ort]', heute = new Date(); heute.setHours(12, 0, 0, 0);
     const dt = d => d.toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric'}), bis = dt(new Date(heute.getTime() + 14 * 86400000));
@@ -495,46 +530,92 @@
   }
   const blattAus = teile => { const b = el('div', {klasse: 'blatt', tabindex: '0', role: 'group', 'aria-label': 'Brieftext'}); teile.forEach((t, i) => b.append(el('p', i === 2 ? {klasse: 'rechts', text: t} : i === 3 ? {klasse: 'betreff', text: t} : {text: t}))); return b; };
   const BEREICH = {schufa:'SCHUFA', inkasso:'INKASSO'};
+  const liesDatei = datei => new Promise((ok, nein) => {
+    if (datei.type === 'application/pdf'){ if (datei.size > 8 * 1024 * 1024) return nein('gross'); const r = new FileReader(); r.onload = () => ok({name: datei.name, typ: datei.type, daten: String(r.result).split(',')[1]}); r.onerror = () => nein('lesen'); r.readAsDataURL(datei); return; }
+    if (!['image/jpeg', 'image/png'].includes(datei.type)) return nein('art');
+    // Fotos werden vor dem Ablegen verkleinert: reicht zum Lesen und hält Akte und PDF schlank.
+    const url = URL.createObjectURL(datei), bild = new Image();
+    bild.onload = () => { const m = Math.min(1, 2000 / Math.max(bild.naturalWidth, bild.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(bild.naturalWidth * m); c.height = Math.round(bild.naturalHeight * m);
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bild, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      ok({name: datei.name.replace(/\.(png|jpe?g)$/i, '') + '.jpg', typ: 'image/jpeg', daten: c.toDataURL('image/jpeg', 0.82).split(',')[1]}); };
+    bild.onerror = () => { URL.revokeObjectURL(url); nein('lesen'); }; bild.src = url; });
+  const DATEI_FEHLER = {gross: 'Die PDF ist größer als 8 MB. Bitte eine kleinere Datei wählen.', art: 'Möglich sind PDF, JPG und PNG.', lesen: 'Die Datei ließ sich nicht öffnen.'};
+  const akteFehler = a => a.d.fehler === 'datei' ? 'Die Datei konnte nicht abgelegt werden. Möglich sind PDF, JPG und PNG bis 8 MB.' : a.d.fehler === 'voll' ? 'Mehr geht hier nicht: Die Grenze für diesen Bereich ist erreicht.' : a.d.fehler === 'angaben' ? 'Bitte die Pflichtangaben ausfüllen.' : fehler(a);
+  const skript = src => new Promise((ok, nein) => { if (document.querySelector('script[data-s="' + src + '"]')) return ok(); const s = el('script', {src, 'data-s': src}); s.onload = ok; s.onerror = () => { s.remove(); nein(); }; document.head.append(s); });
+  async function pdfBauen(ids, meld, knopf){
+    knopf.disabled = true; meld.textContent = 'Einen Moment …';
+    try {
+      await skript('/pdf-lib.min.js'); await skript('/akte-pdf.js?v=2');
+      const bd = ich.briefdaten || {}, wahl = akte.filter(g => ids.includes(g.id)).sort((a, b) => (beginn(a) || '9').localeCompare(beginn(b) || '9'));
+      const bytes = await window.aktePdf({person: {name: (ich.vorname + ' ' + ich.nachname).trim(), zeilen: [bd.strasse, [bd.plz, bd.ort].filter(Boolean).join(' ')].filter(Boolean)}, stand: de(isoHeute()),
+        faelle: wahl.map(g => { const s = stand(g); return {f: g, kurz: s.kurz, schritt: s.schritt, hinweise: abgleich(g).map(hinweisText)}; }),
+        lade: async id => { const r = await fetch('/konto/akte-datei?id=' + id, {credentials: 'same-origin', cache: 'no-store'}); if (!r.ok) throw new Error('datei'); return new Uint8Array(await r.arrayBuffer()); },
+        fortschritt: t => { meld.textContent = t; }});
+      const url = URL.createObjectURL(new Blob([bytes], {type: 'application/pdf'}));
+      const a = el('a', {href: url, download: 'Akte ' + (wahl[0].titel + (wahl.length > 1 ? ' und ' + (wahl.length - 1) + ' weitere' : '')).replace(/[^\wäöüÄÖÜß ,.-]/g, '').slice(0, 70) + ' ' + isoHeute() + '.pdf'}); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+      meld.textContent = 'Die PDF ist fertig und liegt bei den Downloads.';
+    } catch(e){ meld.textContent = 'Die PDF ließ sich nicht erstellen. Bitte noch einmal versuchen.'; }
+    knopf.disabled = false;
+  }
   function zeichneAkte(){
     const an_ = ich.mitglied && akte.length > 0;
-    $('akte-zahlen').hidden = !an_; $('akte-filter').hidden = !an_; $('akte-tabelle').textContent = ''; $('fall').hidden = true; $('fall').textContent = '';
+    $('akte-zahlen').hidden = !an_; $('akte-filter').hidden = !an_; $('akte-tabelle').textContent = ''; $('fall').hidden = true; $('fall').textContent = ''; $('akte-neu').textContent = ''; $('akte-neu').hidden = !ich.mitglied;
+    if (!ich.mitglied) return;
+    // Fall von Hand anlegen
+    { const meld = el('p', {klasse: 'status', role: 'status'}), auf = el('button', {type: 'button', klasse: akte.length ? 'zweit' : '', text: 'Neuer Fall', 'aria-expanded': String(akteNeu)});
+      const [n1, iT] = feld('nf-titel', 'Bezeichnung des Falls', 'text', ''), [n3, iG] = feld('nf-gegen', 'Gegenseite (zum Beispiel das Inkassobüro)', 'text', ''), [n4, iAz] = feld('nf-az', 'Aktenzeichen der Gegenseite', 'text', ''), [n5, iF] = feld('nf-ford', 'Hauptforderung in €', 'text', '', '150px');
+      iT.maxLength = 200; iT.placeholder = 'zum Beispiel: Muster Inkasso, Rechnung Zahnarzt'; iF.inputMode = 'decimal';
+      const sB = el('select', {id: 'nf-bereich'}, el('option', {value: 'inkasso', text: 'INKASSO'}), el('option', {value: 'schufa', text: 'SCHUFA'})), n2 = el('div', {klasse: 'f'}, el('label', {for: 'nf-bereich', text: 'Bereich'}), sB); n2.style.maxWidth = '130px';
+      const form = el('form', {klasse: 'vform', novalidate: ''}, el('span', {klasse: 'etikett', text: 'Neuen Fall anlegen'}), el('div', {klasse: 'zeile-f'}, n1, n2), el('div', {klasse: 'zeile-f'}, n3, n4, n5),
+        el('p', {klasse: 'klein', text: 'Für jedes Aktenzeichen der Gegenseite einen eigenen Fall anlegen. So bleibt sichtbar, welches Schreiben und welche Zahlung wohin gehört.'}), el('div', {klasse: 'knoepfe rechts'}, meld, el('button', {type: 'submit', text: 'Fall anlegen'})));
+      form.hidden = !akteNeu;
+      auf.addEventListener('click', () => { akteNeu = !akteNeu; form.hidden = !akteNeu; auf.setAttribute('aria-expanded', String(akteNeu)); if (akteNeu) iT.focus(); });
+      form.addEventListener('submit', async ev => { ev.preventDefault(); if (!iT.value.trim()) return void (meld.textContent = 'Bitte eine Bezeichnung eintragen.');
+        const name = iG.value.trim(), a = await ruf('akte', {aktion: 'fall_neu', titel: iT.value.trim(), bereich: sB.value, gegenueber: name, forderung: centAus(iF.value),
+          beteiligte: name || iAz.value.trim() ? [{rolle: rolleZu(name) === 'Sonstige' ? (sB.value === 'inkasso' ? 'Inkassobüro' : 'Auskunftei') : rolleZu(name), name, az: iAz.value.trim()}] : []});
+        if (!a.ok) return void (meld.textContent = akteFehler(a));
+        akte = a.d.faelle; fallOffen = a.d.fall; akteNeu = false; fallForm = false; fallBrief = -1; fallAuf = 'eintrag'; fallMeld = 'Der Fall ist angelegt. Jetzt das erste Schreiben oder die erste Zahlung eintragen.'; fuelle(); $('fall').scrollIntoView({block: 'nearest', behavior: 'smooth'}); });
+      $('akte-neu').append(el('div', {klasse: 'inhalt'}, form), el('div', {klasse: 'aktionen'}, el('p', {klasse: 'status'}), auf)); }
     if (!an_) return;
     const st = new Map(akte.map(f => [f.id, stand(f)]));
     const zahl = (n, text, warn) => el('div', {klasse: 'zahl' + (warn && n ? ' warn' : '')}, el('b', {text: String(n)}), el('span', {text}));
-    $('akte-zahlen').replaceChildren(zahl(akte.length, akte.length === 1 ? 'Fall insgesamt' : 'Fälle insgesamt'), zahl(akte.filter(f => st.get(f.id).kurz === 'Frist abgelaufen').length, 'Frist abgelaufen', true),
-      zahl(akte.filter(f => st.get(f.id).gruppe === 'laeuft').length, 'warten auf Antwort'), zahl(akte.filter(f => st.get(f.id).gruppe === 'erledigt').length, 'erledigt'));
+    $('akte-zahlen').replaceChildren(zahl(akte.length, akte.length === 1 ? 'Fall insgesamt' : 'Fälle insgesamt'), zahl(akte.filter(f => st.get(f.id).ueber).length, 'Frist abgelaufen', true),
+      zahl(akte.filter(f => st.get(f.id).gruppe === 'laeuft').length, 'laufen'), zahl(akte.filter(f => st.get(f.id).gruppe === 'erledigt').length, 'erledigt'));
     const chip = (text, n, aktiv, klick) => { const b = el('button', {type: 'button', 'aria-pressed': String(aktiv), text: text + ' ' + n}); b.addEventListener('click', klick); return b; };
     const zaehl = g => akte.filter(f => g === 'alle' || st.get(f.id).gruppe === g).length;
     $('akte-filter').replaceChildren(
       ...[['alle','Alle'],['handeln','Jetzt handeln'],['laeuft','Läuft'],['erledigt','Erledigt']].map(([g, t]) => chip(t, zaehl(g), akteFilter === g, () => { akteFilter = g; zeichneAkte(); })),
       el('span', {klasse: 'rechts'}),
       ...Object.keys(BEREICH).map(b => chip(BEREICH[b], akte.filter(f => f.bereich === b).length, akteBereich === b, () => { akteBereich = akteBereich === b ? '' : b; zeichneAkte(); })));
-    const sicht = akte.filter(f => (akteFilter === 'alle' || st.get(f.id).gruppe === akteFilter) && (!akteBereich || f.bereich === akteBereich));
+    const sicht = akte.filter(f => f.id === fallOffen || ((akteFilter === 'alle' || st.get(f.id).gruppe === akteFilter) && (!akteBereich || f.bereich === akteBereich)));
     if (!sicht.length) $('akte-tabelle').append(el('p', {klasse: 'klein leer', text: 'Kein Fall in dieser Auswahl.'}));
     else {
       const kopf = el('tr', {}, ...['Fall', 'Bereich', 'Stand', 'Nächster Schritt'].map(t => el('th', {scope: 'col', text: t})));
       const tab = el('table', {klasse: 'faelle'}, el('thead', {}, kopf)), tb = el('tbody'); tab.append(tb);
-      sicht.forEach(f => { const s = st.get(f.id), offen = f.id === fallOffen;
+      sicht.forEach(f => { const s = st.get(f.id), offen = f.id === fallOffen, n = f.briefe.length + f.eintraege.length, start = beginn(f), az = azFall(f)[0];
         const knopf = el('button', {type: 'button', klasse: 'fallwahl', 'aria-expanded': String(offen), text: f.titel});
         const tr = el('tr', {klasse: 'k-' + s.farbe + (offen ? ' gewaehlt' : '')},
-          el('td', {}, knopf, el('small', {text: (f.gegenueber ? 'an ' + f.gegenueber + ' · ' : '') + 'seit ' + de(f.briefe[0].verschickt) + ' · ' + (f.briefe.length === 1 ? '1 Brief' : f.briefe.length + ' Briefe')})),
+          el('td', {}, knopf, el('small', {text: [f.gegenueber ? (f.bereich === 'inkasso' ? '' : 'an ') + f.gegenueber : '', az ? 'Az. ' + az : '', start ? 'seit ' + de(start) : '', n === 1 ? '1 Eintrag' : n + ' Einträge'].filter(Boolean).join(' · ')})),
           el('td', {'data-t': 'Bereich'}, el('span', {klasse: 'bereich' + (f.bereich === 'inkasso' ? ' ink' : ''), text: BEREICH[f.bereich] || f.bereich})),
           el('td', {'data-t': 'Stand'}, el('span', {klasse: 'pille ' + s.farbe, text: s.kurz})),
           el('td', {'data-t': 'Nächster Schritt'}, s.schritt, s.zusatz ? el('small', {text: s.zusatz}) : null));
-        tr.addEventListener('click', () => { fallOffen = offen ? 0 : f.id; fallForm = false; fallBrief = -1; zeichneAkte(); if (!offen){ $('fall').scrollIntoView({block: 'nearest', behavior: 'smooth'}); const h = $('fall-titel'); if (h) h.focus({preventScroll: true}); } });
+        tr.addEventListener('click', () => { fallOffen = offen ? 0 : f.id; fallForm = false; fallBrief = -1; fallAuf = ''; zeichneAkte(); if (!offen){ $('fall').scrollIntoView({block: 'nearest', behavior: 'smooth'}); const h = $('fall-titel'); if (h) h.focus({preventScroll: true}); } });
         tb.append(tr); });
       $('akte-tabelle').append(tab);
     }
     const f = akte.find(x => x.id === fallOffen); if (f) zeichneFall(f, st.get(f.id));
   }
   function zeichneFall(f, s){
-    const box = $('fall'); box.hidden = false; const v = f.briefe[f.briefe.length - 1], heute = isoHeute();
-    const inh = el('div', {klasse: 'inhalt'});
+    const box = $('fall'); box.hidden = false; const v = f.briefe[f.briefe.length - 1], heute = isoHeute(), start = beginn(f);
+    const inh = el('div', {klasse: 'inhalt'}), meld = el('p', {klasse: 'status', role: 'status', text: fallMeld}); fallMeld = '';
+    // nach mehreren Schritten: Akte neu setzen, Meldung am Fall zeigen
+    const fertig = (a, text) => { akte = a.d.faelle; fallMeld = text; fuelle(); };
+    const aendern = async (daten, text) => { const a = await ruf('akte', daten); if (!a.ok) return void (meld.textContent = akteFehler(a)); if (a.d.fall) fallOffen = a.d.fall; fertig(a, text); };
     inh.append(el('div', {klasse: 'fallkopf'}, el('div', {}, el('h3', {id: 'fall-titel', tabindex: '-1', text: f.titel}),
-      el('p', {}, el('span', {klasse: 'bereich' + (f.bereich === 'inkasso' ? ' ink' : ''), text: BEREICH[f.bereich] || f.bereich}), ' ' + (f.gegenueber ? 'an ' + f.gegenueber + ' · ' : '') + 'begonnen am ' + de(f.briefe[0].verschickt))),
+      el('p', {}, el('span', {klasse: 'bereich' + (f.bereich === 'inkasso' ? ' ink' : ''), text: BEREICH[f.bereich] || f.bereich}), ' ' + [f.gegenueber ? (f.bereich === 'inkasso' ? 'Gegenseite: ' : 'an ') + f.gegenueber : '', start ? 'begonnen am ' + de(start) : 'noch ohne Einträge'].filter(Boolean).join(' · '))),
       el('span', {klasse: 'pille ' + s.farbe, text: s.kurz})));
-    // Nächster Schritt mit Folgebriefen
-    const folge = folgebriefe(f), kn = el('div', {klasse: 'knoepfe'}), schau = el('div', {klasse: 'folge', hidden: ''});
+    // Nächster Schritt: Folgebriefe, oder bei Gericht und Vollstreckung der Verweis auf anwaltlichen Rat
+    const folge = s.anwalt ? [] : folgebriefe(f), kn = el('div', {klasse: 'knoepfe'}), schau = el('div', {klasse: 'folge', hidden: ''});
     inh.append(el('div', {klasse: 'naechster ' + s.farbe}, el('p', {}, el('b', {text: 'Nächster Schritt: ' + s.schritt}), s.tipp), kn), schau);
     const zeige = i => { fallBrief = fallBrief === i ? -1 : i; kn.querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-expanded', String(j === fallBrief))); schau.textContent = ''; schau.hidden = fallBrief < 0; if (fallBrief < 0) return;
       const fb = folge[fallBrief], bl = blattAus(fb.teile), m = el('p', {klasse: 'status', role: 'status'});
@@ -545,16 +626,67 @@
       schau.append(el('span', {klasse: 'etikett', text: fb.kurz}), bl, el('div', {klasse: 'knoepfe rechts'}, m, b1, b2, b3)); };
     folge.forEach((fb, i) => { const b = el('button', {type: 'button', klasse: i ? 'zweit' : '', text: fb.knopf, 'aria-expanded': 'false'}); b.addEventListener('click', () => zeige(i)); kn.append(b); });
     if (fallBrief >= 0 && fallBrief < folge.length){ const i = fallBrief; fallBrief = -1; zeige(i); } else fallBrief = -1;
-    // Verlauf
-    const verlauf = el('ul', {klasse: 'verlauf'});
+    // Abgleich der Aktenzeichen
+    const hw = abgleich(f);
+    if (hw.length){ const ul = el('ul', {klasse: 'abgleich'});
+      hw.forEach(h => { const wer = h.e.art === 'zahlung' ? h.e.an : h.e.von, k = el('div', {klasse: 'knoepfe'});
+        const b = (text, klick) => { const x = el('button', {type: 'button', klasse: 'zweit', text}); x.addEventListener('click', klick); k.append(x); };
+        if (h.ziel) b('Zu „' + h.ziel.titel + '“ verschieben', () => { aendern({aktion: 'eintrag_aendern', eintrag: h.e.id, ziel: h.ziel.id}, 'Der Eintrag liegt jetzt beim Fall „' + h.ziel.titel + '“.'); });
+        else if (h.keins) b('Als eigenen Fall führen', () => aendern({aktion: 'eintrag_aendern', eintrag: h.e.id, neuer_fall: true, titel: ((wer || f.gegenueber || 'Fall') + ' ' + h.nr).slice(0, 200), gegenueber: f.gegenueber,
+          beteiligte: [{rolle: rolleZu(wer || ''), name: wer || f.gegenueber, az: h.nr}]}, 'Der Eintrag ist jetzt ein eigener Fall.'));
+        b('Zeichen hier aufnehmen', () => aendern({aktion: 'aendern', fall: f.id, beteiligte: f.beteiligte.concat({rolle: rolleZu(wer || ''), name: wer || '', az: h.nr})}, 'Das Aktenzeichen ist bei diesem Fall eingetragen.'));
+        ul.append(el('li', {}, el('span', {text: hinweisText(h)}), k)); });
+      inh.append(el('div', {klasse: 'abgleich-box'}, el('span', {klasse: 'etikett', text: 'Abgleich der Aktenzeichen'}), ul,
+        el('p', {klasse: 'klein', text: an('Verglichen werden nur die eingetragenen Zeichen. Was das bedeutet, {kannst du|können Sie} selbst prüfen oder anwaltlich klären lassen.')}))); }
+    // Beträge
+    const zahlungen = f.eintraege.filter(e => e.art === 'zahlung'), summe = zahlungen.reduce((x, e) => x + (e.betrag || 0), 0), gef = f.eintraege.filter(e => (e.art === 'eingang' || e.art === 'gericht') && e.betrag).slice(-1)[0];
+    if (f.bereich === 'inkasso' || f.forderung || gef || zahlungen.length){ const zz = (wert, text) => el('div', {klasse: 'zahl'}, el('b', {text: wert}), el('span', {text}));
+      inh.append(el('div', {klasse: 'zahlen drei'}, zz(f.forderung ? euro(f.forderung) : '–', 'Hauptforderung'), zz(gef ? euro(gef.betrag) : '–', gef ? 'zuletzt verlangt am ' + de(gef.datum) : 'zuletzt verlangt'), zz(euro(summe), zahlungen.length === 1 ? 'gezahlt in 1 Zahlung' : 'gezahlt in ' + zahlungen.length + ' Zahlungen'))); }
+    // Beteiligte und Aktenzeichen
+    const betKopf = el('div', {klasse: 'zeile2'}, el('span', {klasse: 'etikett', text: 'Beteiligte und Aktenzeichen'})), bBet = el('button', {type: 'button', klasse: 'leise', text: 'Bearbeiten', 'aria-expanded': String(fallAuf === 'bet')}); betKopf.append(bBet);
+    const betTab = el('table', {klasse: 'bet'}); f.beteiligte.forEach(b => betTab.append(el('tr', {}, el('th', {scope: 'row', text: b.rolle}), el('td', {text: b.name || '–'}), el('td', {text: b.az || '–'}))));
+    if (!f.beteiligte.length) betTab.append(el('tr', {}, el('td', {klasse: 'klein', text: 'Noch nichts eingetragen. Aktenzeichen aus dem ersten Beleg werden übernommen.'})));
+    const zeilen = el('div', {klasse: 'bet-zeilen'}), zeile = b => { const sel = el('select', {'aria-label': 'Rolle'}, ...ROLLEN.map(r => el('option', {value: r, text: r}))); sel.value = b.rolle || 'Sonstige';
+      const n = el('input', {type: 'text', 'aria-label': 'Name', placeholder: 'Name'}), a = el('input', {type: 'text', 'aria-label': 'Aktenzeichen', placeholder: 'Aktenzeichen'}); n.value = b.name || ''; a.value = b.az || ''; n.maxLength = 120; a.maxLength = 80; zeilen.append(el('div', {klasse: 'bet-zeile'}, sel, n, a)); };
+    f.beteiligte.forEach(zeile); zeile({});
+    const bMehr = el('button', {type: 'button', klasse: 'leise', text: 'Weitere Zeile'}); bMehr.addEventListener('click', () => zeile({}));
+    const [bf1, iTitel] = feld('fb-titel', 'Bezeichnung des Falls', 'text', f.titel), [bf2, iGegen] = feld('fb-gegen', 'Gegenseite', 'text', f.gegenueber), [bf3, iFord] = feld('fb-ford', 'Hauptforderung in €', 'text', centEin(f.forderung), '150px'); iFord.inputMode = 'decimal';
+    const hG = el('input', {type: 'checkbox', id: 'fb-gericht'}); hG.checked = f.stufe === 'gericht';
+    const meldB = el('p', {klasse: 'status', role: 'status'}), fBet = el('form', {klasse: 'vform', novalidate: ''}, el('div', {klasse: 'zeile-f'}, bf1, bf2, bf3), zeilen, bMehr,
+      el('label', {klasse: 'haken', for: 'fb-gericht'}, hG, ' Ein Gericht oder ein Gerichtsvollzieher ist beteiligt (Mahnbescheid, Vollstreckungsbescheid, Zwangsvollstreckung)'), el('div', {klasse: 'knoepfe rechts'}, meldB, el('button', {type: 'submit', text: 'Speichern'})));
+    fBet.hidden = fallAuf !== 'bet';
+    bBet.addEventListener('click', () => { fallAuf = fallAuf === 'bet' ? '' : 'bet'; fBet.hidden = fallAuf !== 'bet'; bBet.setAttribute('aria-expanded', String(fallAuf === 'bet')); });
+    fBet.addEventListener('submit', ev => { ev.preventDefault(); if (!iTitel.value.trim()) return void (meldB.textContent = 'Bitte eine Bezeichnung eintragen.'); fallAuf = '';
+      aendern({aktion: 'aendern', fall: f.id, titel: iTitel.value.trim(), gegenueber: iGegen.value, forderung: centAus(iFord.value), stufe: hG.checked ? 'gericht' : '',
+        beteiligte: [...zeilen.children].map(z => ({rolle: z.children[0].value, name: z.children[1].value.trim(), az: z.children[2].value.trim()})).filter(b => b.name || b.az)}, 'Gespeichert.'); });
+    inh.append(el('div', {klasse: 'bet-box'}, betKopf, betTab, fBet));
+    // Verlauf: eigene Briefe, erhaltene Schreiben, Zahlungen, nach Datum
+    const punkte = [], dateiZu = id => f.dateien.filter(da => da.eintrag === id);
     f.briefe.forEach((b, i) => {
       const schauB = el('div', {hidden: ''}), auf = el('button', {type: 'button', klasse: 'leise', text: 'Brief ansehen', 'aria-expanded': 'false'});
       auf.addEventListener('click', () => { schauB.hidden = !schauB.hidden; auf.setAttribute('aria-expanded', String(!schauB.hidden)); auf.textContent = schauB.hidden ? 'Brief ansehen' : 'Brief schließen'; if (!schauB.hidden && !schauB.firstChild) schauB.append(blattAus(b.text.split('\n\n'))); });
-      verlauf.append(el('li', {klasse: 'start'}, el('time', {text: de(b.verschickt)}), el('strong', {text: 'Brief verschickt: ' + (b.kurz || b.titel).replace(/^S\d /, '')}), el('div', {klasse: 'zeile2'}, b.art ? el('span', {klasse: 'klein', text: b.art}) : null, auf), schauB));
+      punkte.push([b.verschickt, el('li', {klasse: 'start'}, el('time', {text: de(b.verschickt)}), el('strong', {text: 'Brief verschickt: ' + (b.kurz || b.titel).replace(/^S\d /, '')}), el('div', {klasse: 'zeile2'}, b.art ? el('span', {klasse: 'klein', text: b.art}) : null, auf), schauB)]);
       const letzter = i === f.briefe.length - 1;
-      if (b.antwort_am || b.ergebnis) verlauf.append(el('li', {klasse: b.ergebnis === 'erledigt' ? 'gut' : b.ergebnis === 'abgelehnt' ? 'ueber' : ''}, el('time', {text: b.antwort_am ? de(b.antwort_am) : 'ohne Datum'}), el('strong', {text: 'Antwort: ' + (ERG[b.ergebnis] || 'Ergebnis noch offen')})));
-      else if (b.frist < heute && (letzter || f.briefe[i + 1].verschickt > b.frist)) verlauf.append(el('li', {klasse: 'ueber'}, el('time', {text: de(b.frist)}), el('strong', {text: 'Antwortfrist abgelaufen'}), el('div', {klasse: 'zeile2'}, el('span', {klasse: 'klein', text: 'keine Antwort eingetragen'}))));
+      if (b.antwort_am || b.ergebnis) punkte.push([b.antwort_am || b.frist, el('li', {klasse: b.ergebnis === 'erledigt' ? 'gut' : b.ergebnis === 'abgelehnt' ? 'ueber' : ''}, el('time', {text: b.antwort_am ? de(b.antwort_am) : 'ohne Datum'}), el('strong', {text: 'Antwort: ' + (ERG[b.ergebnis] || 'Ergebnis noch offen')}))]);
+      else if (b.frist < heute && (letzter || f.briefe[i + 1].verschickt > b.frist)) punkte.push([b.frist, el('li', {klasse: 'ueber'}, el('time', {text: de(b.frist)}), el('strong', {text: 'Antwortfrist abgelaufen'}), el('div', {klasse: 'zeile2'}, el('span', {klasse: 'klein', text: 'keine Antwort eingetragen'})))]);
     });
+    f.eintraege.forEach(e => {
+      const kopf = e.art === 'zahlung' ? 'Zahlung: ' + euro(e.betrag || 0) : e.art === 'ausgang' ? 'Eigenes Schreiben: ' + (e.titel || 'ohne Betreff') : (e.art === 'gericht' ? 'Gericht oder Gerichtsvollzieher: ' : 'Schreiben erhalten: ') + (e.titel || 'ohne Betreff');
+      const angaben = e.art === 'zahlung' ? [e.an ? 'an ' + e.an : '', e.von ? 'gezahlt von ' + e.von : '', e.konto, e.zweck ? 'Zweck: ' + e.zweck : '', e.az ? 'Az. ' + e.az : '']
+        : [e.art === 'ausgang' ? (e.an ? 'an ' + e.an : '') : (e.von ? 'von ' + e.von : ''), e.az ? 'Az. ' + e.az : '', e.betrag ? 'verlangt ' + euro(e.betrag) : '', e.frist ? (e.art === 'ausgang' ? 'Antwort erbeten bis ' : 'Frist oder Termin ') + de(e.frist) + (e.erledigt ? ' (erledigt)' : '') : ''];
+      const z2 = el('div', {klasse: 'zeile2'});
+      dateiZu(e.id).forEach(da => z2.append(el('a', {klasse: 'leise', href: '/konto/akte-datei?id=' + da.id, download: da.name, text: 'Beleg'})));
+      if (e.art !== 'zahlung' && !dateiZu(e.id).length) z2.append(el('span', {klasse: 'klein', text: 'ohne Beleg'}));
+      if (e.art === 'zahlung' && !dateiZu(e.id).length) z2.append(el('span', {klasse: 'klein', text: 'ohne Beleg'}));
+      if ((e.art === 'eingang' || e.art === 'gericht') && e.frist){ const bE = el('button', {type: 'button', klasse: 'leise', text: e.erledigt ? 'Wieder offen' : 'Als erledigt markieren'}); bE.addEventListener('click', () => aendern({aktion: 'eintrag_aendern', eintrag: e.id, erledigt: !e.erledigt}, e.erledigt ? 'Die Frist ist wieder offen.' : 'Die Frist ist als erledigt markiert.')); z2.append(bE); }
+      const bW = el('button', {type: 'button', klasse: 'leise', text: 'Entfernen'}); let sicherE = false;
+      bW.addEventListener('click', () => { if (!sicherE){ sicherE = true; bW.textContent = 'Wirklich entfernen'; return; } aendern({aktion: 'eintrag_loeschen', eintrag: e.id}, 'Der Eintrag ist entfernt.'); }); z2.append(bW);
+      const fremd = hw.some(h => h.e.id === e.id);
+      punkte.push([e.datum, el('li', {klasse: (e.art === 'zahlung' ? 'geld' : e.art === 'ausgang' ? 'start' : e.art === 'gericht' ? 'ueber' : 'ein') + (fremd ? ' fremd' : '')}, el('time', {text: de(e.datum)}), el('strong', {text: kopf}),
+        el('div', {klasse: 'klein angaben', text: angaben.filter(Boolean).join(' · ')}), z2)]);
+    });
+    punkte.sort((a, b) => a[0].localeCompare(b[0]));
+    const verlauf = el('ul', {klasse: 'verlauf'}, ...punkte.map(p => p[1]));
     if (f.abgeschlossen) verlauf.append(el('li', {klasse: 'gut'}, el('strong', {text: 'Fall abgeschlossen'})));
     else verlauf.append(el('li', {klasse: 'kommt'}, el('time', {text: 'als Nächstes'}), el('strong', {text: s.schritt + (s.zusatz ? ', ' + s.zusatz : '')})));
     // Ablage und Notiz
@@ -562,31 +694,100 @@
     f.dateien.forEach(da => { const weg = el('button', {type: 'button', klasse: 'zweit', text: 'Entfernen', 'aria-label': da.name + ' entfernen'}); weg.addEventListener('click', () => akteRuf('akte-datei', {aktion: 'loeschen', datei: da.id}, 'Die Datei ist entfernt.', meldD));
       dl.append(el('li', {}, el('a', {href: '/konto/akte-datei?id=' + da.id, download: da.name, text: da.name}), el('span', {klasse: 'klein', text: Math.max(1, Math.round(da.groesse / 1024)) + ' KB'}), weg)); });
     const wahl = el('input', {type: 'file', id: 'fall-datei', accept: 'application/pdf,image/jpeg,image/png', hidden: ''});
-    wahl.addEventListener('change', () => { const datei = wahl.files[0]; wahl.value = ''; if (!datei) return;
-      if (datei.size > 4 * 1024 * 1024 || !['application/pdf', 'image/jpeg', 'image/png'].includes(datei.type)) return void (meldD.textContent = 'Möglich sind PDF, JPG und PNG bis 4 MB.');
-      meldD.textContent = 'Einen Moment …'; const r = new FileReader(); r.onload = () => akteRuf('akte-datei', {fall: f.id, name: datei.name, typ: datei.type, daten: String(r.result).split(',')[1]}, 'Die Datei ist abgelegt.', meldD); r.readAsDataURL(datei); });
+    wahl.addEventListener('change', async () => { const datei = wahl.files[0]; wahl.value = ''; if (!datei) return; meldD.textContent = 'Einen Moment …';
+      let d; try { d = await liesDatei(datei); } catch(e){ return void (meldD.textContent = DATEI_FEHLER[e] || DATEI_FEHLER.lesen); }
+      akteRuf('akte-datei', Object.assign({fall: f.id}, d), 'Die Datei ist abgelegt.', meldD); });
     const [fn, iNotiz] = feld('fall-notiz', 'Notiz', 'text', f.notiz); iNotiz.maxLength = 2000; const meldN = el('p', {klasse: 'status', role: 'status'}), bN = el('button', {type: 'submit', klasse: 'zweit', text: 'Notiz speichern'});
     const fNotiz = el('form', {klasse: 'vform ohne', novalidate: ''}, fn, el('div', {klasse: 'knoepfe rechts'}, meldN, bN));
     fNotiz.addEventListener('submit', ev => { ev.preventDefault(); akteRuf('akte', {aktion: 'aendern', fall: f.id, notiz: iNotiz.value}, 'Die Notiz ist gespeichert.', meldN); });
     inh.append(el('div', {klasse: 'zweispaltig'}, el('div', {}, el('span', {klasse: 'etikett', text: 'Verlauf'}), verlauf),
-      el('div', {klasse: 'spalte'}, el('div', {}, el('span', {klasse: 'etikett', text: 'Antworten und Belege'}), dl, el('div', {klasse: 'knoepfe rechts'}, meldD, el('label', {klasse: 'knopf zweit', for: 'fall-datei', text: 'Datei ablegen'}), wahl)), fNotiz)));
-    // Antwort eintragen
-    const [a1, iAm] = feld('fall-am', 'Antwort erhalten am', 'date', v.antwort_am || heute, '170px'), [a3, iFrist] = feld('fall-frist', 'Antwort bis (Frist)', 'date', v.frist, '170px');
-    const sel = el('select', {id: 'fall-erg'}, el('option', {value: '', text: 'Bitte wählen'}), ...Object.keys(ERG).map(k => el('option', {value: k, text: ERG[k]}))); sel.value = v.ergebnis;
-    const a2 = el('div', {klasse: 'f'}, el('label', {for: 'fall-erg', text: 'Was hat die Antwort ergeben?'}), sel); a2.style.maxWidth = '240px';
-    const meldA = el('p', {klasse: 'status', role: 'status'});
-    const fAntw = el('form', {klasse: 'vform', novalidate: ''}, el('span', {klasse: 'etikett', text: 'Antwort oder Frist eintragen'}), el('div', {klasse: 'zeile-f'}, a1, a2, a3), el('div', {klasse: 'knoepfe rechts'}, meldA, el('button', {type: 'submit', text: 'Speichern'})));
-    fAntw.hidden = !fallForm;
-    fAntw.addEventListener('submit', ev => { ev.preventDefault(); const d = {aktion: 'aendern', fall: f.id}; if (sel.value){ d.ergebnis = sel.value; d.antwort_am = iAm.value; } if (iFrist.value && iFrist.value !== v.frist) d.frist = iFrist.value;
-      if (!sel.value && !d.frist) return void (meldA.textContent = 'Bitte das Ergebnis wählen oder die Frist ändern.'); fallForm = false; akteRuf('akte', d, 'Gespeichert.', meldA); });
+      el('div', {klasse: 'spalte'}, el('div', {}, el('span', {klasse: 'etikett', text: 'Alle Belege'}), dl, el('div', {klasse: 'knoepfe rechts'}, meldD, el('label', {klasse: 'knopf zweit', for: 'fall-datei', text: 'Datei ohne Eintrag ablegen'}), wahl)), fNotiz)));
+    // Eintrag hinzufügen: Schreiben, Zahlung oder eigenes Schreiben, wahlweise mit Beleg, der ausgelesen wird
+    let beleg = null, belegAz = [];
+    const meldE = el('p', {klasse: 'status', role: 'status'}), fDatei = el('input', {type: 'file', id: 'fe-datei', accept: 'application/pdf,image/jpeg,image/png', hidden: ''}), dName = el('span', {klasse: 'klein', text: 'kein Beleg gewählt'});
+    const hL = el('input', {type: 'checkbox', id: 'fe-lesen'}); try { hL.checked = localStorage.getItem('fn-auslesen') !== '0'; } catch(e){ hL.checked = true; }
+    const sArt = el('select', {id: 'fe-art'}, ...Object.keys(ART).map(k => el('option', {value: k, text: ART[k]}))), eA = el('div', {klasse: 'f'}, el('label', {for: 'fe-art', text: 'Was ist es?'}), sArt); eA.style.maxWidth = '330px';
+    const [e1, iDatum] = feld('fe-datum', 'Datum', 'date', heute, '160px'), [e2, iVon] = feld('fe-von', 'Absender', 'text', ''), [e3, iTit] = feld('fe-titel', 'Betreff', 'text', ''), [e4, iAzE] = feld('fe-az', 'Aktenzeichen (mehrere mit Semikolon trennen)', 'text', ''),
+      [e5, iBetrag] = feld('fe-betrag', 'Betrag in €', 'text', '', '160px'), [e6, iFristE] = feld('fe-frist', 'Frist oder Termin', 'date', '', '160px'), [e7, iAn] = feld('fe-an', 'Empfänger', 'text', ''), [e8, iKonto] = feld('fe-konto', 'Vom Konto', 'text', ''), [e9, iZweck] = feld('fe-zweck', 'Verwendungszweck', 'text', '');
+    iBetrag.inputMode = 'decimal'; iKonto.placeholder = 'Bank, letzte vier Stellen'; iVon.maxLength = 160; iAn.maxLength = 160; iTit.maxLength = 200; iAzE.maxLength = 200; iKonto.maxLength = 80; iZweck.maxLength = 300;
+    const sErg = el('select', {id: 'fe-erg'}, el('option', {value: '', text: 'Nein'}), ...Object.keys(ERG).map(k => el('option', {value: k, text: 'Ja: ' + ERG[k]}))), eErg = el('div', {klasse: 'f'}, el('label', {for: 'fe-erg', text: v ? 'Ist das die Antwort auf den Brief vom ' + de(v.verschickt) + '?' : ''}), sErg); eErg.style.maxWidth = '330px';
+    const azHinweis = el('p', {klasse: 'klein warnzeile', hidden: ''});
+    const pruefeAz = () => { const eigene = azFall(f), alle = azListe(iAzE.value), fremd = alle.filter(nr => !eigene.some(x => azGleich(x, nr))); azHinweis.hidden = !(eigene.length && fremd.length); if (azHinweis.hidden) return;
+      const ziel = akte.find(g => g.id !== f.id && azFall(g).some(x => fremd.some(nr => azGleich(x, nr))));
+      azHinweis.textContent = 'Hinweis: Das Aktenzeichen ' + fremd.join(', ') + ' ist bei diesem Fall nicht eingetragen' + (ziel ? ', sondern beim Fall „' + ziel.titel + '“.' : '.') + ' Eingetragen ist hier: ' + eigene.join(', ') + '.'; };
+    iAzE.addEventListener('input', pruefeAz);
+    const sicht = () => { const a = sArt.value, zahl = a === 'zahlung', aus = a === 'ausgang';
+      e2.hidden = aus; e2.firstChild.textContent = zahl ? 'Gezahlt von (Kontoinhaber)' : 'Absender'; e3.hidden = zahl; e7.hidden = !(zahl || aus); e7.firstChild.textContent = zahl ? 'Zahlungsempfänger' : 'Empfänger'; e8.hidden = !zahl; e9.hidden = !zahl;
+      e5.hidden = aus; e5.firstChild.textContent = zahl ? 'Gezahlter Betrag in €' : 'Verlangter Gesamtbetrag in €'; e6.hidden = zahl; e6.firstChild.textContent = aus ? 'Antwort erbeten bis' : 'Frist oder Termin laut Schreiben';
+      eErg.hidden = !(a === 'eingang' && v && !v.antwort_am && !v.ergebnis); };
+    sArt.addEventListener('change', sicht); sicht();
+    fDatei.addEventListener('change', async () => { const datei = fDatei.files[0]; fDatei.value = ''; if (!datei) return; meldE.textContent = 'Einen Moment …';
+      try { beleg = await liesDatei(datei); } catch(e){ beleg = null; dName.textContent = 'kein Beleg gewählt'; return void (meldE.textContent = DATEI_FEHLER[e] || DATEI_FEHLER.lesen); }
+      dName.textContent = beleg.name; try { localStorage.setItem('fn-auslesen', hL.checked ? '1' : '0'); } catch(e){}
+      if (!hL.checked) return void (meldE.textContent = 'Der Beleg ist gewählt. Bitte die Angaben eintragen.');
+      meldE.textContent = 'Der Beleg wird ausgelesen. Das dauert bis zu einer Minute …';
+      let r = null; try { const antw = await fetch('/api/beleg', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({dateien: [{art: beleg.typ, daten: beleg.daten}]})}); r = antw.ok ? await antw.json() : null; } catch(e){}
+      if (!r || !r.lesbar) return void (meldE.textContent = 'Die Erkennung hat nicht funktioniert. Bitte die Angaben eintippen. Der Beleg wird trotzdem abgelegt.');
+      if (ART[r.art]) sArt.value = r.art; sicht(); if (r.datum) iDatum.value = r.datum; belegAz = r.aktenzeichen || []; iAzE.value = belegAz.map(a => a.nr).join('; '); iBetrag.value = centEin(r.betrag);
+      if (sArt.value === 'zahlung'){ iVon.value = r.zahler || ''; iAn.value = r.empfaenger || ''; iKonto.value = r.konto || ''; iZweck.value = r.zweck || ''; }
+      else { iVon.value = r.absender || ''; iTit.value = r.betreff || ''; iFristE.value = r.frist || ''; }
+      pruefeAz(); meldE.textContent = 'Ausgelesen. Bitte die Angaben prüfen und wenn nötig berichtigen.' + (r.unsicher ? ' Unsicher: ' + (r.notiz || 'einzelne Angaben schlecht lesbar') + '.' : ''); });
+    const bSpeichern = el('button', {type: 'submit', text: 'Eintrag ablegen'});
+    const fEin = el('form', {klasse: 'vform', novalidate: ''}, el('span', {klasse: 'etikett', text: 'Schreiben, Zahlung oder Beleg eintragen'}),
+      el('div', {klasse: 'beleg-wahl'}, el('label', {klasse: 'knopf zweit', for: 'fe-datei', text: 'Beleg wählen (PDF oder Foto)'}), fDatei, dName),
+      el('label', {klasse: 'haken', for: 'fe-lesen'}, hL, ' Angaben aus dem Beleg auslesen lassen. Dazu geht die Datei an unseren Server und von dort an den KI-Dienst der Hetzner Online GmbH in Deutschland. Dort wird sie nur ausgelesen und nicht gespeichert.'),
+      el('div', {klasse: 'zeile-f'}, eA, e1, e5, e6), el('div', {klasse: 'zeile-f'}, e2, e7, e3), el('div', {klasse: 'zeile-f'}, e8, e9), el('div', {klasse: 'zeile-f'}, e4, eErg), azHinweis, el('div', {klasse: 'knoepfe rechts'}, meldE, bSpeichern));
+    fEin.hidden = fallAuf !== 'eintrag';
+    fEin.addEventListener('submit', async ev => { ev.preventDefault(); const a = sArt.value, betrag = centAus(iBetrag.value);
+      if (!iDatum.value) return void (meldE.textContent = 'Bitte das Datum eintragen.');
+      if (a === 'zahlung' && !betrag) return void (meldE.textContent = 'Bitte den gezahlten Betrag eintragen.');
+      if (a !== 'zahlung' && !iTit.value.trim() && !beleg) return void (meldE.textContent = 'Bitte einen Betreff eintragen oder einen Beleg wählen.');
+      bSpeichern.disabled = true; meldE.textContent = 'Einen Moment …';
+      const d = {fall: f.id, art: a, datum: iDatum.value, titel: a === 'zahlung' ? '' : iTit.value, von: a === 'ausgang' ? '' : iVon.value, an: a === 'zahlung' || a === 'ausgang' ? iAn.value : '', betrag: a === 'ausgang' ? null : betrag, az: iAzE.value,
+        frist: a === 'zahlung' ? '' : iFristE.value, konto: a === 'zahlung' ? iKonto.value : '', zweck: a === 'zahlung' ? iZweck.value : ''};
+      if (beleg) Object.assign(d, {name: beleg.name, typ: beleg.typ, daten: beleg.daten});
+      let antw = await ruf('akte-eintrag', d); if (!antw.ok){ bSpeichern.disabled = false; return void (meldE.textContent = akteFehler(antw)); }
+      // Erster Beleg mit Aktenzeichen: Zeichen als Beteiligte übernehmen, damit spätere Belege abgeglichen werden können.
+      const neueAz = azListe(iAzE.value);
+      if (!azFall(f).length && neueAz.length){ const bet = f.beteiligte.map(b => Object.assign({}, b)), gegen = a === 'zahlung' || a === 'ausgang' ? iAn.value.trim() : iVon.value.trim();
+        neueAz.forEach(nr => { const ki = belegAz.find(x => azGleich(x.nr, nr)), name = (ki && ki.von) || gegen, frei = bet.find(b => !b.az && (!b.name || !name || b.name.toLowerCase().includes(name.toLowerCase().split(' ')[0]) || name.toLowerCase().includes(b.name.toLowerCase().split(' ')[0])));
+          if (frei){ frei.az = nr; if (!frei.name) frei.name = name; } else bet.push({rolle: rolleZu(name), name, az: nr}); });
+        const b2 = await ruf('akte', {aktion: 'aendern', fall: f.id, beteiligte: bet}); if (b2.ok) antw = b2; }
+      if (!eErg.hidden && sErg.value){ const b3 = await ruf('akte', {aktion: 'aendern', fall: f.id, ergebnis: sErg.value, antwort_am: iDatum.value}); if (b3.ok) antw = b3; }
+      fallAuf = ''; fertig(antw, 'Der Eintrag ist abgelegt.'); });
+    inh.append(fEin);
+    // Antwort eintragen (für Briefe aus dem Briefpaket)
+    const fAntw = el('form', {klasse: 'vform', novalidate: ''}); fAntw.hidden = true; let bAntw = null;
+    if (v){ const [a1, iAm] = feld('fall-am', 'Antwort erhalten am', 'date', v.antwort_am || heute, '170px'), [a3, iFrist] = feld('fall-frist', 'Antwort bis (Frist)', 'date', v.frist, '170px');
+      const sel = el('select', {id: 'fall-erg'}, el('option', {value: '', text: 'Bitte wählen'}), ...Object.keys(ERG).map(k => el('option', {value: k, text: ERG[k]}))); sel.value = v.ergebnis;
+      const a2 = el('div', {klasse: 'f'}, el('label', {for: 'fall-erg', text: 'Was hat die Antwort ergeben?'}), sel); a2.style.maxWidth = '240px';
+      const meldA = el('p', {klasse: 'status', role: 'status'});
+      fAntw.append(el('span', {klasse: 'etikett', text: 'Antwort oder Frist zum letzten Brief eintragen'}), el('div', {klasse: 'zeile-f'}, a1, a2, a3), el('div', {klasse: 'knoepfe rechts'}, meldA, el('button', {type: 'submit', text: 'Speichern'})));
+      fAntw.hidden = !fallForm;
+      fAntw.addEventListener('submit', ev => { ev.preventDefault(); const d = {aktion: 'aendern', fall: f.id}; if (sel.value){ d.ergebnis = sel.value; d.antwort_am = iAm.value; } if (iFrist.value && iFrist.value !== v.frist) d.frist = iFrist.value;
+        if (!sel.value && !d.frist) return void (meldA.textContent = 'Bitte das Ergebnis wählen oder die Frist ändern.'); fallForm = false; akteRuf('akte', d, 'Gespeichert.', meldA); });
+      bAntw = el('button', {type: 'button', klasse: 'zweit', text: 'Antwort eintragen', 'aria-expanded': String(fallForm)});
+      bAntw.addEventListener('click', () => { fallForm = !fallForm; fAntw.hidden = !fallForm; bAntw.setAttribute('aria-expanded', String(fallForm)); if (fallForm) sel.focus(); }); }
     inh.append(fAntw);
+    // Akte als PDF: bei mehreren Fällen wählbar, welche mit hinein sollen
+    const pdfBox = el('div', {klasse: 'vform'}), bPdf = el('button', {type: 'button', klasse: 'zweit', text: 'Akte als PDF', 'aria-expanded': String(fallAuf === 'pdf')}); pdfBox.hidden = fallAuf !== 'pdf';
+    const pdfKn = el('button', {type: 'button', text: 'PDF erstellen'}), pdfMeld = el('p', {klasse: 'status', role: 'status'}), haken = [];
+    akte.filter(g => g.id !== f.id).forEach(g => { const h = el('input', {type: 'checkbox', id: 'pdf-' + g.id}); h.checked = !!f.gegenueber && g.gegenueber === f.gegenueber; haken.push([g.id, h]); });
+    pdfBox.append(el('span', {klasse: 'etikett', text: 'Akte als PDF, zum Beispiel für die Anwältin oder den Anwalt'}),
+      el('p', {klasse: 'klein', text: 'Die PDF enthält Deckblatt, Beteiligte mit Aktenzeichen, Beträge, alle Zahlungen, den Verlauf, die eigenen Schreiben im Wortlaut und am Ende alle Belege als Anlagen. Sie entsteht auf diesem Gerät.'}));
+    if (haken.length) pdfBox.append(el('span', {klasse: 'klein', text: 'Weitere Fälle mit aufnehmen:'}), ...haken.map(([id, h]) => el('label', {klasse: 'haken', for: 'pdf-' + id}, h, ' ' + akte.find(g => g.id === id).titel)));
+    pdfBox.append(el('div', {klasse: 'knoepfe rechts'}, pdfMeld, pdfKn));
+    pdfKn.addEventListener('click', () => pdfBauen([f.id].concat(haken.filter(x => x[1].checked).map(x => x[0])), pdfMeld, pdfKn));
+    bPdf.addEventListener('click', () => { fallAuf = fallAuf === 'pdf' ? '' : 'pdf'; pdfBox.hidden = fallAuf !== 'pdf'; fEin.hidden = true; bEin.setAttribute('aria-expanded', 'false'); bPdf.setAttribute('aria-expanded', String(fallAuf === 'pdf')); if (fallAuf === 'pdf') pdfBox.scrollIntoView({block: 'nearest', behavior: 'smooth'}); });
+    inh.append(pdfBox);
+    if (s.anwalt){ const b = el('button', {type: 'button', text: 'Akte als PDF erstellen'}); b.addEventListener('click', () => { if (fallAuf !== 'pdf') bPdf.click(); else pdfBox.scrollIntoView({block: 'nearest', behavior: 'smooth'}); }); kn.append(b); }
     // Aktionen
-    const meld = el('p', {klasse: 'status', role: 'status'}), bWeg = el('button', {type: 'button', klasse: 'zweit', text: 'Fall löschen'}), bZu = el('button', {type: 'button', klasse: 'zweit', text: f.abgeschlossen ? 'Fall wieder öffnen' : 'Fall abschließen'}), bAntw = el('button', {type: 'button', text: 'Antwort eintragen', 'aria-expanded': String(fallForm)});
+    const bWeg = el('button', {type: 'button', klasse: 'zweit', text: 'Fall löschen'}), bZu = el('button', {type: 'button', klasse: 'zweit', text: f.abgeschlossen ? 'Fall wieder öffnen' : 'Fall abschließen'}), bEin = el('button', {type: 'button', text: 'Eintrag hinzufügen', 'aria-expanded': String(fallAuf === 'eintrag')});
     let sicher = false;
-    bWeg.addEventListener('click', () => { if (!sicher){ sicher = true; bWeg.textContent = 'Wirklich löschen'; meld.textContent = 'Der Fall mit allen Briefen und Dateien wird endgültig gelöscht. Zum Bestätigen noch einmal antippen.'; return; } fallOffen = 0; akteRuf('akte', {aktion: 'loeschen', fall: f.id}, 'Der Fall ist gelöscht.', meld); });
+    bWeg.addEventListener('click', () => { if (!sicher){ sicher = true; bWeg.textContent = 'Wirklich löschen'; meld.textContent = 'Der Fall mit allen Einträgen und Belegen wird endgültig gelöscht. Zum Bestätigen noch einmal antippen.'; return; } fallOffen = 0; akteRuf('akte', {aktion: 'loeschen', fall: f.id}, 'Der Fall ist gelöscht.', meld); });
     bZu.addEventListener('click', () => akteRuf('akte', {aktion: 'aendern', fall: f.id, abgeschlossen: !f.abgeschlossen}, f.abgeschlossen ? 'Der Fall ist wieder offen.' : 'Der Fall ist abgeschlossen.', meld));
-    bAntw.addEventListener('click', () => { fallForm = !fallForm; fAntw.hidden = !fallForm; bAntw.setAttribute('aria-expanded', String(fallForm)); if (fallForm) sel.focus(); });
-    box.append(inh, el('div', {klasse: 'aktionen'}, meld, bWeg, bZu, f.abgeschlossen ? null : bAntw));
+    bEin.addEventListener('click', () => { fallAuf = fallAuf === 'eintrag' ? '' : 'eintrag'; fEin.hidden = fallAuf !== 'eintrag'; pdfBox.hidden = true; bPdf.setAttribute('aria-expanded', 'false'); bEin.setAttribute('aria-expanded', String(fallAuf === 'eintrag')); if (fallAuf === 'eintrag'){ fEin.scrollIntoView({block: 'nearest', behavior: 'smooth'}); sArt.focus({preventScroll: true}); } });
+    box.append(inh, el('div', {klasse: 'aktionen'}, meld, bWeg, bZu, bAntw, bPdf, bEin));
   }
   function ansicht(fokus){
     if (!ich) return;

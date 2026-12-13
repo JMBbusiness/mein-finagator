@@ -264,3 +264,33 @@ table.faelle{width:100%;border-collapse:collapse;font-size:13.5px}
 .spalte .dateien{margin-top:6px}
 .spalte .knoepfe{margin-top:6px}
 .vform.ohne{border-top:0;padding-top:0;margin-top:0}
+
+/* Akte: Einträge, Beteiligte, Abgleich der Aktenzeichen */
+.zahlen.drei{grid-template-columns:repeat(3,1fr)}
+.zahlen.drei .zahl b{font-size:16px}
+@media (max-width:640px){.zahlen.drei{grid-template-columns:1fr}}
+#akte-neu .inhalt{padding-top:0}
+#akte-neu .vform{border-top:0;margin-top:0}
+.abgleich-box{border:1px solid var(--gelb);border-left-width:4px;border-radius:6px;padding:10px 12px;background:var(--gelb-bg)}
+.abgleich-box .etikett{color:var(--gelb)}
+.abgleich{list-style:none;margin:6px 0!important;padding:0!important;display:flex;flex-direction:column;gap:8px}
+.abgleich li{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;font-size:13px}
+.abgleich li>span{flex:1 1 280px}
+.abgleich button{font-size:12px;padding:4px 10px;background:var(--paper)}
+.abgleich-box .klein{margin:0}
+.bet-box .zeile2{display:flex;gap:10px;align-items:baseline}
+table.bet{width:100%;border-collapse:collapse;font-size:13px;margin-top:4px}
+table.bet th,table.bet td{text-align:left;padding:5px 10px 5px 0;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+table.bet th{font-weight:600;color:var(--muted);width:150px}
+table.bet tr:last-child th,table.bet tr:last-child td{border-bottom:0}
+.bet-zeilen{display:flex;flex-direction:column;gap:6px}
+.bet-zeile{display:grid;grid-template-columns:160px 1fr 1fr;gap:8px}
+@media (max-width:640px){.bet-zeile{grid-template-columns:1fr}table.bet th{width:auto}}
+.verlauf li.ein::before{border-color:var(--accent);background:var(--accent)}
+.verlauf li.geld::before{border-color:var(--gruen);background:var(--gruen);border-radius:3px}
+.verlauf li.fremd strong::after{content:"Aktenzeichen weicht ab";margin-left:8px;font:600 10.5px var(--body);color:var(--gelb);background:var(--gelb-bg);border:1px solid var(--gelb);border-radius:4px;padding:1px 6px;white-space:nowrap}
+.verlauf .angaben{margin-top:1px;overflow-wrap:anywhere}
+.verlauf a.leise{font:500 12.5px var(--body)}
+.warnzeile{border-left:3px solid var(--gelb);background:var(--gelb-bg);padding:6px 10px;border-radius:4px;margin:0;color:var(--ink)}
+.beleg-wahl{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+@media (max-width:640px){table.bet,table.bet tbody,table.bet tr,table.bet th,table.bet td{display:block;padding:0;border:0}table.bet tr{padding:5px 0;border-bottom:1px solid var(--line)}table.bet tr:last-child{border-bottom:0}}
