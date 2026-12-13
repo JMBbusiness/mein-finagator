@@ -105,6 +105,9 @@ def einrichten():
           fall_id INTEGER NOT NULL, art TEXT NOT NULL, datum TEXT NOT NULL, titel TEXT NOT NULL DEFAULT '', von TEXT NOT NULL DEFAULT '',
           an TEXT NOT NULL DEFAULT '', betrag INTEGER, az TEXT NOT NULL DEFAULT '', frist TEXT NOT NULL DEFAULT '', konto TEXT NOT NULL DEFAULT '',
           zweck TEXT NOT NULL DEFAULT '', erledigt INTEGER NOT NULL DEFAULT 0, erinnert INTEGER NOT NULL DEFAULT 0, angelegt INTEGER NOT NULL)''')
+        es = {z['name'] for z in v.execute('PRAGMA table_info(ereignis)')}
+        for name, art in (('rechnung', "TEXT NOT NULL DEFAULT ''"), ('haupt', 'INTEGER'), ('bezug', "TEXT NOT NULL DEFAULT ''"), ('bezug_datum', "TEXT NOT NULL DEFAULT ''")):
+            if name not in es: v.execute('ALTER TABLE ereignis ADD COLUMN %s %s' % (name, art))
         # Ablage: Dateien hängen am Fall, wahlweise an einem Eintrag. Die alte Tabelle hing fest an einem Brief.
         if 'ereignis_id' not in {z['name'] for z in v.execute('PRAGMA table_info(akte_datei)')}:
             v.execute('''CREATE TABLE akte_datei_neu(id INTEGER PRIMARY KEY, fall_id INTEGER NOT NULL DEFAULT 0,
@@ -542,7 +545,7 @@ class Dienst(BaseHTTPRequestHandler):
             briefe.setdefault(z['fall_id'], []).append(dict(z))
         for z in v.execute('SELECT id, fall_id, akte_id, ereignis_id, name, typ, length(daten) AS groesse FROM akte_datei WHERE konto_id=? ORDER BY id', (k['id'],)):
             dateien.setdefault(z['fall_id'], []).append({'id': z['id'], 'name': z['name'], 'typ': z['typ'], 'groesse': z['groesse'], 'brief': z['akte_id'], 'eintrag': z['ereignis_id']})
-        for z in v.execute('SELECT id, fall_id, art, datum, titel, von, an, betrag, az, frist, konto, zweck, erledigt FROM ereignis WHERE konto_id=? ORDER BY datum, id', (k['id'],)):
+        for z in v.execute('SELECT id, fall_id, art, datum, titel, von, an, betrag, az, frist, konto, zweck, erledigt, rechnung, haupt, bezug, bezug_datum FROM ereignis WHERE konto_id=? ORDER BY datum, id', (k['id'],)):
             ereignisse.setdefault(z['fall_id'], []).append(dict(z, erledigt=bool(z['erledigt'])))
         aus = []
         for z in map(dict, v.execute('SELECT id, titel, bereich, gegenueber, notiz, abgeschlossen, beteiligte, forderung, stufe FROM fall WHERE konto_id=? ORDER BY id DESC', (k['id'],))):
@@ -695,9 +698,9 @@ class Dienst(BaseHTTPRequestHandler):
             datei = self.datei_pruefen(d)
             if not datei: return self.antwort(400, {'fehler': 'datei'})
         t = lambda n, grenze: str(d.get(n, '')).strip()[:grenze]
-        eid = v.execute('INSERT INTO ereignis(konto_id, fall_id, art, datum, titel, von, an, betrag, az, frist, konto, zweck, angelegt) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',
+        eid = v.execute('INSERT INTO ereignis(konto_id, fall_id, art, datum, titel, von, an, betrag, az, frist, konto, zweck, rechnung, haupt, bezug, bezug_datum, angelegt) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
                         (k['id'], fall['id'], art, datum, t('titel', 200), t('von', 160), t('an', 160), self.cent(d.get('betrag')), t('az', 200), tag(d.get('frist')),
-                         t('konto', 80), t('zweck', 300), int(time.time()))).lastrowid
+                         t('konto', 80), t('zweck', 300), t('rechnung', 80), self.cent(d.get('haupt')), t('bezug', 80), tag(d.get('bezug_datum')), int(time.time()))).lastrowid
         if datei:
             v.execute('INSERT INTO akte_datei(fall_id, konto_id, ereignis_id, name, typ, daten, angelegt) VALUES(?,?,?,?,?,?,?)', (fall['id'], k['id'], eid) + datei + (int(time.time()),))
         v.execute('UPDATE fall SET abgeschlossen=0 WHERE id=?', (fall['id'],))

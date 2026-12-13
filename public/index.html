@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein Financial Navigator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=7862d132c8">
+<link rel="stylesheet" href="/seite.css?v=720af31045">
 </head>
 <body>
 <main>
@@ -121,7 +121,7 @@
         <li><b>Versand festhalten.</b> Zu jedem Brief Datum und Versandart, der Brieftext bleibt so abgelegt, wie er hinausging.</li>
         <li><b>Fristen im Blick.</b> Die Antwortfrist läuft mit, eine Ampel zeigt: läuft, endet bald, abgelaufen.</li>
         <li><b>Schreiben, Zahlungen und Belege ablegen.</b> Als PDF oder Foto. Datum, Absender, Betrag und Aktenzeichen werden ausgelesen, bei Zahlungsbelegen auch Zahler, Konto und Verwendungszweck.</li>
-        <li><b>Aktenzeichen im Abgleich.</b> Trägt ein Schreiben oder eine Zahlung ein anderes Aktenzeichen als der Fall, fällt das sofort auf.</li>
+        <li><b>Die Akte findet Widersprüche in den Unterlagen.</b> Ein anderes Aktenzeichen, dieselbe Rechnung in zwei Verfahren, eine Zahlung, die im nächsten Schreiben fehlt, ein Bescheid, dessen Vorgänger nicht vorliegt: Das fällt auf, bevor es teuer wird.</li>
         <li><b>Die ganze Akte als PDF.</b> Mit Verlauf, Zahlungsübersicht und allen Belegen als Anlagen, zum Beispiel für die Anwältin oder den Anwalt.</li>
         <li><b>Der passende Folgebrief.</b> Bleibt die Antwort aus oder kommt eine Ablehnung, liegt die Erinnerung, die Nachfrage oder die Beschwerde fertig ausgefüllt bereit.</li>
         <li><b>Das andere Briefpaket dazu.</b> Zum gekauften „<b>SCHUFA-Briefpaket</b>“ kommt das „<b>INKASSO-Briefpaket</b>“, und umgekehrt. Beide liegen in derselben Akte.</li>
@@ -133,7 +133,7 @@
     <div class="aktionen" id="akte-aktionen"><p class="status" id="akte-status" role="status"></p><button type="button" id="akte-knopf">Mehr zur Mitgliedschaft</button></div>
   </section>
   <section id="fall" hidden aria-labelledby="fall-titel"></section>
-  <p class="klein" id="akte-fuss" hidden>Die Hinweise zu den nächsten Schritten sind allgemein und keine Prüfung des Einzelfalls. Der Abgleich der Aktenzeichen vergleicht nur die eingetragenen Zeichen. Die Folgebriefe und die Schreiben an die Gegenseite sind Entwürfe und noch nicht anwaltlich geprüft. Abgelegt werden können PDF bis 8 MB sowie Fotos (JPG, PNG), die beim Ablegen verkleinert werden.</p>
+  <p class="klein" id="akte-fuss" hidden>Die Hinweise zu den nächsten Schritten sind allgemein und keine Prüfung des Einzelfalls. Die Hinweise auf Unstimmigkeiten vergleichen nur die eingetragenen Angaben und bewerten nichts. Die Folgebriefe und die Schreiben an die Gegenseite sind Entwürfe und noch nicht anwaltlich geprüft. Abgelegt werden können PDF bis 8 MB sowie Fotos (JPG, PNG), die beim Ablegen verkleinert werden.</p>
 </div>
 
 <div class="ansicht" id="v-mitglied" hidden>
@@ -261,7 +261,7 @@
     $('m-stand').hidden = !$('m-stand').textContent;
     $('m-text').textContent = an('Financial Navigator ist ein Verein für Menschen, die ihre SCHUFA- und Inkasso-Themen selbst in die Hand nehmen. Die Mitgliedschaft kommt zum Briefpaket hinzu: Sie bringt die Akte und das jeweils andere Briefpaket.');
     $('m-v1').textContent = an('{Deine|Ihre} Briefe tragen im Briefkopf den Zusatz „Mitglied im Financial Navigator“ mit Mitgliedsnummer.');
-    $('m-v2').textContent = an('Zu jedem Brief {hältst du|halten Sie} fest, wann er verschickt wurde, {behältst|behalten} die Antwortfrist im Blick und {legst|legen} Antworten und Belege ab.' + (ich.mitglied ? ' Sie steht unter „Briefe & Akte“.' : ''));
+    $('m-v2').textContent = an('Zu jedem Brief {hältst du|halten Sie} fest, wann er verschickt wurde, {behältst|behalten} die Antwortfrist im Blick und {legst|legen} Schreiben, Zahlungen und Belege ab. Die Akte findet Widersprüche in den Unterlagen, bevor sie teuer werden, und geht als PDF an die Anwältin oder den Anwalt.' + (ich.mitglied ? ' Sie steht unter „Briefe & Akte“.' : ''));
     $('m-v3').textContent = an('Bleibt die Antwort aus oder kommt eine Ablehnung, liegt der passende Folgebrief fertig ausgefüllt bereit, dazu ein Hinweis, was als Nächstes üblich ist.');
     $('m-v4').innerHTML = 'Wer das „<b>SCHUFA-Briefpaket</b>“ gekauft hat, bekommt als Mitglied das „<b>INKASSO-Briefpaket</b>“ dazu, und umgekehrt. Beide liegen in derselben Akte. Der INKASSO-Check ist in Vorbereitung.';
     $('m-grenze').innerHTML = an('Die Briefe {schreibst und verschickst du|schreiben und verschicken Sie} weiterhin selbst. Aus rechtlichen Gründen können und dürfen wir keine Rechtsberatung leisten, {deinen|Ihren} Einzelfall nicht prüfen und {dich|Sie} nicht vertreten.') + ' <a href="/hinweise.html">Rechtliche Hinweise</a>';
@@ -485,6 +485,30 @@
   }
   const wasIst = e => e.art === 'zahlung' ? 'Die Zahlung vom ' + de(e.datum) + (e.betrag ? ' über ' + euro(e.betrag) : '') : e.art === 'ausgang' ? 'Das eigene Schreiben vom ' + de(e.datum) : 'Das Schreiben vom ' + de(e.datum) + (e.von ? ' (' + e.von + ')' : '');
   const hinweisText = h => wasIst(h.e) + ' trägt das Aktenzeichen ' + h.nr + '. ' + (h.ziel ? 'Dieses Zeichen ist beim Fall „' + h.ziel.titel + '“ eingetragen, nicht bei diesem.' : h.keins ? 'Dieses Zeichen ist bei diesem Fall nicht eingetragen.' : 'Dieses Zeichen ist bei diesem Fall bisher nicht eingetragen, ein anderes Zeichen auf demselben Beleg schon.');
+  // Unstimmigkeiten in den Unterlagen: feste Regeln über die eingetragenen Angaben, nur Feststellungen, keine Bewertung.
+  const rgGleich = (a, b) => { a = azNorm(a); b = azNorm(b); return a.length >= 4 && b.length >= 4 && (a === b || (Math.min(a.length, b.length) >= 6 && (a.endsWith(b) || b.endsWith(a)))); };
+  const rgFall = f => f.eintraege.map(e => e.rechnung).filter(Boolean).filter((x, i, alle) => alle.findIndex(y => rgGleich(x, y)) === i);
+  function unstimmig(f){
+    const aus = [], rgs = rgFall(f), gruppe = [f];
+    // 1. Dieselbe Rechnung in einem anderen Fall
+    akte.forEach(g => { if (g.id === f.id) return; const rg = rgs.find(x => rgFall(g).some(y => rgGleich(x, y))); if (!rg) return; gruppe.push(g);
+      const h = g.eintraege.concat(f.eintraege).map(e => e.haupt).find(Boolean) || f.forderung || g.forderung;
+      aus.push({ziel: g, text: 'Die Rechnung ' + rg + (h ? ' über ' + euro(h) : '') + ' kommt auch im Fall „' + g.titel + '“ vor' + (azFall(g).length ? ' (dort: ' + azFall(g).join(', ') + ')' : '') + '. Bei diesem Fall eingetragen: ' + (azFall(f).join(', ') || 'kein Aktenzeichen') + '.'}); });
+    const alle = gruppe.flatMap(g => g.eintraege.map(e => ({e, g}))), zahlungen = alle.filter(x => x.e.art === 'zahlung').sort((a, b) => a.e.datum.localeCompare(b.e.datum));
+    const haupt = f.forderung || alle.map(x => x.e.haupt).find(Boolean) || 0, woher = gruppe.length > 1 ? ' (über alle Fälle zu dieser Rechnung)' : '';
+    // 2. Zahlung liegt vor einem Schreiben, das weiter die volle Hauptforderung nennt
+    const spaet = f.eintraege.filter(e => (e.art === 'eingang' || e.art === 'gericht') && e.haupt && haupt && e.haupt >= haupt && zahlungen.some(z => z.e.datum < e.datum));
+    if (spaet.length){ const e = spaet[0], davor = zahlungen.filter(z => z.e.datum < e.datum), sum = davor.reduce((x, z) => x + (z.e.betrag || 0), 0), l = davor[davor.length - 1];
+      aus.push({text: 'Das Schreiben vom ' + de(e.datum) + (e.von ? ' (' + e.von + ')' : '') + ' nennt die volle Hauptforderung von ' + euro(e.haupt) + '. Davor ' + (davor.length === 1 ? 'ist eine Zahlung über ' : 'sind Zahlungen über zusammen ') + euro(sum) + ' eingetragen, zuletzt am ' + de(l.e.datum) + (l.g.id !== f.id ? ' im Fall „' + l.g.titel + '“' : '') + '.' + (spaet.length > 1 ? ' Das gilt auch für ' + (spaet.length - 1 === 1 ? 'ein weiteres Schreiben' : (spaet.length - 1) + ' weitere Schreiben') + '.' : '')}); }
+    // 3. Mehr gezahlt als die Hauptforderung
+    const summe = zahlungen.reduce((x, z) => x + (z.e.betrag || 0), 0), hoechst = Math.max(0, ...alle.filter(x => x.e.art === 'eingang' || x.e.art === 'gericht').map(x => x.e.betrag || 0));
+    if (haupt && summe > haupt) aus.push({text: 'Eingetragene Zahlungen' + woher + ': ' + euro(summe) + '. Hauptforderung: ' + euro(haupt) + '.' + (hoechst ? ' Höchster verlangter Gesamtbetrag: ' + euro(hoechst) + '.' : '')});
+    // 4. Ein Schreiben beruft sich auf ein Schriftstück, das nicht abgelegt ist
+    f.eintraege.filter(e => e.bezug_datum).forEach(e => { if (alle.some(x => x.e.id !== e.id && x.e.art !== 'zahlung' && x.e.datum === e.bezug_datum)) return;
+      aus.push({text: 'Das Schreiben vom ' + de(e.datum) + (e.titel ? ' („' + e.titel + '“)' : '') + ' beruft sich auf: ' + (e.bezug || 'ein Schriftstück') + ' vom ' + de(e.bezug_datum) + '. Ein Beleg mit diesem Datum ist in der Akte nicht abgelegt.'}); });
+    return aus;
+  }
+  const alleHinweise = f => abgleich(f).map(hinweisText).concat(unstimmig(f).map(u => u.text));
   function stand(f){
     const v = f.briefe[f.briefe.length - 1], heute = isoHeute();
     if (f.abgeschlossen || (v && v.ergebnis === 'erledigt')) return {gruppe:'erledigt', farbe:'gruen', kurz:'Erledigt', schritt:'Nichts mehr zu tun', zusatz: f.bereich === 'schufa' ? 'in der nächsten Datenkopie prüfen' : '', tipp: f.bereich === 'schufa' ? 'Der Fall ist abgeschlossen. In der nächsten Datenkopie prüfen, ob wirklich alles geändert oder gelöscht ist.' : 'Der Fall ist abgeschlossen. Die Unterlagen bleiben in der Akte.'};
@@ -595,10 +619,10 @@
   async function pdfBauen(ids, meld, knopf){
     knopf.disabled = true; meld.textContent = 'Einen Moment …';
     try {
-      await skript('/pdf-lib.min.js'); await skript('/akte-pdf.js?v=2');
+      await skript('/pdf-lib.min.js'); await skript('/akte-pdf.js?v=3');
       const bd = ich.briefdaten || {}, wahl = akte.filter(g => ids.includes(g.id)).sort((a, b) => (beginn(a) || '9').localeCompare(beginn(b) || '9'));
       const bytes = await window.aktePdf({person: {name: (ich.vorname + ' ' + ich.nachname).trim(), zeilen: [bd.strasse, [bd.plz, bd.ort].filter(Boolean).join(' ')].filter(Boolean)}, stand: de(isoHeute()),
-        faelle: wahl.map(g => { const s = stand(g); return {f: g, kurz: s.kurz, schritt: s.schritt, hinweise: abgleich(g).map(hinweisText)}; }),
+        faelle: wahl.map(g => { const s = stand(g); return {f: g, kurz: s.kurz, schritt: s.schritt, hinweise: alleHinweise(g)}; }),
         lade: async id => { const r = await fetch('/konto/akte-datei?id=' + id, {credentials: 'same-origin', cache: 'no-store'}); if (!r.ok) throw new Error('datei'); return new Uint8Array(await r.arrayBuffer()); },
         fortschritt: t => { meld.textContent = t; }});
       const url = URL.createObjectURL(new Blob([bytes], {type: 'application/pdf'}));
@@ -647,7 +671,7 @@
         const tr = el('tr', {klasse: 'k-' + s.farbe + (offen ? ' gewaehlt' : '')},
           el('td', {}, knopf, el('small', {text: [f.gegenueber ? (f.bereich === 'inkasso' ? '' : 'an ') + f.gegenueber : '', az ? 'Az. ' + az : '', start ? 'seit ' + de(start) : '', n === 1 ? '1 Eintrag' : n + ' Einträge'].filter(Boolean).join(' · ')})),
           el('td', {'data-t': 'Bereich'}, el('span', {klasse: 'bereich' + (f.bereich === 'inkasso' ? ' ink' : ''), text: BEREICH[f.bereich] || f.bereich})),
-          el('td', {'data-t': 'Stand'}, el('span', {klasse: 'pille ' + s.farbe, text: s.kurz})),
+          el('td', {'data-t': 'Stand'}, el('span', {klasse: 'pille ' + s.farbe, text: s.kurz}), (n2 => n2 ? el('small', {klasse: 'unst', text: n2 === 1 ? '1 Unstimmigkeit' : n2 + ' Unstimmigkeiten'}) : null)(alleHinweise(f).length)),
           el('td', {'data-t': 'Nächster Schritt'}, s.schritt, s.zusatz ? el('small', {text: s.zusatz}) : null));
         tr.addEventListener('click', () => { fallOffen = offen ? 0 : f.id; fallForm = false; fallBrief = -1; fallAuf = ''; zeichneAkte(); if (!offen){ $('fall').scrollIntoView({block: 'nearest', behavior: 'smooth'}); const h = $('fall-titel'); if (h) h.focus({preventScroll: true}); } });
         tb.append(tr); });
@@ -683,8 +707,8 @@
     folge.forEach((fb, i) => { const b = el('button', {type: 'button', klasse: i ? 'zweit' : '', text: fb.knopf, 'aria-expanded': 'false'}); b.addEventListener('click', () => zeige(i)); kn.append(b); });
     if (fallBrief >= 0 && fallBrief < folge.length){ const i = fallBrief; fallBrief = -1; zeige(i); } else fallBrief = -1;
     // Abgleich der Aktenzeichen
-    const hw = abgleich(f);
-    if (hw.length){ const ul = el('ul', {klasse: 'abgleich'});
+    const hw = abgleich(f), un = unstimmig(f);
+    if (hw.length || un.length){ const ul = el('ul', {klasse: 'abgleich'});
       hw.forEach(h => { const wer = h.e.art === 'zahlung' ? h.e.an : h.e.von, k = el('div', {klasse: 'knoepfe'});
         const b = (text, klick) => { const x = el('button', {type: 'button', klasse: 'zweit', text}); x.addEventListener('click', klick); k.append(x); };
         if (h.ziel) b('Zu „' + h.ziel.titel + '“ verschieben', () => { aendern({aktion: 'eintrag_aendern', eintrag: h.e.id, ziel: h.ziel.id}, 'Der Eintrag liegt jetzt beim Fall „' + h.ziel.titel + '“.'); });
@@ -692,8 +716,10 @@
           beteiligte: [{rolle: rolleZu(wer || ''), name: wer || f.gegenueber, az: h.nr}]}, 'Der Eintrag ist jetzt ein eigener Fall.'));
         b('Zeichen hier aufnehmen', () => aendern({aktion: 'aendern', fall: f.id, beteiligte: f.beteiligte.concat({rolle: rolleZu(wer || ''), name: wer || '', az: h.nr})}, 'Das Aktenzeichen ist bei diesem Fall eingetragen.'));
         ul.append(el('li', {}, el('span', {text: hinweisText(h)}), k)); });
-      inh.append(el('div', {klasse: 'abgleich-box'}, el('span', {klasse: 'etikett', text: 'Abgleich der Aktenzeichen'}), ul,
-        el('p', {klasse: 'klein', text: an('Verglichen werden nur die eingetragenen Zeichen. Was das bedeutet, {kannst du|können Sie} selbst prüfen oder anwaltlich klären lassen.')}))); }
+      un.forEach(u => { const k = el('div', {klasse: 'knoepfe'}); if (u.ziel){ const x = el('button', {type: 'button', klasse: 'zweit', text: 'Fall öffnen'}); x.addEventListener('click', () => { fallOffen = u.ziel.id; fallAuf = ''; fallBrief = -1; zeichneAkte(); $('fall').scrollIntoView({block: 'nearest', behavior: 'smooth'}); }); k.append(x); }
+        ul.append(el('li', {}, el('span', {text: u.text}), k)); });
+      inh.append(el('div', {klasse: 'abgleich-box'}, el('span', {klasse: 'etikett', text: 'Unstimmigkeiten in den Unterlagen'}), ul,
+        el('p', {klasse: 'klein', text: an('Verglichen werden nur die eingetragenen Angaben: Aktenzeichen, Rechnungsnummern, Beträge und Daten. Was das bedeutet, {kannst du|können Sie} selbst prüfen oder anwaltlich klären lassen.')}))); }
     // Beträge
     const zahlungen = f.eintraege.filter(e => e.art === 'zahlung'), summe = zahlungen.reduce((x, e) => x + (e.betrag || 0), 0), gef = f.eintraege.filter(e => (e.art === 'eingang' || e.art === 'gericht') && e.betrag).slice(-1)[0];
     if (f.bereich === 'inkasso' || f.forderung || gef || zahlungen.length){ const zz = (wert, text) => el('div', {klasse: 'zahl'}, el('b', {text: wert}), el('span', {text}));
@@ -728,8 +754,8 @@
     });
     f.eintraege.forEach(e => {
       const kopf = e.art === 'zahlung' ? 'Zahlung: ' + euro(e.betrag || 0) : e.art === 'ausgang' ? 'Eigenes Schreiben: ' + (e.titel || 'ohne Betreff') : (e.art === 'gericht' ? 'Gericht oder Gerichtsvollzieher: ' : 'Schreiben erhalten: ') + (e.titel || 'ohne Betreff');
-      const angaben = e.art === 'zahlung' ? [e.an ? 'an ' + e.an : '', e.von ? 'gezahlt von ' + e.von : '', e.konto, e.zweck ? 'Zweck: ' + e.zweck : '', e.az ? 'Az. ' + e.az : '']
-        : [e.art === 'ausgang' ? (e.an ? 'an ' + e.an : '') : (e.von ? 'von ' + e.von : ''), e.az ? 'Az. ' + e.az : '', e.betrag ? 'verlangt ' + euro(e.betrag) : '', e.frist ? (e.art === 'ausgang' ? 'Antwort erbeten bis ' : 'Frist oder Termin ') + de(e.frist) + (e.erledigt ? ' (erledigt)' : '') : ''];
+      const angaben = e.art === 'zahlung' ? [e.an ? 'an ' + e.an : '', e.von ? 'gezahlt von ' + e.von : '', e.konto, e.zweck ? 'Zweck: ' + e.zweck : '', e.rechnung ? 'Rechnung ' + e.rechnung : '', e.az ? 'Az. ' + e.az : '']
+        : [e.art === 'ausgang' ? (e.an ? 'an ' + e.an : '') : (e.von ? 'von ' + e.von : ''), e.az ? 'Az. ' + e.az : '', e.rechnung ? 'Rechnung ' + e.rechnung : '', e.haupt ? 'Hauptforderung ' + euro(e.haupt) : '', e.betrag ? 'verlangt ' + euro(e.betrag) : '', e.bezug_datum ? 'beruft sich auf ' + (e.bezug || 'Schriftstück') + ' vom ' + de(e.bezug_datum) : '', e.frist ? (e.art === 'ausgang' ? 'Antwort erbeten bis ' : 'Frist oder Termin ') + de(e.frist) + (e.erledigt ? ' (erledigt)' : '') : ''];
       const z2 = el('div', {klasse: 'zeile2'});
       dateiZu(e.id).forEach(da => z2.append(el('a', {klasse: 'leise', href: '/konto/akte-datei?id=' + da.id, download: da.name, text: 'Beleg'})));
       if (e.art !== 'zahlung' && !dateiZu(e.id).length) z2.append(el('span', {klasse: 'klein', text: 'ohne Beleg'}));
@@ -765,6 +791,8 @@
     const sArt = el('select', {id: 'fe-art'}, ...Object.keys(ART).map(k => el('option', {value: k, text: ART[k]}))), eA = el('div', {klasse: 'f'}, el('label', {for: 'fe-art', text: 'Was ist es?'}), sArt); eA.style.maxWidth = '330px';
     const [e1, iDatum] = feld('fe-datum', 'Datum', 'date', heute, '160px'), [e2, iVon] = feld('fe-von', 'Absender', 'text', ''), [e3, iTit] = feld('fe-titel', 'Betreff', 'text', ''), [e4, iAzE] = feld('fe-az', 'Aktenzeichen (mehrere mit Semikolon trennen)', 'text', ''),
       [e5, iBetrag] = feld('fe-betrag', 'Betrag in €', 'text', '', '160px'), [e6, iFristE] = feld('fe-frist', 'Frist oder Termin', 'date', '', '160px'), [e7, iAn] = feld('fe-an', 'Empfänger', 'text', ''), [e8, iKonto] = feld('fe-konto', 'Vom Konto', 'text', ''), [e9, iZweck] = feld('fe-zweck', 'Verwendungszweck', 'text', '');
+    const [eR, iRg] = feld('fe-rechnung', 'Rechnungsnummer', 'text', '', '200px'), [eH, iHaupt] = feld('fe-haupt', 'Hauptforderung in €', 'text', '', '160px'), [eBz, iBezug] = feld('fe-bezug', 'Beruft sich auf (zum Beispiel Mahnbescheid)', 'text', ''), [eBd, iBezugD] = feld('fe-bezugd', 'vom', 'date', '', '160px');
+    iRg.maxLength = 80; iBezug.maxLength = 80; iHaupt.inputMode = 'decimal';
     iBetrag.inputMode = 'decimal'; iKonto.placeholder = 'Bank, letzte vier Stellen'; iVon.maxLength = 160; iAn.maxLength = 160; iTit.maxLength = 200; iAzE.maxLength = 200; iKonto.maxLength = 80; iZweck.maxLength = 300;
     const sErg = el('select', {id: 'fe-erg'}, el('option', {value: '', text: 'Nein'}), ...Object.keys(ERG).map(k => el('option', {value: k, text: 'Ja: ' + ERG[k]}))), eErg = el('div', {klasse: 'f'}, el('label', {for: 'fe-erg', text: v ? 'Ist das die Antwort auf den Brief vom ' + de(v.verschickt) + '?' : ''}), sErg); eErg.style.maxWidth = '330px';
     const azHinweis = el('p', {klasse: 'klein warnzeile', hidden: ''});
@@ -774,6 +802,7 @@
     iAzE.addEventListener('input', pruefeAz);
     const sicht = () => { const a = sArt.value, zahl = a === 'zahlung', aus = a === 'ausgang';
       e2.hidden = aus; e2.firstChild.textContent = zahl ? 'Gezahlt von (Kontoinhaber)' : 'Absender'; e3.hidden = zahl; e7.hidden = !(zahl || aus); e7.firstChild.textContent = zahl ? 'Zahlungsempfänger' : 'Empfänger'; e8.hidden = !zahl; e9.hidden = !zahl;
+      eH.hidden = zahl || aus; eBz.hidden = zahl || aus; eBd.hidden = zahl || aus;
       e5.hidden = aus; e5.firstChild.textContent = zahl ? 'Gezahlter Betrag in €' : 'Verlangter Gesamtbetrag in €'; e6.hidden = zahl; e6.firstChild.textContent = aus ? 'Antwort erbeten bis' : 'Frist oder Termin laut Schreiben';
       eErg.hidden = !(a === 'eingang' && v && !v.antwort_am && !v.ergebnis); };
     sArt.addEventListener('change', sicht); sicht();
@@ -785,6 +814,7 @@
       let r = null; try { const antw = await fetch('/api/beleg', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({dateien: [{art: beleg.typ, daten: beleg.daten}]})}); r = antw.ok ? await antw.json() : null; } catch(e){}
       if (!r || !r.lesbar) return void (meldE.textContent = 'Die Erkennung hat nicht funktioniert. Bitte die Angaben eintippen. Der Beleg wird trotzdem abgelegt.');
       if (ART[r.art]) sArt.value = r.art; sicht(); if (r.datum) iDatum.value = r.datum; belegAz = r.aktenzeichen || []; iAzE.value = belegAz.map(a => a.nr).join('; '); iBetrag.value = centEin(r.betrag);
+      iRg.value = r.rechnung || ''; iHaupt.value = centEin(r.hauptforderung); iBezug.value = r.bezug || ''; iBezugD.value = r.bezug_datum || '';
       if (sArt.value === 'zahlung'){ iVon.value = r.zahler || ''; iAn.value = r.empfaenger || ''; iKonto.value = r.konto || ''; iZweck.value = r.zweck || ''; }
       else { iVon.value = r.absender || ''; iTit.value = r.betreff || ''; iFristE.value = r.frist || ''; }
       pruefeAz(); meldE.textContent = 'Ausgelesen. Bitte die Angaben prüfen und wenn nötig berichtigen.' + (r.unsicher ? ' Unsicher: ' + (r.notiz || 'einzelne Angaben schlecht lesbar') + '.' : ''); });
@@ -792,14 +822,15 @@
     const fEin = el('form', {klasse: 'vform', novalidate: ''}, el('span', {klasse: 'etikett', text: 'Schreiben, Zahlung oder Beleg eintragen'}),
       el('div', {klasse: 'beleg-wahl'}, el('label', {klasse: 'knopf zweit', for: 'fe-datei', text: 'Beleg wählen (PDF oder Foto)'}), fDatei, dName),
       el('label', {klasse: 'haken', for: 'fe-lesen'}, hL, ' Angaben aus dem Beleg auslesen lassen. Dazu geht die Datei an unseren Server und von dort an den KI-Dienst der Hetzner Online GmbH in Deutschland. Dort wird sie nur ausgelesen und nicht gespeichert.'),
-      el('div', {klasse: 'zeile-f'}, eA, e1, e5, e6), el('div', {klasse: 'zeile-f'}, e2, e7, e3), el('div', {klasse: 'zeile-f'}, e8, e9), el('div', {klasse: 'zeile-f'}, e4, eErg), azHinweis, el('div', {klasse: 'knoepfe rechts'}, meldE, bSpeichern));
+      el('div', {klasse: 'zeile-f'}, eA, e1, e5, e6), el('div', {klasse: 'zeile-f'}, e2, e7, e3), el('div', {klasse: 'zeile-f'}, e8, e9), el('div', {klasse: 'zeile-f'}, e4, eErg), el('div', {klasse: 'zeile-f'}, eR, eH, eBz, eBd), azHinweis, el('div', {klasse: 'knoepfe rechts'}, meldE, bSpeichern));
     fEin.hidden = fallAuf !== 'eintrag';
     fEin.addEventListener('submit', async ev => { ev.preventDefault(); const a = sArt.value, betrag = centAus(iBetrag.value);
       if (!iDatum.value) return void (meldE.textContent = 'Bitte das Datum eintragen.');
       if (a === 'zahlung' && !betrag) return void (meldE.textContent = 'Bitte den gezahlten Betrag eintragen.');
       if (a !== 'zahlung' && !iTit.value.trim() && !beleg) return void (meldE.textContent = 'Bitte einen Betreff eintragen oder einen Beleg wählen.');
       bSpeichern.disabled = true; meldE.textContent = 'Einen Moment …';
-      const d = {fall: f.id, art: a, datum: iDatum.value, titel: a === 'zahlung' ? '' : iTit.value, von: a === 'ausgang' ? '' : iVon.value, an: a === 'zahlung' || a === 'ausgang' ? iAn.value : '', betrag: a === 'ausgang' ? null : betrag, az: iAzE.value,
+      const brief = a === 'eingang' || a === 'gericht';
+      const d = {rechnung: iRg.value, haupt: brief ? centAus(iHaupt.value) : null, bezug: brief && iBezugD.value ? iBezug.value : '', bezug_datum: brief ? iBezugD.value : '', fall: f.id, art: a, datum: iDatum.value, titel: a === 'zahlung' ? '' : iTit.value, von: a === 'ausgang' ? '' : iVon.value, an: a === 'zahlung' || a === 'ausgang' ? iAn.value : '', betrag: a === 'ausgang' ? null : betrag, az: iAzE.value,
         frist: a === 'zahlung' ? '' : iFristE.value, konto: a === 'zahlung' ? iKonto.value : '', zweck: a === 'zahlung' ? iZweck.value : ''};
       if (beleg) Object.assign(d, {name: beleg.name, typ: beleg.typ, daten: beleg.daten});
       let antw = await ruf('akte-eintrag', d); if (!antw.ok){ bSpeichern.disabled = false; return void (meldE.textContent = akteFehler(antw)); }

@@ -90,7 +90,7 @@ window.aktePdf = async function (d) {
     text('Umfang', { gr: 9, farbe: GRAU, nach: 2 });
     const nE = d.faelle.reduce((s, x) => s + x.f.eintraege.length + x.f.briefe.length, 0);
     text((d.faelle.length === 1 ? '1 Fall' : d.faelle.length + ' Fälle') + ', ' + nE + (nE === 1 ? ' Eintrag' : ' Einträge') + ' im Verlauf, ' + (anlagen.length === 1 ? '1 Anlage' : anlagen.length + ' Anlagen'), { gr: 11, nach: 22 });
-    const hinw = 'Diese Akte hat die oben genannte Person selbst zusammengestellt. Die Angaben stammen aus ihren eigenen Eintragungen und aus den beigefügten Belegen. Die Akte enthält keine rechtliche Bewertung. Hinweise zum Abgleich von Aktenzeichen sind ein rein maschineller Vergleich der eingetragenen Zeichen.';
+    const hinw = 'Diese Akte hat die oben genannte Person selbst zusammengestellt. Die Angaben stammen aus ihren eigenen Eintragungen und aus den beigefügten Belegen. Die Akte enthält keine rechtliche Bewertung. Hinweise auf Unstimmigkeiten sind ein rein maschineller Vergleich der eingetragenen Angaben.';
     const hz = umbruch(hinw, F, 9.5, B - 24); seite.drawRectangle({ x: L, y: y - hz.length * 13.5 - 16, width: B, height: hz.length * 13.5 + 16, color: HELL });
     seite.drawRectangle({ x: L, y: y - hz.length * 13.5 - 16, width: 3, height: hz.length * 13.5 + 16, color: GOLD });
     hz.forEach((z, i) => seite.drawText(z, { x: L + 14, y: y - 18 - i * 13.5, size: 9.5, font: F, color: GRAU }));
@@ -121,14 +121,14 @@ window.aktePdf = async function (d) {
         ['Summe der eingetragenen Zahlungen', euro(summe), zahlungen.length === 1 ? '1 Zahlung' : zahlungen.length + ' Zahlungen']]);
 
       if (hinweise.length) {
-        kopf('Abgleich der Aktenzeichen');
+        kopf('Unstimmigkeiten in den Unterlagen');
         hinweise.forEach(h => text('• ' + h, { gr: 9.5, nach: 3 }));
-        text('Maschineller Vergleich der eingetragenen Zeichen, ohne Bewertung.', { gr: 8.5, farbe: GRAU, nach: 6 });
+        text('Maschineller Vergleich der eingetragenen Angaben (Aktenzeichen, Rechnungsnummern, Beträge, Daten), ohne Bewertung.', { gr: 8.5, farbe: GRAU, nach: 6 });
       }
 
       kopf('Zahlungen');
       tabelle([{ t: 'Datum', w: 12 }, { t: 'Betrag', w: 13 }, { t: 'Gezahlt von / Konto', w: 22 }, { t: 'An', w: 17 }, { t: 'Verwendungszweck / Aktenzeichen', w: 28 }, { t: 'Anlage', w: 8 }],
-        zahlungen.map(e => [de(e.datum), euro(e.betrag || 0), [e.von, e.konto].filter(Boolean).join('\n'), e.an, [e.zweck, e.az ? 'Az.: ' + e.az : ''].filter(Boolean).join('\n'), nrZu(f, e.id, 0) || 'ohne Beleg']),
+        zahlungen.map(e => [de(e.datum), euro(e.betrag || 0), [e.von, e.konto].filter(Boolean).join('\n'), e.an, [e.zweck, e.rechnung ? 'Rechnung: ' + e.rechnung : '', e.az ? 'Az.: ' + e.az : ''].filter(Boolean).join('\n'), nrZu(f, e.id, 0) || 'ohne Beleg']),
         'Keine Zahlungen eingetragen.');
 
       const verlauf = [];
@@ -137,7 +137,7 @@ window.aktePdf = async function (d) {
         if (b.antwort_am || b.ergebnis) verlauf.push([b.antwort_am || b.frist, [de(b.antwort_am) || 'ohne Datum', 'Antwort', b.empfaenger, 'Ergebnis laut Eintragung: ' + (ERG[b.ergebnis] || 'noch offen'), '']]);
       });
       f.eintraege.forEach(e => verlauf.push([e.datum, [de(e.datum), ART[e.art], e.art === 'zahlung' ? (e.von || '') : e.art === 'ausgang' ? 'an ' + (e.an || '') : (e.von || ''),
-        [e.art === 'zahlung' ? 'Zahlung über ' + euro(e.betrag || 0) + (e.an ? ' an ' + e.an : '') : e.titel, e.az ? 'Az.: ' + e.az : '', e.art !== 'zahlung' && e.betrag ? 'Verlangter Betrag: ' + euro(e.betrag) : '',
+        [e.art === 'zahlung' ? 'Zahlung über ' + euro(e.betrag || 0) + (e.an ? ' an ' + e.an : '') : e.titel, e.az ? 'Az.: ' + e.az : '', e.rechnung ? 'Rechnung: ' + e.rechnung : '', e.haupt ? 'Hauptforderung: ' + euro(e.haupt) : '', e.art !== 'zahlung' && e.betrag ? 'Verlangter Betrag: ' + euro(e.betrag) : '', e.bezug_datum ? 'Beruft sich auf: ' + (e.bezug || 'Schriftstück') + ' vom ' + de(e.bezug_datum) : '',
           e.frist ? 'Frist oder Termin: ' + de(e.frist) + (e.erledigt ? ' (als erledigt markiert)' : '') : ''].filter(Boolean).join('\n'), nrZu(f, e.id, 0)]]));
       verlauf.sort((a, b) => a[0].localeCompare(b[0]));
       kopf('Verlauf');
