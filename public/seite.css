@@ -165,3 +165,24 @@ button.schloss{display:inline-flex;gap:6px;align-items:center}
 .entwurf>h2{border-bottom:0;padding-bottom:0}
 .offen{font-size:12.5px}
 .knoepfe{display:flex;gap:8px;flex-wrap:wrap}
+
+/* Akte */
+.vorgaenge{list-style:none;margin:0;padding:0!important;display:flex;flex-direction:column;gap:8px}
+.vorgang{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:6px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;font-size:13.5px}
+.vorgang.k-rot{border-left-color:var(--rot)}.vorgang.k-gelb{border-left-color:var(--gelb)}.vorgang.k-gruen{border-left-color:var(--gruen)}.vorgang.k-grau{border-left-color:var(--grau)}
+.vorgang p{margin:0}
+.vorgang .oben{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.vorgang .oben strong{font-weight:600;color:var(--head)}
+.vorgang .daten{font-size:12px;color:var(--muted)}
+.vorgang summary{font:600 12.5px var(--body);color:var(--head);cursor:pointer;padding:4px 0;width:max-content;max-width:100%}
+.vform{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:10px;margin-top:8px}
+.vform .zeile-f .f{flex:1 1 150px}
+.knoepfe.rechts{justify-content:flex-end;align-items:center}
+.knoepfe.rechts .status{margin-right:auto}
+.f select{font:400 13.5px var(--body);height:32px;padding:0 6px;border:1px solid var(--feld-rand);border-radius:6px;background:var(--feld);color:var(--ink);width:100%;min-width:0}
+@media (max-width:540px){.f select{font-size:16px;height:40px}}
+.dateien{list-style:none;margin:0;padding:0!important;display:flex;flex-direction:column;gap:6px}
+.dateien:empty{display:none}
+.dateien li{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:6px;padding:5px 6px 5px 10px;font-size:13px}
+.dateien li a,.dateien li>span:first-child{margin-right:auto;overflow-wrap:anywhere}
+.dateien button{font-size:12px;padding:4px 10px;flex:none}

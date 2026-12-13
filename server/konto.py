@@ -6,6 +6,7 @@ Protokolliert keine E-Mail-Adressen, Codes oder Links, nur Schritt und Fehlerart
 
 Aufruf als Dienst:   konto.py
 Verwaltung:          konto.py anlegen <email> <vorname> <nachname> <du|sie> [briefpaket] [mitglied]
+                     konto.py mitglied <email> <0|1>     (ebenso: briefpaket)
                      konto.py liste
                      konto.py loeschen <email>
                      konto.py testmail <email>
@@ -34,6 +35,12 @@ MAX_ANFRAGEN_JE_KONTO = 3      # je ZUGANG_MINUTEN
 JE_STUNDE = {'anfordern': 10, 'einloesen': 40, 'email': 10}
 MAX_BILD = 300 * 1024
 MAX_CHECK = 120 * 1024
+MAX_DATEI = 4 * 1024 * 1024
+MAX_VORGAENGE = 100
+MAX_DATEIEN = 10
+DATEI_ARTEN = {'application/pdf': b'%PDF', 'image/jpeg': b'\xff\xd8\xff', 'image/png': b'\x89PNG'}
+ERGEBNISSE = ('', 'erledigt', 'teilweise', 'abgelehnt', 'rueckfrage')
+ISO_RE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
 MAIL_RE = re.compile(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
 COOKIE = 'fn_sitzung'
 
@@ -57,6 +64,14 @@ def einrichten():
           token_hash TEXT NOT NULL, code_hash TEXT NOT NULL, ablauf INTEGER NOT NULL, versuche INTEGER NOT NULL DEFAULT 0);
         CREATE TABLE IF NOT EXISTS sitzungen(hash TEXT PRIMARY KEY, konto_id INTEGER NOT NULL REFERENCES konten(id) ON DELETE CASCADE,
           ablauf INTEGER NOT NULL);
+        ''')
+        v.executescript('''
+        CREATE TABLE IF NOT EXISTS akte(id INTEGER PRIMARY KEY, konto_id INTEGER NOT NULL REFERENCES konten(id) ON DELETE CASCADE,
+          titel TEXT NOT NULL, kurz TEXT NOT NULL DEFAULT '', empfaenger TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '',
+          verschickt TEXT NOT NULL, art TEXT NOT NULL DEFAULT '', frist TEXT NOT NULL, antwort_am TEXT NOT NULL DEFAULT '',
+          ergebnis TEXT NOT NULL DEFAULT '', notiz TEXT NOT NULL DEFAULT '', angelegt INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS akte_datei(id INTEGER PRIMARY KEY, akte_id INTEGER NOT NULL REFERENCES akte(id) ON DELETE CASCADE,
+          konto_id INTEGER NOT NULL REFERENCES konten(id) ON DELETE CASCADE, name TEXT NOT NULL, typ TEXT NOT NULL, daten BLOB NOT NULL, angelegt INTEGER NOT NULL);
         ''')
         vorhanden = {z['name'] for z in v.execute('PRAGMA table_info(konten)')}
         for name, art in (('bild', 'BLOB'), ('bild_stand', 'INTEGER NOT NULL DEFAULT 0'), ('check_json', 'TEXT'), ('check_stand', 'INTEGER NOT NULL DEFAULT 0'),
@@ -221,7 +236,7 @@ class Dienst(BaseHTTPRequestHandler):
 
     def do_GET(self):
         pfad = self.path.split('?')[0]
-        if pfad not in ('/konto/ich', '/konto/bild', '/konto/check'):
+        if pfad not in ('/konto/ich', '/konto/bild', '/konto/check', '/konto/akte', '/konto/akte-datei'):
             return self.antwort(404, {'fehler': 'unbekannt'})
         with db() as v:
             k = self.konto(v)
@@ -229,6 +244,19 @@ class Dienst(BaseHTTPRequestHandler):
             if not k: return self.antwort(200, {'angemeldet': False, 'bereit': mail_bereit()})
             return self.antwort(200, self.profil(k))
         if not k: return self.antwort(401, {'fehler': 'anmelden'})
+        if pfad in ('/konto/akte', '/konto/akte-datei'):
+            if not k['mitglied']: return self.antwort(403, {'fehler': 'mitglied'})
+            with db() as v:
+                if pfad == '/konto/akte': return self.antwort(200, {'vorgaenge': self.vorgaenge(v, k)})
+                m = re.search(r'[?&]id=(\d+)', self.path)
+                z = v.execute('SELECT * FROM akte_datei WHERE id=? AND konto_id=?', (int(m.group(1)) if m else 0, k['id'])).fetchone()
+            if not z: return self.antwort(404, {'fehler': 'keins'})
+            daten = bytes(z['daten']); sicher = re.sub(r'[^A-Za-z0-9._ -]', '_', z['name'])[:80] or 'datei'
+            self.send_response(200)
+            self.send_header('Content-Type', z['typ']); self.send_header('Content-Length', str(len(daten)))
+            self.send_header('Content-Disposition', 'attachment; filename="%s"' % sicher)
+            self.send_header('Cache-Control', 'private, no-store'); self.send_header('X-Content-Type-Options', 'nosniff')
+            self.end_headers(); self.wfile.write(daten); return
         if pfad == '/konto/bild':
             if not k['bild']: return self.antwort(404, {'fehler': 'keins'})
             return self.roh(200, 'image/jpeg', bytes(k['bild']))
@@ -246,13 +274,14 @@ class Dienst(BaseHTTPRequestHandler):
                 if s:
                     with db() as v: v.execute('DELETE FROM sitzungen WHERE hash=?', (h(s, GEHEIM),))
                 return self.antwort(200, {'ok': True}, self.cookie('', 0))
-            grenze = {'/konto/bild': MAX_BILD * 2, '/konto/check': MAX_CHECK}.get(pfad, 4096)
+            grenze = {'/konto/bild': MAX_BILD * 2, '/konto/check': MAX_CHECK, '/konto/akte': 64 * 1024, '/konto/akte-datei': MAX_DATEI * 2}.get(pfad, 4096)
             d = self.koerper(grenze)
             if d is None: return self.antwort(400, {'fehler': 'anfrage'})
             if pfad == '/konto/anfordern': return self.anfordern(d)
             if pfad == '/konto/einloesen': return self.einloesen(d)
             eigene = {'/konto/daten': self.daten, '/konto/email': self.email, '/konto/email-code': self.email_code,
-                      '/konto/bild': self.bild, '/konto/check': self.check, '/konto/briefdaten': self.briefdaten, '/konto/vormerken': self.vormerken}
+                      '/konto/bild': self.bild, '/konto/check': self.check, '/konto/briefdaten': self.briefdaten, '/konto/vormerken': self.vormerken,
+                      '/konto/akte': self.akte, '/konto/akte-datei': self.akte_datei}
             if pfad not in eigene: return self.antwort(404, {'fehler': 'unbekannt'})
             with db() as v:
                 k = self.konto(v)
@@ -370,6 +399,69 @@ class Dienst(BaseHTTPRequestHandler):
         v.execute('UPDATE konten SET vormerkung=? WHERE id=?', (int(time.time()) if d.get('ja') else 0, k['id']))
         self.fertig(v, k)
 
+    def vorgaenge(self, v, k):
+        dateien = {}
+        for z in v.execute('SELECT id, akte_id, name, length(daten) AS groesse FROM akte_datei WHERE konto_id=? ORDER BY id', (k['id'],)):
+            dateien.setdefault(z['akte_id'], []).append({'id': z['id'], 'name': z['name'], 'groesse': z['groesse']})
+        return [dict(z, dateien=dateien.get(z['id'], [])) for z in
+                map(dict, v.execute('SELECT id, titel, kurz, empfaenger, text, verschickt, art, frist, antwort_am, ergebnis, notiz FROM akte WHERE konto_id=? ORDER BY verschickt DESC, id DESC', (k['id'],)))]
+
+    @staticmethod
+    def plus_monat(iso):
+        j, m, t = map(int, iso.split('-')); m += 1
+        if m > 12: j, m = j + 1, 1
+        import calendar
+        return '%04d-%02d-%02d' % (j, m, min(t, calendar.monthrange(j, m)[1]))
+
+    def akte(self, v, k, d):
+        if not k['mitglied']: return self.antwort(403, {'fehler': 'mitglied'})
+        aktion = d.get('aktion'); tag = lambda w: w if isinstance(w, str) and ISO_RE.match(w) else ''
+        if aktion == 'neu':
+            if v.execute('SELECT COUNT(*) FROM akte WHERE konto_id=?', (k['id'],)).fetchone()[0] >= MAX_VORGAENGE: return self.antwort(400, {'fehler': 'voll'})
+            titel = str(d.get('titel', '')).strip()[:200]; verschickt = tag(d.get('verschickt'))
+            if not titel or not verschickt: return self.antwort(400, {'fehler': 'angaben'})
+            v.execute('INSERT INTO akte(konto_id, titel, kurz, empfaenger, text, verschickt, art, frist, angelegt) VALUES(?,?,?,?,?,?,?,?,?)',
+                      (k['id'], titel, str(d.get('kurz', ''))[:60], str(d.get('empfaenger', ''))[:200], str(d.get('text', ''))[:20000], verschickt,
+                       str(d.get('art', ''))[:40], self.plus_monat(verschickt), int(time.time())))
+        elif aktion in ('aendern', 'loeschen'):
+            z = v.execute('SELECT * FROM akte WHERE id=? AND konto_id=?', (d.get('id') if isinstance(d.get('id'), int) else 0, k['id'])).fetchone()
+            if not z: return self.antwort(404, {'fehler': 'keins'})
+            if aktion == 'loeschen':
+                v.execute('DELETE FROM akte WHERE id=?', (z['id'],))
+            else:
+                neu = dict(z)
+                if 'verschickt' in d and tag(d['verschickt']):
+                    neu['verschickt'] = d['verschickt']
+                    if 'frist' not in d: neu['frist'] = self.plus_monat(d['verschickt'])
+                if 'frist' in d and tag(d['frist']): neu['frist'] = d['frist']
+                if 'art' in d: neu['art'] = str(d['art'])[:40]
+                if 'antwort_am' in d: neu['antwort_am'] = tag(d['antwort_am'])
+                if 'ergebnis' in d and d['ergebnis'] in ERGEBNISSE: neu['ergebnis'] = d['ergebnis']
+                if 'notiz' in d: neu['notiz'] = str(d['notiz'])[:2000]
+                v.execute('UPDATE akte SET verschickt=?, frist=?, art=?, antwort_am=?, ergebnis=?, notiz=? WHERE id=?',
+                          (neu['verschickt'], neu['frist'], neu['art'], neu['antwort_am'], neu['ergebnis'], neu['notiz'], z['id']))
+        else:
+            return self.antwort(400, {'fehler': 'anfrage'})
+        self.antwort(200, {'vorgaenge': self.vorgaenge(v, k)})
+
+    def akte_datei(self, v, k, d):
+        if not k['mitglied']: return self.antwort(403, {'fehler': 'mitglied'})
+        if d.get('aktion') == 'loeschen':
+            v.execute('DELETE FROM akte_datei WHERE id=? AND konto_id=?', (d.get('datei') if isinstance(d.get('datei'), int) else 0, k['id']))
+            return self.antwort(200, {'vorgaenge': self.vorgaenge(v, k)})
+        z = v.execute('SELECT id FROM akte WHERE id=? AND konto_id=?', (d.get('id') if isinstance(d.get('id'), int) else 0, k['id'])).fetchone()
+        if not z: return self.antwort(404, {'fehler': 'keins'})
+        if v.execute('SELECT COUNT(*) FROM akte_datei WHERE akte_id=?', (z['id'],)).fetchone()[0] >= MAX_DATEIEN: return self.antwort(400, {'fehler': 'voll'})
+        typ = str(d.get('typ', ''))
+        try:
+            daten = base64.b64decode(str(d.get('daten', '')), validate=True)
+        except Exception:
+            return self.antwort(400, {'fehler': 'datei'})
+        if typ not in DATEI_ARTEN or not daten.startswith(DATEI_ARTEN[typ]) or len(daten) > MAX_DATEI: return self.antwort(400, {'fehler': 'datei'})
+        v.execute('INSERT INTO akte_datei(akte_id, konto_id, name, typ, daten, angelegt) VALUES(?,?,?,?,?,?)',
+                  (z['id'], k['id'], str(d.get('name', 'Datei')).strip()[:120] or 'Datei', typ, daten, int(time.time())))
+        self.antwort(200, {'vorgaenge': self.vorgaenge(v, k)})
+
     def bild(self, v, k, d):
         roh = str(d.get('daten', ''))
         if not roh:
@@ -406,6 +498,9 @@ def verwaltung(arg):
                          ON CONFLICT(email) DO UPDATE SET vorname=excluded.vorname, nachname=excluded.nachname, anrede=excluded.anrede,
                          briefpaket=excluded.briefpaket, mitglied=excluded.mitglied''', (email, vor, nach, anrede, paket, mitglied, int(time.time())))
             print('Konto gespeichert:', email)
+        elif was in ('mitglied', 'briefpaket') and len(arg) == 3 and arg[2] in ('0', '1'):
+            n = v.execute('UPDATE konten SET %s=? WHERE email=?' % was, (int(arg[2]), arg[1].strip().lower())).rowcount
+            print(('%s=%s gesetzt für' % (was.capitalize(), arg[2])) if n else 'Kein Konto mit dieser Adresse:', arg[1])
         elif was == 'liste':
             for k in v.execute('SELECT * FROM konten ORDER BY id'):
                 print('%d  %s  %s %s  %s  Briefpaket=%d  Mitglied=%d  Vormerkung=%s' % (k['id'], k['email'], k['vorname'], k['nachname'], k['anrede'], k['briefpaket'], k['mitglied'], time.strftime('%d.%m.%Y', time.localtime(k['vormerkung'])) if k['vormerkung'] else 'nein'))
