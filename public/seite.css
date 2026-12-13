@@ -294,3 +294,6 @@ table.bet tr:last-child th,table.bet tr:last-child td{border-bottom:0}
 .warnzeile{border-left:3px solid var(--gelb);background:var(--gelb-bg);padding:6px 10px;border-radius:4px;margin:0;color:var(--ink)}
 .beleg-wahl{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 @media (max-width:640px){table.bet,table.bet tbody,table.bet tr,table.bet th,table.bet td{display:block;padding:0;border:0}table.bet tr{padding:5px 0;border-bottom:1px solid var(--line)}table.bet tr:last-child{border-bottom:0}}
+.eintraege .zeile.weiter{margin-top:6px}
+.eintraege .zeile.weiter button{font-size:12.5px;padding:5px 12px;display:inline-flex;align-items:center;gap:5px}
+.folge .zeile-f{margin:6px 0 10px}

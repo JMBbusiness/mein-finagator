@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein Financial Navigator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=c69855470f">
+<link rel="stylesheet" href="/seite.css?v=7862d132c8">
 </head>
 <body>
 <main>
@@ -133,7 +133,7 @@
     <div class="aktionen" id="akte-aktionen"><p class="status" id="akte-status" role="status"></p><button type="button" id="akte-knopf">Mehr zur Mitgliedschaft</button></div>
   </section>
   <section id="fall" hidden aria-labelledby="fall-titel"></section>
-  <p class="klein" id="akte-fuss" hidden>Die Hinweise zu den nächsten Schritten sind allgemein und keine Prüfung des Einzelfalls. Der Abgleich der Aktenzeichen vergleicht nur die eingetragenen Zeichen. Die Folgebriefe sind Entwürfe und noch nicht anwaltlich geprüft. Abgelegt werden können PDF bis 8 MB sowie Fotos (JPG, PNG), die beim Ablegen verkleinert werden.</p>
+  <p class="klein" id="akte-fuss" hidden>Die Hinweise zu den nächsten Schritten sind allgemein und keine Prüfung des Einzelfalls. Der Abgleich der Aktenzeichen vergleicht nur die eingetragenen Zeichen. Die Folgebriefe und die Schreiben an die Gegenseite sind Entwürfe und noch nicht anwaltlich geprüft. Abgelegt werden können PDF bis 8 MB sowie Fotos (JPG, PNG), die beim Ablegen verkleinert werden.</p>
 </div>
 
 <div class="ansicht" id="v-mitglied" hidden>
@@ -361,11 +361,23 @@
       const zahl = {rot:0, gelb:0, gruen:0, grau:0};
       (check.ergebnis || []).forEach(r => { if (zahl[r.farbe] !== undefined) zahl[r.farbe]++; });
       Object.keys(FARBEN).forEach(f => { const d = document.createElement('div'); d.className = 'kachel ' + f; const b = document.createElement('b'); b.textContent = zahl[f]; const sp = document.createElement('span'); sp.textContent = FARBEN[f]; d.append(b, sp); $('c-kacheln').append(d); });
-      (check.ergebnis || []).forEach(r => {
+      (check.ergebnis || []).forEach((r, i) => {
         const li = document.createElement('li'), z = document.createElement('div'); z.className = 'zeile';
         const p = document.createElement('span'); p.className = 'pille ' + (FARBEN[r.farbe] ? r.farbe : 'grau'); p.textContent = FARBEN[r.farbe] || 'Grau';
         const w = document.createElement('b'); w.textContent = r.partner || 'Ohne Namen'; const art = document.createElement('span'); art.className = 'klein'; art.textContent = r.art || '';
-        z.append(p, w, art); const t = document.createElement('span'); t.textContent = an(r.text || ''); li.append(z, t); cl.append(li);
+        z.append(p, w, art); const t = document.createElement('span'); t.textContent = an(r.text || ''); li.append(z, t);
+        // Offene Forderung: als INKASSO-Fall in der Akte weiterführen (Mitgliedschaft)
+        if ((check.eintraege[i] || {}).typ === 'offen'){ const wer = r.partner || 'Ohne Namen', da = akte.find(g => g.bereich === 'inkasso' && g.gegenueber === wer), st = el('span', {klasse: 'status', role: 'status'});
+          const b = el('button', {type: 'button', klasse: 'zweit'}); if (!ich.mitglied) b.innerHTML = SCHLOSS + ' '; b.append(da ? 'INKASSO-Fall öffnen' : 'Als INKASSO-Fall führen');
+          b.addEventListener('click', async () => {
+            if (!ich.mitglied) return void (location.hash = '#mitglied');
+            if (da){ fallOffen = da.id; fallAuf = ''; return void (location.hash = '#akte'); }
+            b.disabled = true; let a = await ruf('akte', {aktion: 'fall_neu', titel: 'Offene Forderung: ' + wer, bereich: 'inkasso', gegenueber: wer, beteiligte: [{rolle: rolleZu(wer) === 'Sonstige' ? 'Gläubiger' : rolleZu(wer), name: wer, az: ''}]});
+            if (!a.ok){ b.disabled = false; return void (st.textContent = akteFehler(a)); }
+            const id = a.d.fall, a2 = await ruf('akte', {aktion: 'aendern', fall: id, notiz: ('Aus dem SCHUFA-Check vom ' + tag(ich.check_stand) + ': ' + (r.zeile || wer)).slice(0, 2000)}); if (a2.ok) a = a2;
+            akte = a.d.faelle; fallOffen = id; fallAuf = ''; fallBrief = -1; fallMeld = 'Der INKASSO-Fall ist angelegt. Als Erstes die Forderungsaufstellung verlangen oder vorhandene Schreiben eintragen.'; fuelle(); location.hash = '#akte'; });
+          li.append(el('div', {klasse: 'zeile weiter'}, b, el('span', {klasse: 'klein', text: ich.mitglied ? an('Forderung klären: Nachweise verlangen, Zahlungen und Schreiben ablegen, Vergleich vorschlagen.') : an('In der Mitgliedschaft enthalten: Forderung in der Akte klären, Nachweise verlangen, Vergleich vorschlagen.')}), st)); }
+        cl.append(li);
       });
     }
     // Daten
@@ -485,8 +497,15 @@
     if (nah){ const rest = tage(heute, nah.frist), wo = 'Im Schreiben vom ' + de(nah.datum) + (nah.von ? ' (' + nah.von + ')' : '') + ' ist der ' + de(nah.frist) + ' als Frist oder Termin genannt.';
       if (rest < 0) return {gruppe:'handeln', farbe:'rot', kurz:'Frist abgelaufen', ueber:true, schritt:'Schreiben prüfen', zusatz:'Frist war am ' + de(nah.frist), tipp: wo + ' Dieser Tag ist vorbei. Ist die Sache erledigt, den Eintrag im Verlauf als erledigt markieren.'};
       return {gruppe:'handeln', farbe: rest <= 7 ? 'gelb' : 'grau', kurz: rest === 0 ? 'Frist endet heute' : rest === 1 ? 'Frist endet morgen' : 'Frist in ' + rest + ' Tagen', schritt:'Auf das Schreiben reagieren', zusatz:'bis ' + de(nah.frist), tipp: wo + ' Was verlangt wird, steht im Schreiben. Ist die Sache erledigt, den Eintrag im Verlauf als erledigt markieren.'}; }
-    if (!v) return f.eintraege.length ? {gruppe:'laeuft', farbe:'grau', kurz:'In Arbeit', schritt:'Unterlagen vollständig halten', zusatz:'', tipp:'Jedes neue Schreiben und jede Zahlung hier eintragen, am einfachsten gleich mit dem Beleg.'}
-      : {gruppe:'laeuft', farbe:'grau', kurz:'Angelegt', schritt:'Unterlagen eintragen', zusatz:'', tipp:'Der Fall ist angelegt. Jetzt die Schreiben und Zahlungen eintragen, am einfachsten gleich mit dem Beleg. Datum, Absender, Betrag und Aktenzeichen werden dabei ausgelesen.'};
+    if (!v) return f.eintraege.length ? {gruppe:'laeuft', farbe:'grau', kurz:'In Arbeit', schritt:'Unterlagen vollständig halten', zusatz:'', tipp:'Jedes neue Schreiben und jede Zahlung hier eintragen, am einfachsten gleich mit dem Beleg. Die Schreiben an die Gegenseite liegen rechts bereit.'}
+      : {gruppe:'laeuft', farbe:'grau', kurz:'Angelegt', schritt:'Unterlagen eintragen', zusatz:'', tipp:'Der Fall ist angelegt. Vorhandene Schreiben und Zahlungen eintragen, am einfachsten gleich mit dem Beleg. Fehlen die Unterlagen noch, zuerst die Forderungsaufstellung verlangen.'};
+    if (f.bereich === 'inkasso'){ const z = v.antwort_am ? 'Antwort vom ' + de(v.antwort_am) : '', r = tage(heute, v.frist);
+      if (v.ergebnis === 'abgelehnt') return {gruppe:'handeln', farbe:'rot', kurz:'Abgelehnt', schritt:'Weiteres Vorgehen klären', zusatz: z, tipp:'Die Gegenseite hat abgelehnt. Möglich sind ein neuer Vorschlag oder anwaltlicher Rat.'};
+      if (v.ergebnis === 'rueckfrage') return {gruppe:'handeln', farbe:'gelb', kurz:'Rückfrage', schritt:'Antworten', zusatz: z, tipp:'Die Gegenseite hat nachgefragt oder ein Gegenangebot gemacht. Das Schreiben als Eintrag ablegen und antworten.'};
+      if (v.ergebnis === 'teilweise') return {gruppe:'handeln', farbe:'gelb', kurz:'Teilweise erledigt', schritt:'Offenen Rest klären', zusatz: z, tipp:'Ein Teil ist erledigt. Für den Rest erneut schreiben.'};
+      if (v.antwort_am) return {gruppe:'handeln', farbe:'gelb', kurz:'Antwort erhalten', schritt:'Ergebnis eintragen', zusatz: z, tipp:'Bitte noch auswählen, was die Antwort ergeben hat.'};
+      if (r < 0) return {gruppe:'handeln', farbe:'rot', kurz:'Frist abgelaufen', ueber:true, schritt:'Nachfassen', zusatz:'seit ' + (r === -1 ? 'einem Tag' : -r + ' Tagen') + ' ohne Antwort', tipp:'Auf das Schreiben vom ' + de(v.verschickt) + ' ist keine Antwort eingetragen. Die Erinnerung liegt bereit.'};
+      return {gruppe:'laeuft', farbe: r <= 7 ? 'gelb' : 'grau', kurz: r <= 7 ? 'Frist in ' + r + ' Tagen' : 'Läuft', schritt:'Abwarten', zusatz:'Antwort bis ' + de(v.frist), tipp:'Die Antwort wird bis zum ' + de(v.frist) + ' erwartet.'}; }
     if (v.ergebnis === 'abgelehnt') return {gruppe:'handeln', farbe:'rot', kurz:'Abgelehnt', schritt:'Begründung verlangen', zusatz: v.antwort_am ? 'Antwort vom ' + de(v.antwort_am) : '', tipp:'Die Begründung prüfen. Mögliche nächste Schritte sind die Nachfrage nach Begründung und Nachweisen oder eine Beschwerde bei der Datenschutz-Aufsichtsbehörde, bei der SCHUFA auch deren Schlichtungsstelle (Ombudsmann).'};
     if (v.ergebnis === 'rueckfrage') return {gruppe:'handeln', farbe:'gelb', kurz:'Rückfrage', schritt:'Unterlagen nachreichen', zusatz: v.antwort_am ? 'Antwort vom ' + de(v.antwort_am) : '', tipp:'Die Gegenseite hat nachgefragt. Fehlende Angaben oder Belege nachreichen.'};
     if (v.ergebnis === 'teilweise') return {gruppe:'handeln', farbe:'gelb', kurz:'Teilweise erledigt', schritt:'Offenen Rest verlangen', zusatz: v.antwort_am ? 'Antwort vom ' + de(v.antwort_am) : '', tipp:'Für den offenen Rest erneut schreiben und auf die erste Antwort verweisen.'};
@@ -498,7 +517,38 @@
   const el = (tag, attr, ...kinder) => { const e = document.createElement(tag); for (const k in (attr || {})){ if (k === 'text') e.textContent = attr[k]; else if (k === 'klasse') e.className = attr[k]; else e.setAttribute(k, attr[k]); } e.append(...kinder.filter(x => x !== null && x !== undefined)); return e; };
   const feld = (id, titel, typ, wert, breite) => { const i = el('input', {type: typ, id}); i.value = wert || ''; const f = el('div', {klasse: 'f'}, el('label', {for: id, text: titel}), i); if (breite) f.style.maxWidth = breite; return [f, i]; };
   async function akteRuf(pfad, daten, meldung, wo){ const a = await ruf(pfad, daten); if (!a.ok){ (wo || $('akte-meld')).textContent = a.d.fehler === 'datei' ? 'Die Datei konnte nicht abgelegt werden. Möglich sind PDF, JPG und PNG bis 8 MB.' : a.d.fehler === 'voll' ? 'Mehr geht hier nicht: Die Grenze für diesen Bereich ist erreicht.' : fehler(a); return false; } akte = a.d.faelle; fuelle(); $('akte-meld').textContent = meldung; return true; }
+  function inkassoBriefe(f){
+    const bd = ich.briefdaten || {}, name = (ich.vorname + ' ' + ich.nachname).trim(), v = f.briefe[f.briefe.length - 1];
+    const absender = [name, bd.strasse || '[Straße und Hausnummer]', (bd.plz && bd.ort) ? bd.plz + ' ' + bd.ort : '[Postleitzahl und Ort]'].concat(ich.mitglied ? ['Mitglied im Financial Navigator'] : []).join('\n');
+    const heute = new Date(); heute.setHours(12, 0, 0, 0); const dt = d => d.toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric'}), bis = dt(new Date(heute.getTime() + 14 * 86400000));
+    const gegen = f.beteiligte.find(b => b.rolle === 'Inkassobüro') || f.beteiligte.find(b => b.rolle === 'Kanzlei') || f.beteiligte.find(b => b.rolle === 'Gläubiger') || f.beteiligte[0] || {name: f.gegenueber, az: ''};
+    const empf = (gegen.name || f.gegenueber || '[Empfänger]') + '\n[Anschrift]', zeichen = gegen.az ? 'Ihr Zeichen ' + azListe(gegen.az)[0] + ': ' : '';
+    const gef = f.eintraege.filter(e => (e.art === 'eingang' || e.art === 'gericht') && e.betrag).slice(-1)[0], betrag = gef ? gef.betrag : f.forderung;
+    const blatt = (betr, abs) => [absender, empf, (bd.ort || '[Ort]') + ', ' + dt(heute), zeichen + betr, 'Sehr geehrte Damen und Herren,'].concat(abs, ['Mit freundlichen Grüßen', '\n' + name]);
+    const eur = t => { const c = centAus(t); return c ? euro(c) : '[Betrag]'; }, tagDe = t => t ? de(t) : '[Datum]';
+    const schluss = ['Bitte bestätigen Sie mir nach Eingang der Zahlung schriftlich, dass die Forderung erledigt ist, und melden Sie die Erledigung allen Auskunfteien, denen die Forderung gemeldet wurde.',
+      'Diesen Vorschlag mache ich ohne Anerkennung einer Rechtspflicht. Kommt der Vergleich nicht zustande, lässt sich aus diesem Schreiben nichts herleiten. An den Vorschlag halte ich mich bis zum ' + bis + ' gebunden.'];
+    const warn = 'Ein Zahlungsangebot kann als Anerkenntnis der Forderung gewertet werden und die Verjährung neu beginnen lassen. Bei alten oder bestrittenen Forderungen vorher anwaltlich klären lassen. Wie hoch ein Angebot sein sollte, können und dürfen wir nicht beurteilen.';
+    const fF = {id: 'forderung', titel: 'Geforderter Betrag in €', wert: centEin(betrag)}, fG = {id: 'grund', titel: 'Begründung in eigenen Worten', wert: '', breit: true};
+    const aus = [];
+    if (v && !v.antwort_am && !v.ergebnis && tage(isoHeute(), v.frist) < 0) aus.push({kurz: 'Erinnerung', knopf: 'Erinnerung öffnen', teile: () => blatt('Erinnerung an mein Schreiben vom ' + de(v.verschickt), [
+      'auf mein Schreiben vom ' + de(v.verschickt) + ' („' + (v.kurz || v.titel) + '“) habe ich bis heute keine Antwort erhalten. Eine Kopie füge ich bei.', 'Ich bitte um Ihre Antwort bis zum ' + bis + '.'])});
+    aus.push({kurz: 'Forderungsaufstellung und Nachweise verlangen', knopf: 'Nachweise verlangen', teile: () => blatt('Forderungsaufstellung und Nachweise', [
+      'Sie machen gegen mich eine Forderung geltend' + (gef ? ', zuletzt ' + euro(gef.betrag) + ' laut Schreiben vom ' + de(gef.datum) : '') + '. Damit ich die Forderung prüfen kann, bitte ich um folgende Angaben und Unterlagen:',
+      '1. Name und Anschrift des ursprünglichen Gläubigers und des heutigen Inhabers der Forderung,\n2. Grund der Forderung mit Datum des Vertrags oder der Rechnung,\n3. eine Aufstellung der Forderung, getrennt nach Hauptforderung, Zinsen (mit Zinssatz und Zeitraum) und Kosten,\n4. eine Übersicht aller bisher verbuchten Zahlungen,\n5. einen Nachweis Ihrer Beauftragung oder der Abtretung der Forderung.',
+      'Ich bitte um Ihre Antwort bis zum ' + bis + '. Dieses Schreiben ist kein Anerkenntnis der Forderung.'])});
+    aus.push({kurz: 'Vergleich mit einer Einmalzahlung', knopf: 'Vergleich: Einmalzahlung', hinweis: warn, felder: [fF, {id: 'summe', titel: 'Angebotene Einmalzahlung in €', wert: ''}, fG], teile: w => blatt('Vorschlag für einen Vergleich', [
+      'Sie machen gegen mich eine Forderung in Höhe von ' + eur(w.forderung) + ' geltend. Den gesamten Betrag kann ich nicht aufbringen. ' + (w.grund.trim() || '[Begründung]'),
+      'Um die Sache abzuschließen, schlage ich Ihnen folgenden Vergleich vor: Ich zahle einmalig ' + eur(w.summe) + '. Mit dieser Zahlung sind alle Ansprüche aus dieser Sache einschließlich Zinsen und Kosten abgegolten.',
+      'Bitte stimmen Sie dem Vorschlag schriftlich zu. Innerhalb von 14 Tagen nach Eingang Ihrer Zustimmung überweise ich den Betrag.'].concat(schluss))});
+    aus.push({kurz: 'Vergleich mit Ratenzahlung', knopf: 'Vergleich: Raten', hinweis: warn, felder: [fF, {id: 'summe', titel: 'Vergleichssumme insgesamt in €', wert: ''}, {id: 'rate', titel: 'Monatliche Rate in €', wert: ''}, {id: 'beginn', titel: 'Erste Rate am', typ: 'date', wert: ''}, fG], teile: w => blatt('Vorschlag für einen Vergleich mit Ratenzahlung', [
+      'Sie machen gegen mich eine Forderung in Höhe von ' + eur(w.forderung) + ' geltend. Den gesamten Betrag kann ich nicht aufbringen. ' + (w.grund.trim() || '[Begründung]'),
+      'Um die Sache abzuschließen, schlage ich Ihnen folgenden Vergleich vor: Ich zahle insgesamt ' + eur(w.summe) + ' in monatlichen Raten von ' + eur(w.rate) + ', die erste Rate am ' + tagDe(w.beginn) + ', die weiteren jeweils einen Monat später. Mit der letzten Rate sind alle Ansprüche aus dieser Sache einschließlich Zinsen und Kosten abgegolten.',
+      'Solange ich die Raten zahle, berechnen Sie keine weiteren Zinsen und Kosten und leiten keine gerichtlichen Schritte ein. Bitte stimmen Sie dem Vorschlag schriftlich zu.'].concat(schluss))});
+    return aus;
+  }
   function folgebriefe(f){
+    if (f.bereich === 'inkasso') return f.abgeschlossen ? [] : inkassoBriefe(f);
     const v = f.briefe[f.briefe.length - 1], erster = f.briefe[0];
     if (!v || f.abgeschlossen || v.ergebnis === 'erledigt' || erster.titel.startsWith('S6')) return [];
     const bl = v.text.split('\n\n'), bl0 = erster.text.split('\n\n'), absender = bl[0] || '', empf = bl0[1] || erster.empfaenger, betreff = bl0[3] || erster.titel, name = absender.split('\n')[0];
@@ -618,12 +668,18 @@
     const folge = s.anwalt ? [] : folgebriefe(f), kn = el('div', {klasse: 'knoepfe'}), schau = el('div', {klasse: 'folge', hidden: ''});
     inh.append(el('div', {klasse: 'naechster ' + s.farbe}, el('p', {}, el('b', {text: 'Nächster Schritt: ' + s.schritt}), s.tipp), kn), schau);
     const zeige = i => { fallBrief = fallBrief === i ? -1 : i; kn.querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-expanded', String(j === fallBrief))); schau.textContent = ''; schau.hidden = fallBrief < 0; if (fallBrief < 0) return;
-      const fb = folge[fallBrief], bl = blattAus(fb.teile), m = el('p', {klasse: 'status', role: 'status'});
+      let fb = folge[fallBrief]; const werte = {}, eingaben = el('div', {klasse: 'zeile-f'}); (fb.felder || []).forEach(x => { werte[x.id] = x.wert || ''; });
+      const quelle = fb.teile, text = () => typeof quelle === 'function' ? quelle(werte) : quelle; let bl = blattAus(text());
+      (fb.felder || []).forEach(x => { const [fx, ix] = feld('fo-' + x.id, x.titel, x.typ || 'text', x.wert, x.breit ? '' : '190px'); if (x.breit){ fx.style.maxWidth = 'none'; fx.style.flexBasis = '100%'; ix.maxLength = 600; } else if (!x.typ) ix.inputMode = 'decimal';
+        ix.addEventListener('input', () => { werte[x.id] = ix.value; const neu = blattAus(text()); bl.replaceWith(neu); bl = neu; m.textContent = ''; }); eingaben.append(fx); });
+      fb = Object.assign({}, fb); Object.defineProperty(fb, 'teile', {get: text});
+      const m = el('p', {klasse: 'status', role: 'status'});
       const b1 = el('button', {type: 'button', klasse: 'zweit', text: 'Text kopieren'}), b2 = el('button', {type: 'button', klasse: 'zweit', text: 'Drucken'}), b3 = el('button', {type: 'button', text: 'Heute verschickt: zum Fall legen'});
       b1.addEventListener('click', async () => { try { await navigator.clipboard.writeText(fb.teile.join('\n\n')); m.textContent = 'Der Text ist kopiert.'; } catch(e){ m.textContent = 'Kopieren hat nicht funktioniert. Bitte den Text markieren und von Hand kopieren.'; } });
-      b2.addEventListener('click', () => { $('druckblatt').innerHTML = bl.innerHTML; document.body.classList.add('druck'); window.print(); });
-      b3.addEventListener('click', () => { fallBrief = -1; akteRuf('akte', {aktion: 'neu', fall: f.id, titel: fb.kurz, kurz: fb.kurz, empfaenger: fb.teile[1].split('\n')[0], text: fb.teile.join('\n\n'), verschickt: isoHeute(), art: 'Brief'}, 'Der Brief ist zum Fall gelegt, die neue Frist läuft.', m); });
-      schau.append(el('span', {klasse: 'etikett', text: fb.kurz}), bl, el('div', {klasse: 'knoepfe rechts'}, m, b1, b2, b3)); };
+      b2.addEventListener('click', () => { $('druckblatt').innerHTML = blattAus(fb.teile).innerHTML; document.body.classList.add('druck'); window.print(); });
+      b3.addEventListener('click', () => { if (/\[(Betrag|Datum|Begründung)\]/.test(fb.teile.join(' '))) return void (m.textContent = 'Bitte zuerst die Felder ausfüllen.'); fallBrief = -1; akteRuf('akte', {aktion: 'neu', fall: f.id, titel: fb.kurz, kurz: fb.kurz, empfaenger: fb.teile[1].split('\n')[0], text: fb.teile.join('\n\n'), verschickt: isoHeute(), art: 'Brief'}, 'Der Brief ist zum Fall gelegt, die neue Frist läuft.', m); });
+      schau.append(el('span', {klasse: 'etikett', text: fb.kurz}), fb.hinweis ? el('p', {klasse: 'klein warnzeile', text: fb.hinweis}) : null, (fb.felder || []).length ? eingaben : null);
+      const halter = el('div'); halter.append(bl); schau.append(halter, el('div', {klasse: 'knoepfe rechts'}, m, b1, b2, b3)); };
     folge.forEach((fb, i) => { const b = el('button', {type: 'button', klasse: i ? 'zweit' : '', text: fb.knopf, 'aria-expanded': 'false'}); b.addEventListener('click', () => zeige(i)); kn.append(b); });
     if (fallBrief >= 0 && fallBrief < folge.length){ const i = fallBrief; fallBrief = -1; zeige(i); } else fallBrief = -1;
     // Abgleich der Aktenzeichen
