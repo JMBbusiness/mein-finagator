@@ -186,3 +186,5 @@ button.schloss{display:inline-flex;gap:6px;align-items:center}
 .dateien li{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:6px;padding:5px 6px 5px 10px;font-size:13px}
 .dateien li a,.dateien li>span:first-child{margin-right:auto;overflow-wrap:anywhere}
 .dateien button{font-size:12px;padding:4px 10px;flex:none}
+.folge{display:flex;flex-direction:column;gap:8px}
+.vorgang .knoepfe button[aria-expanded="true"]{background:var(--knopf);color:var(--knopf-ink);border-color:var(--knopf)}
