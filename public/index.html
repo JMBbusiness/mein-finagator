@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein Financial Navigator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=5dc7a64dfd">
+<link rel="stylesheet" href="/seite.css?v=c07a674d19">
 </head>
 <body>
 <main>
@@ -60,6 +60,11 @@
 <nav class="reiter" aria-label="Bereiche">
   <a href="#uebersicht">Übersicht</a><a href="#check">Mein SCHUFA-Check</a><a href="#briefe">Briefe &amp; Akte</a><a href="#mitglied">Mitgliedschaft</a><a href="#daten">Meine Daten</a>
 </nav>
+
+<div class="adminleiste" id="admin-leiste" hidden role="group" aria-label="Ansicht für Verwalter">
+  <span><b>Ansicht testen.</b> Nur für Verwalter sichtbar.</span>
+  <div class="wahl"><button type="button" data-stufe="ohne">Ohne Kauf</button><button type="button" data-stufe="paket">Mit Briefpaket</button><button type="button" data-stufe="mitglied">Als Mitglied</button></div>
+</div>
 
 <div class="ansicht" id="v-uebersicht">
   <section class="gruss"><h2 id="u-gruss" tabindex="-1"></h2><div class="inhalt"><p id="u-text"></p></div></section>
@@ -204,6 +209,9 @@
     const du = ich.anrede === 'du', name = du ? ich.vorname : ich.vorname + ' ' + ich.nachname;
     try { localStorage.setItem('fn-anrede', ich.anrede); } catch(e){}
     $('kopf-marke').textContent = 'Mein Bereich';
+    $('admin-leiste').hidden = !ich.admin;
+    const stufe = ich.mitglied ? 'mitglied' : ich.briefpaket ? 'paket' : 'ohne';
+    document.querySelectorAll('#admin-leiste [data-stufe]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.stufe === stufe)));
     $('ich-wer').textContent = 'Angemeldet: ' + ich.email;
     bildSetzen();
     $('u-gruss').textContent = du ? 'Hallo ' + name : 'Guten Tag ' + name;
@@ -545,6 +553,10 @@
     if (!a.ok) return void ($('d-status').textContent = fehler(a));
     ich = a.d; fuelle(); $('d-status').textContent = 'Gespeichert.';
   });
+  document.querySelectorAll('#admin-leiste [data-stufe]').forEach(b => b.addEventListener('click', async () => {
+    const a = await ruf('ansicht', {stufe: b.dataset.stufe}); if (!a.ok) return;
+    await lade();
+  }));
   $('akte-knopf').addEventListener('click', () => { if (!ich.mitglied) location.hash = '#mitglied'; });
   const merke = ja => async () => { const a = await ruf('vormerken', {ja}); if (!a.ok) return void ($('m-status').textContent = fehler(a)); ich = a.d; fuelle();
     $('m-status').textContent = ja ? an('Vorgemerkt. Sobald der Verein besteht, {bekommst du|bekommen Sie} das Angebot per E-Mail.') : 'Die Vormerkung ist zurückgenommen.'; };

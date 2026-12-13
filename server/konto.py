@@ -6,7 +6,7 @@ Protokolliert keine E-Mail-Adressen, Codes oder Links, nur Schritt und Fehlerart
 
 Aufruf als Dienst:   konto.py
 Verwaltung:          konto.py anlegen <email> <vorname> <nachname> <du|sie> [briefpaket] [mitglied]
-                     konto.py mitglied <email> <0|1>     (ebenso: briefpaket)
+                     konto.py mitglied <email> <0|1>     (ebenso: briefpaket, admin)
                      konto.py liste
                      konto.py loeschen <email>
                      konto.py testmail <email>
@@ -75,7 +75,7 @@ def einrichten():
         ''')
         vorhanden = {z['name'] for z in v.execute('PRAGMA table_info(konten)')}
         for name, art in (('bild', 'BLOB'), ('bild_stand', 'INTEGER NOT NULL DEFAULT 0'), ('check_json', 'TEXT'), ('check_stand', 'INTEGER NOT NULL DEFAULT 0'),
-                          ('neu_email', 'TEXT'), ('neu_code_hash', 'TEXT'), ('neu_ablauf', 'INTEGER NOT NULL DEFAULT 0'), ('neu_versuche', 'INTEGER NOT NULL DEFAULT 0'), ('brief_json', 'TEXT'), ('vormerkung', 'INTEGER NOT NULL DEFAULT 0')):
+                          ('neu_email', 'TEXT'), ('neu_code_hash', 'TEXT'), ('neu_ablauf', 'INTEGER NOT NULL DEFAULT 0'), ('neu_versuche', 'INTEGER NOT NULL DEFAULT 0'), ('brief_json', 'TEXT'), ('vormerkung', 'INTEGER NOT NULL DEFAULT 0'), ('admin', 'INTEGER NOT NULL DEFAULT 0')):
             if name not in vorhanden: v.execute('ALTER TABLE konten ADD COLUMN %s %s' % (name, art))
 
 
@@ -229,7 +229,7 @@ class Dienst(BaseHTTPRequestHandler):
             angaben = json.loads(k['brief_json']) if k['brief_json'] else {}
         except Exception:
             angaben = {}
-        return {'briefdaten': angaben, 'vorgemerkt': bool(k['vormerkung']), 'angemeldet': True, 'vorname': k['vorname'], 'nachname': k['nachname'], 'anrede': k['anrede'], 'email': k['email'],
+        return {'admin': bool(k['admin']), 'briefdaten': angaben, 'vorgemerkt': bool(k['vormerkung']), 'angemeldet': True, 'vorname': k['vorname'], 'nachname': k['nachname'], 'anrede': k['anrede'], 'email': k['email'],
                 'briefpaket': bool(k['briefpaket']), 'mitglied': bool(k['mitglied']), 'bild': k['bild_stand'] if k['bild'] else 0,
                 'check_stand': k['check_stand'] if k['check_json'] else 0,
                 'neu_email': k['neu_email'] if k['neu_email'] and k['neu_ablauf'] > time.time() else ''}
@@ -281,7 +281,7 @@ class Dienst(BaseHTTPRequestHandler):
             if pfad == '/konto/einloesen': return self.einloesen(d)
             eigene = {'/konto/daten': self.daten, '/konto/email': self.email, '/konto/email-code': self.email_code,
                       '/konto/bild': self.bild, '/konto/check': self.check, '/konto/briefdaten': self.briefdaten, '/konto/vormerken': self.vormerken,
-                      '/konto/akte': self.akte, '/konto/akte-datei': self.akte_datei}
+                      '/konto/akte': self.akte, '/konto/akte-datei': self.akte_datei, '/konto/ansicht': self.ansicht}
             if pfad not in eigene: return self.antwort(404, {'fehler': 'unbekannt'})
             with db() as v:
                 k = self.konto(v)
@@ -395,6 +395,14 @@ class Dienst(BaseHTTPRequestHandler):
         v.execute('UPDATE konten SET brief_json=? WHERE id=?', (json.dumps(angaben, ensure_ascii=False), k['id']))
         self.fertig(v, k)
 
+    def ansicht(self, v, k, d):
+        # Nur für Konten mit Verwalter-Kennzeichen: die eigene Ansicht umschalten (ohne Kauf, mit Briefpaket, als Mitglied).
+        if not k['admin']: return self.antwort(403, {'fehler': 'verwalter'})
+        stufe = d.get('stufe')
+        if stufe not in ('ohne', 'paket', 'mitglied'): return self.antwort(400, {'fehler': 'angaben'})
+        v.execute('UPDATE konten SET briefpaket=?, mitglied=? WHERE id=?', (int(stufe != 'ohne'), int(stufe == 'mitglied'), k['id']))
+        self.fertig(v, k)
+
     def vormerken(self, v, k, d):
         v.execute('UPDATE konten SET vormerkung=? WHERE id=?', (int(time.time()) if d.get('ja') else 0, k['id']))
         self.fertig(v, k)
@@ -498,7 +506,7 @@ def verwaltung(arg):
                          ON CONFLICT(email) DO UPDATE SET vorname=excluded.vorname, nachname=excluded.nachname, anrede=excluded.anrede,
                          briefpaket=excluded.briefpaket, mitglied=excluded.mitglied''', (email, vor, nach, anrede, paket, mitglied, int(time.time())))
             print('Konto gespeichert:', email)
-        elif was in ('mitglied', 'briefpaket') and len(arg) == 3 and arg[2] in ('0', '1'):
+        elif was in ('mitglied', 'briefpaket', 'admin') and len(arg) == 3 and arg[2] in ('0', '1'):
             n = v.execute('UPDATE konten SET %s=? WHERE email=?' % was, (int(arg[2]), arg[1].strip().lower())).rowcount
             print(('%s=%s gesetzt für' % (was.capitalize(), arg[2])) if n else 'Kein Konto mit dieser Adresse:', arg[1])
         elif was == 'liste':

@@ -188,3 +188,9 @@ button.schloss{display:inline-flex;gap:6px;align-items:center}
 .dateien button{font-size:12px;padding:4px 10px;flex:none}
 .folge{display:flex;flex-direction:column;gap:8px}
 .vorgang .knoepfe button[aria-expanded="true"]{background:var(--knopf);color:var(--knopf-ink);border-color:var(--knopf)}
+/* Umschalter für Verwalter */
+.adminleiste{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px dashed var(--gold);border-radius:8px;padding:6px 10px;font-size:12.5px;color:var(--muted)}
+.adminleiste .wahl button{border:0;border-radius:0;background:transparent;color:var(--ink);font:500 12.5px var(--body);padding:0 12px;height:100%}
+.adminleiste .wahl button+button{border-left:1px solid var(--feld-rand)}
+.adminleiste .wahl button[aria-pressed="true"]{background:var(--knopf);color:var(--knopf-ink)}
+.adminleiste .wahl{height:28px}
