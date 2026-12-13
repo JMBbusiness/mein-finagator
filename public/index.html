@@ -56,6 +56,10 @@ button:disabled{opacity:.55;cursor:default}
 .raster .breit{grid-column:1/-1}
 .raster .schmal{max-width:160px}
 @media (max-width:540px){.raster{grid-template-columns:1fr}.raster .schmal{max-width:none}}
+.reihe3{display:grid;grid-template-columns:auto 1fr 1fr;gap:12px 14px}
+@media (max-width:540px){.reihe3{grid-template-columns:1fr}}
+.reihe3 .wahl label{height:36px;display:flex;align-items:center;padding-top:0;padding-bottom:0}
+@media (max-width:540px){.reihe3 .wahl label{height:40px}}
 .f{display:flex;flex-direction:column;gap:4px;min-width:0}
 .f label,.f legend,.etikett{font:600 12px var(--body);color:var(--muted);padding:0}
 .f input[type=text],.f input[type=email],.f input[type=date]{font:400 14px var(--body);height:36px;padding:0 10px;border:1px solid var(--feld-rand);border-radius:6px;background:var(--feld);color:var(--ink);width:100%;min-width:0}
@@ -244,9 +248,11 @@ button.schloss{display:inline-flex;gap:6px;align-items:center}
       <div class="inhalt">
         <p class="klein" id="d-wozu"></p>
         <div class="raster">
-          <div class="f"><label for="d-vor">Vorname</label><input id="d-vor" type="text" autocomplete="given-name" maxlength="80" required></div>
-          <div class="f"><label for="d-nach">Nachname</label><input id="d-nach" type="text" autocomplete="family-name" maxlength="80"></div>
-          <fieldset class="f breit"><legend>Anrede</legend><div class="wahl"><label><input type="radio" name="d-anrede" value="du">Du</label><label><input type="radio" name="d-anrede" value="sie">Sie</label></div></fieldset>
+          <div class="breit reihe3">
+            <fieldset class="f"><legend>Anrede</legend><div class="wahl"><label><input type="radio" name="d-anrede" value="du">Du</label><label><input type="radio" name="d-anrede" value="sie">Sie</label></div></fieldset>
+            <div class="f"><label for="d-vor">Vorname</label><input id="d-vor" type="text" autocomplete="given-name" maxlength="80" required></div>
+            <div class="f"><label for="d-nach">Nachname</label><input id="d-nach" type="text" autocomplete="family-name" maxlength="80"></div>
+          </div>
           <div class="f breit"><label for="a-strasse">Straße und Hausnummer</label><input id="a-strasse" type="text" autocomplete="street-address" maxlength="120"></div>
           <div class="f schmal"><label for="a-plz">Postleitzahl</label><input id="a-plz" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="10"></div>
           <div class="f"><label for="a-ort">Ort</label><input id="a-ort" type="text" autocomplete="address-level2" maxlength="80"></div>
