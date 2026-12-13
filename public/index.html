@@ -97,7 +97,7 @@
         <li><b>Fristen im Blick.</b> Die Antwortfrist läuft mit, eine Ampel zeigt: läuft, endet bald, abgelaufen.</li>
         <li><b>Antworten ablegen.</b> Antwortschreiben und Belege als PDF oder Foto beim passenden Brief.</li>
         <li><b>Der passende Folgebrief.</b> Bleibt die Antwort aus oder kommt eine Ablehnung, liegt die Erinnerung, die Nachfrage oder die Beschwerde fertig ausgefüllt bereit.</li>
-        <li><b>Eine Akte für beides.</b> SCHUFA-Briefe und Inkasso-Briefe liegen in derselben Akte.</li>
+        <li><b>Das andere Briefpaket dazu.</b> Zum gekauften SCHUFA-Briefpaket kommt das Inkasso-Briefpaket, und umgekehrt. Beide liegen in derselben Akte.</li>
       </ul>
       <p class="status" id="akte-meld" role="status"></p>
       <ul class="vorgaenge" id="akte-liste"></ul>
@@ -113,9 +113,10 @@
         <li><b>Rückenwind im Brief.</b> <span id="m-v1"></span></li>
         <li><b>Die Akte.</b> <span id="m-v2"></span></li>
         <li><b>Folgebriefe und nächste Schritte.</b> <span id="m-v3"></span></li>
-        <li><b>Eine Mitgliedschaft für beides.</b> <span id="m-v4"></span></li>
+        <li><b>Das andere Briefpaket dazu.</b> <span id="m-v4"></span></li>
       </ul>
       <p class="preis" id="m-preis">97 € im Jahr</p>
+      <p class="klein" id="m-preis-zusatz">Zusätzlich zum Briefpaket für 27 €. Das zweite Briefpaket ist im Beitrag enthalten.</p>
       <p class="klein" id="m-grenze"></p>
       <p class="hinweis" id="m-gruendung">Der Verein wird gerade gegründet. Bis dahin ist das eine unverbindliche Vormerkung ohne Zahlung. Der Zusatz steht erst im Brief, wenn die Mitgliedschaft besteht.</p></div>
     <div class="aktionen" id="m-aktionen"><p class="status" id="m-status" role="status"></p><button type="button" class="zweit" id="m-zurueck" hidden>Vormerkung zurücknehmen</button><button type="button" id="m-knopf">Mitgliedschaft vormerken</button></div>
@@ -209,20 +210,20 @@
     $('u-text').textContent = an('Das ist {dein|Ihr} persönlicher Bereich. Hier {findest du|finden Sie} {deinen|Ihren} gespeicherten SCHUFA-Check, {deine|Ihre} Briefe und {deine|Ihre} Daten.');
     const e = check ? check.eintraege.length : 0;
     $('u-check').textContent = check ? (e===1 ? 'Ein Eintrag' : e + ' Einträge') + ' gespeichert, Stand ' + tag(ich.check_stand) + '.' : 'Noch kein Check gespeichert.';
-    $('u-mitglied').textContent = ich.mitglied ? 'Mitglied im Financial Navigator.' : ich.vorgemerkt ? 'Vorgemerkt. Der Verein wird gerade gegründet.' : an('Noch kein Mitglied. Mit Mitgliedschaft: Zusatz im Briefkopf und die Akte mit Fristen und Folgebriefen, für SCHUFA und Inkasso.');
+    $('u-mitglied').textContent = ich.mitglied ? 'Mitglied im Financial Navigator.' : ich.vorgemerkt ? 'Vorgemerkt. Der Verein wird gerade gegründet.' : an('Noch kein Mitglied. Mit Mitgliedschaft: die Akte mit Fristen und Folgebriefen, der Zusatz im Briefkopf und das Inkasso-Briefpaket dazu.');
     $('u-mitglied-knopf').textContent = ich.mitglied ? 'Öffnen' : 'Vorteile ansehen';
     $('m-stand').textContent = ich.mitglied ? an('{Du bist|Sie sind} Mitglied.') : ich.vorgemerkt ? an('{Du bist|Sie sind} vorgemerkt.') : '';
     $('m-stand').hidden = !$('m-stand').textContent;
-    $('m-text').textContent = an('Financial Navigator ist ein Verein für Menschen, die ihre SCHUFA- und Inkasso-Themen selbst in die Hand nehmen. Eine Mitgliedschaft schaltet beide Bereiche frei.');
+    $('m-text').textContent = an('Financial Navigator ist ein Verein für Menschen, die ihre SCHUFA- und Inkasso-Themen selbst in die Hand nehmen. Die Mitgliedschaft kommt zum Briefpaket hinzu: Sie bringt die Akte und das jeweils andere Briefpaket.');
     $('m-v1').textContent = an('{Deine|Ihre} Briefe tragen im Briefkopf den Zusatz „Mitglied im Financial Navigator“ mit Mitgliedsnummer.');
     $('m-v2').textContent = an('Zu jedem Brief {hältst du|halten Sie} fest, wann er verschickt wurde, {behältst|behalten} die Antwortfrist im Blick und {legst|legen} Antworten und Belege ab.' + (ich.mitglied ? ' Sie steht unter „Briefe & Akte“.' : ''));
     $('m-v3').textContent = an('Bleibt die Antwort aus oder kommt eine Ablehnung, liegt der passende Folgebrief fertig ausgefüllt bereit, dazu ein Hinweis, was als Nächstes üblich ist.');
-    $('m-v4').textContent = an('Sie gilt für SchufaHelp und InkassoHelp zusammen: Die Akte nimmt {deine|Ihre} SCHUFA-Briefe und {deine|Ihre} Inkasso-Briefe auf. Der Inkasso-Check ist in Vorbereitung.');
+    $('m-v4').textContent = an('Wer das SCHUFA-Briefpaket gekauft hat, bekommt als Mitglied das Inkasso-Briefpaket dazu, und umgekehrt. Beide liegen in derselben Akte. Der Inkasso-Check ist in Vorbereitung.');
     $('m-grenze').textContent = an('Die Briefe {schreibst und verschickst du|schreiben und verschicken Sie} weiterhin selbst. Der Verein vertritt {dich|Sie} nicht und prüft den Einzelfall nicht.');
-    $('m-gruendung').hidden = ich.mitglied; $('m-aktionen').hidden = ich.mitglied; $('m-preis').hidden = ich.mitglied;
+    $('m-gruendung').hidden = ich.mitglied; $('m-aktionen').hidden = ich.mitglied; $('m-preis').hidden = ich.mitglied; $('m-preis-zusatz').hidden = ich.mitglied;
     $('m-knopf').hidden = ich.vorgemerkt; $('m-zurueck').hidden = !ich.vorgemerkt;
     $('akte-marke').hidden = ich.mitglied; $('akte-vorteile').hidden = ich.mitglied; $('akte-aktionen').hidden = ich.mitglied; $('akte-fuss').hidden = !(ich.mitglied && akte.length);
-    $('akte-text').textContent = !ich.mitglied ? an('Mit der Akte {verwaltest du|verwalten Sie} {deine|Ihre} Briefe nach dem Versand. Sie gehört zur Mitgliedschaft und gilt für SCHUFA und Inkasso.')
+    $('akte-text').textContent = !ich.mitglied ? an('Mit der Akte {verwaltest du|verwalten Sie} {deine|Ihre} Briefe nach dem Versand. Sie gehört zur Mitgliedschaft. Mit ihr kommt auch das Inkasso-Briefpaket dazu.')
       : akte.length ? an('{Deine|Ihre} verschickten Briefe mit Frist und Antwort.') : an('Noch ist nichts in der Akte. Bei einem Brief oben „In die Akte legen“ wählen, sobald {du ihn verschickt hast|Sie ihn verschickt haben}.');
     zeichneAkte();
     // Briefpaket
