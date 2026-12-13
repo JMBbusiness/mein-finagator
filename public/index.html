@@ -87,8 +87,8 @@
     <nav class="ich-menue" id="ich-menue" aria-label="Mein Bereich" hidden>
       <div class="wer" id="ich-wer"></div>
       <a href="#uebersicht">Übersicht</a>
-      <a href="#briefe">Mein Briefpaket</a>
       <a href="#check">Mein SCHUFA-Check</a>
+      <a href="#briefe">Mein Briefpaket</a>
       <a href="#daten">Meine Daten</a>
       <button type="button" id="k-ab">Abmelden</button>
     </nav>
@@ -131,14 +131,14 @@
 
 <div id="bereich" hidden>
 <nav class="reiter" aria-label="Bereiche">
-  <a href="#uebersicht">Übersicht</a><a href="#briefe">Mein Briefpaket</a><a href="#check">Mein SCHUFA-Check</a><a href="#daten">Meine Daten</a>
+  <a href="#uebersicht">Übersicht</a><a href="#check">Mein SCHUFA-Check</a><a href="#briefe">Mein Briefpaket</a><a href="#daten">Meine Daten</a>
 </nav>
 
 <div class="ansicht" id="v-uebersicht">
   <section><h2 id="u-gruss" tabindex="-1"></h2><p id="u-text"></p></section>
   <div class="karten">
-    <section class="karte"><h2>Mein Briefpaket</h2><p id="u-briefe"></p><a class="knopf zweit" href="#briefe">Öffnen</a></section>
     <section class="karte"><h2>Mein SCHUFA-Check</h2><p id="u-check"></p><a class="knopf zweit" href="#check">Öffnen</a></section>
+    <section class="karte"><h2>Mein Briefpaket</h2><p id="u-briefe"></p><a class="knopf zweit" href="#briefe">Öffnen</a></section>
     <section class="karte"><h2>Mitgliedschaft</h2><p id="u-mitglied"></p></section>
   </div>
 </div>
@@ -217,7 +217,7 @@
 (function(){
   const $ = id => document.getElementById(id);
   const MANN = $('p-bild').innerHTML;
-  const ANSICHTEN = ['uebersicht','briefe','check','daten'];
+  const ANSICHTEN = ['uebersicht','check','briefe','daten'];
   const FARBEN = {rot:'Rot', gelb:'Gelb', gruen:'Grün', grau:'Grau'};
   const FEHLER = {zuviel:'Zu viele Versuche. Bitte in einer Stunde noch einmal probieren.', email:'Bitte eine gültige E-Mail-Adresse eintragen, zum Beispiel name@beispiel.de.',
     ungueltig:'Der Code oder Link ist falsch oder abgelaufen. Bitte einen neuen anfordern.', versand:'Die E-Mail konnte nicht verschickt werden. Bitte später noch einmal probieren.',
@@ -245,7 +245,7 @@
     $('ich-wer').textContent = 'Angemeldet: ' + ich.email;
     bildSetzen();
     $('u-gruss').textContent = du ? 'Hallo ' + name : 'Guten Tag ' + name;
-    $('u-text').textContent = an('Das ist {dein|Ihr} persönlicher Bereich. Hier {findest du|finden Sie} {dein|Ihr} Briefpaket, {deinen|Ihren} gespeicherten SCHUFA-Check und {deine|Ihre} Daten.');
+    $('u-text').textContent = an('Das ist {dein|Ihr} persönlicher Bereich. Hier {findest du|finden Sie} {deinen|Ihren} gespeicherten SCHUFA-Check, {dein|Ihr} Briefpaket und {deine|Ihre} Daten.');
     const e = check ? check.eintraege.length : 0;
     $('u-check').textContent = check ? (e===1 ? 'Ein Eintrag' : e + ' Einträge') + ' gespeichert, Stand ' + tag(ich.check_stand) + '.' : 'Noch kein Check gespeichert.';
     $('u-mitglied').textContent = ich.mitglied ? 'Mitglied im Financial Navigator.' : 'Keine Mitgliedschaft.';
