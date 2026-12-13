@@ -60,7 +60,7 @@ def einrichten():
         ''')
         vorhanden = {z['name'] for z in v.execute('PRAGMA table_info(konten)')}
         for name, art in (('bild', 'BLOB'), ('bild_stand', 'INTEGER NOT NULL DEFAULT 0'), ('check_json', 'TEXT'), ('check_stand', 'INTEGER NOT NULL DEFAULT 0'),
-                          ('neu_email', 'TEXT'), ('neu_code_hash', 'TEXT'), ('neu_ablauf', 'INTEGER NOT NULL DEFAULT 0'), ('neu_versuche', 'INTEGER NOT NULL DEFAULT 0'), ('brief_json', 'TEXT')):
+                          ('neu_email', 'TEXT'), ('neu_code_hash', 'TEXT'), ('neu_ablauf', 'INTEGER NOT NULL DEFAULT 0'), ('neu_versuche', 'INTEGER NOT NULL DEFAULT 0'), ('brief_json', 'TEXT'), ('vormerkung', 'INTEGER NOT NULL DEFAULT 0')):
             if name not in vorhanden: v.execute('ALTER TABLE konten ADD COLUMN %s %s' % (name, art))
 
 
@@ -214,7 +214,7 @@ class Dienst(BaseHTTPRequestHandler):
             angaben = json.loads(k['brief_json']) if k['brief_json'] else {}
         except Exception:
             angaben = {}
-        return {'briefdaten': angaben, 'angemeldet': True, 'vorname': k['vorname'], 'nachname': k['nachname'], 'anrede': k['anrede'], 'email': k['email'],
+        return {'briefdaten': angaben, 'vorgemerkt': bool(k['vormerkung']), 'angemeldet': True, 'vorname': k['vorname'], 'nachname': k['nachname'], 'anrede': k['anrede'], 'email': k['email'],
                 'briefpaket': bool(k['briefpaket']), 'mitglied': bool(k['mitglied']), 'bild': k['bild_stand'] if k['bild'] else 0,
                 'check_stand': k['check_stand'] if k['check_json'] else 0,
                 'neu_email': k['neu_email'] if k['neu_email'] and k['neu_ablauf'] > time.time() else ''}
@@ -252,7 +252,7 @@ class Dienst(BaseHTTPRequestHandler):
             if pfad == '/konto/anfordern': return self.anfordern(d)
             if pfad == '/konto/einloesen': return self.einloesen(d)
             eigene = {'/konto/daten': self.daten, '/konto/email': self.email, '/konto/email-code': self.email_code,
-                      '/konto/bild': self.bild, '/konto/check': self.check, '/konto/briefdaten': self.briefdaten}
+                      '/konto/bild': self.bild, '/konto/check': self.check, '/konto/briefdaten': self.briefdaten, '/konto/vormerken': self.vormerken}
             if pfad not in eigene: return self.antwort(404, {'fehler': 'unbekannt'})
             with db() as v:
                 k = self.konto(v)
@@ -366,6 +366,10 @@ class Dienst(BaseHTTPRequestHandler):
         v.execute('UPDATE konten SET brief_json=? WHERE id=?', (json.dumps(angaben, ensure_ascii=False), k['id']))
         self.fertig(v, k)
 
+    def vormerken(self, v, k, d):
+        v.execute('UPDATE konten SET vormerkung=? WHERE id=?', (int(time.time()) if d.get('ja') else 0, k['id']))
+        self.fertig(v, k)
+
     def bild(self, v, k, d):
         roh = str(d.get('daten', ''))
         if not roh:
@@ -404,7 +408,7 @@ def verwaltung(arg):
             print('Konto gespeichert:', email)
         elif was == 'liste':
             for k in v.execute('SELECT * FROM konten ORDER BY id'):
-                print('%d  %s  %s %s  %s  Briefpaket=%d  Mitglied=%d' % (k['id'], k['email'], k['vorname'], k['nachname'], k['anrede'], k['briefpaket'], k['mitglied']))
+                print('%d  %s  %s %s  %s  Briefpaket=%d  Mitglied=%d  Vormerkung=%s' % (k['id'], k['email'], k['vorname'], k['nachname'], k['anrede'], k['briefpaket'], k['mitglied'], time.strftime('%d.%m.%Y', time.localtime(k['vormerkung'])) if k['vormerkung'] else 'nein'))
         elif was == 'loeschen' and len(arg) == 2:
             n = v.execute('DELETE FROM konten WHERE email=?', (arg[1].strip().lower(),)).rowcount
             print('Gelöscht:' if n else 'Kein Konto mit dieser Adresse:', arg[1])

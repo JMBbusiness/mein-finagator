@@ -95,7 +95,23 @@ fieldset.f{border:0;margin:0;padding:0}
 .eintraege li:first-child{border-top:0;padding-top:0}
 .eintraege .zeile{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .pille{font:600 11px var(--body);border-radius:4px;padding:1px 7px}
+/* Mitgliedschaft */
+.marke-m{display:inline-flex;gap:5px;align-items:center;font:600 11px var(--body);color:var(--gelb);background:var(--gelb-bg);border-radius:4px;padding:2px 8px;margin-left:8px;vertical-align:middle}
+.mitglied{border-top:3px solid var(--gold)}
+.vorteile{list-style:none;padding:0!important;display:flex;flex-direction:column;gap:8px}
+.vorteile li{padding-left:22px;position:relative}
+.vorteile li::before{content:"";position:absolute;left:2px;top:.5em;width:10px;height:5px;border-left:2px solid var(--gold);border-bottom:2px solid var(--gold);transform:rotate(-45deg)}
+.preis{font:700 20px var(--body);color:var(--head)}
+button.schloss{display:inline-flex;gap:6px;align-items:center}
 /* Briefe */
+.mreiter{display:flex;gap:4px;align-items:flex-end;overflow-x:auto;padding:0 0 0 1px;margin-bottom:-1px;position:relative;z-index:1;scrollbar-width:thin}
+.mreiter button{flex:none;display:flex;gap:6px;align-items:baseline;font:500 13px var(--body);color:var(--muted);background:var(--fuss);border:1px solid var(--line);border-top:3px solid var(--line);border-radius:8px 8px 0 0;padding:7px 14px 8px;filter:none}
+.mreiter button b{font-weight:700;color:var(--head)}
+.mreiter button:hover{color:var(--head);filter:none}
+.mreiter button[aria-selected="true"]{background:var(--paper);color:var(--head);font-weight:600;border-top-color:var(--gold);border-bottom-color:var(--paper)}
+.mreiter button[aria-selected="true"] b{color:var(--gold)}
+.mblatt{border-top-left-radius:0}
+.mblatt h3{font:600 15px var(--body);color:var(--head);margin:0}
 .blatt{background:#fff;color:#222;border:1px solid var(--line);border-radius:4px;padding:22px 24px;font-size:13px;line-height:1.5;display:flex;flex-direction:column;gap:10px;overflow-wrap:anywhere;max-height:420px;overflow-y:auto}
 .blatt p{margin:0;white-space:pre-line}
 .blatt .betreff{font-weight:700}
@@ -128,7 +144,8 @@ fieldset.f{border:0;margin:0;padding:0}
       <div class="wer" id="ich-wer"></div>
       <a href="#uebersicht">Übersicht</a>
       <a href="#check">Mein SCHUFA-Check</a>
-      <a href="#briefe">Mein Briefpaket</a>
+      <a href="#briefe">Briefe &amp; Akte</a>
+      <a href="#mitglied">Mitgliedschaft</a>
       <a href="#daten">Meine Daten</a>
       <button type="button" id="k-ab">Abmelden</button>
     </nav>
@@ -167,15 +184,15 @@ fieldset.f{border:0;margin:0;padding:0}
 
 <div id="bereich" hidden>
 <nav class="reiter" aria-label="Bereiche">
-  <a href="#uebersicht">Übersicht</a><a href="#check">Mein SCHUFA-Check</a><a href="#briefe">Mein Briefpaket</a><a href="#daten">Meine Daten</a>
+  <a href="#uebersicht">Übersicht</a><a href="#check">Mein SCHUFA-Check</a><a href="#briefe">Briefe &amp; Akte</a><a href="#mitglied">Mitgliedschaft</a><a href="#daten">Meine Daten</a>
 </nav>
 
 <div class="ansicht" id="v-uebersicht">
   <section class="gruss"><h2 id="u-gruss" tabindex="-1"></h2><div class="inhalt"><p id="u-text"></p></div></section>
   <div class="karten">
     <section class="karte"><h2>Mein SCHUFA-Check</h2><div class="inhalt"><p id="u-check"></p></div><div class="aktionen"><a class="knopf" href="#check">Öffnen</a></div></section>
-    <section class="karte"><h2>Mein Briefpaket</h2><div class="inhalt"><p id="u-briefe"></p></div><div class="aktionen"><a class="knopf" href="#briefe">Öffnen</a></div></section>
-    <section class="karte"><h2>Mitgliedschaft</h2><div class="inhalt"><p id="u-mitglied"></p></div></section>
+    <section class="karte"><h2>Briefe &amp; Akte</h2><div class="inhalt"><p id="u-briefe"></p></div><div class="aktionen"><a class="knopf" href="#briefe">Öffnen</a></div></section>
+    <section class="karte"><h2>Mitgliedschaft</h2><div class="inhalt"><p id="u-mitglied"></p></div><div class="aktionen"><a class="knopf" href="#mitglied" id="u-mitglied-knopf">Vorteile ansehen</a></div></section>
   </div>
 </div>
 
@@ -187,7 +204,7 @@ fieldset.f{border:0;margin:0;padding:0}
 </div>
 
 <div class="ansicht" id="v-briefe" hidden>
-  <section><h2 tabindex="-1">Mein Briefpaket</h2>
+  <section><h2 tabindex="-1">Briefe &amp; Akte</h2>
     <div class="inhalt"><p id="b-text"></p><p class="hinweis" id="b-hinweis" hidden></p>
       <form class="zeile-f" id="kp-form" hidden novalidate>
         <div class="f" style="max-width:200px"><label for="a-kopie">Datum der SCHUFA-Datenkopie</label><input id="a-kopie" type="date"></div>
@@ -199,6 +216,26 @@ fieldset.f{border:0;margin:0;padding:0}
   </section>
   <section class="entwurf" id="b-entwurf" hidden><div class="inhalt"><p class="klein"><b>Entwurf.</b> Die Brieftexte sind noch nicht anwaltlich geprüft. Text in eckigen Klammern bitte vor dem Versand selbst ausfüllen.</p></div></section>
   <div class="ansicht" id="b-briefe"></div>
+  <section id="akte"><h2>Akte: Versand und Fristen <span class="marke-m" id="akte-marke"><svg viewBox="0 0 24 24" aria-hidden="true" width="13" height="13"><path d="M7 10V8a5 5 0 0 1 10 0v2h1.2c.4 0 .8.4.8.8v8.400000000000002c0 .4-.4.8-.8.8H5.8a.8.8 0 0 1-.8-.8v-8.400000000000002c0-.4.4-.8.8-.8zm2.200000000000002 0h5.6V8a2.800000000000002 2.800000000000002 0 0 0-5.6 0z" fill="currentColor"/></svg> In der Mitgliedschaft enthalten</span></h2>
+    <div class="inhalt"><p id="akte-text"></p>
+      <ul><li>je Brief festhalten, wann er verschickt wurde</li><li>die Antwortfrist von einem Monat im Blick behalten</li><li>Antworten und Belege zum Brief ablegen</li></ul></div>
+    <div class="aktionen"><p class="status" id="akte-status" role="status"></p><button type="button" id="akte-knopf">Akte öffnen</button></div>
+  </section>
+</div>
+
+<div class="ansicht" id="v-mitglied" hidden>
+  <section class="mitglied"><h2 tabindex="-1">Mitgliedschaft im Financial Navigator</h2>
+    <div class="inhalt"><p id="m-stand" class="wert"></p><p id="m-text"></p>
+      <ul class="vorteile">
+        <li><b>Rückenwind im Brief.</b> <span id="m-v1"></span></li>
+        <li><b>Die Akte.</b> <span id="m-v2"></span></li>
+        <li><b>Tipps für die nächsten Schritte.</b> <span id="m-v3"></span></li>
+      </ul>
+      <p class="preis" id="m-preis">97 € im Jahr</p>
+      <p class="klein" id="m-grenze"></p>
+      <p class="hinweis" id="m-gruendung">Der Verein wird gerade gegründet. Bis dahin ist das eine unverbindliche Vormerkung ohne Zahlung. Der Zusatz steht erst im Brief, wenn die Mitgliedschaft besteht.</p></div>
+    <div class="aktionen" id="m-aktionen"><p class="status" id="m-status" role="status"></p><button type="button" class="zweit" id="m-zurueck" hidden>Vormerkung zurücknehmen</button><button type="button" id="m-knopf">Mitgliedschaft vormerken</button></div>
+  </section>
 </div>
 
 <div class="ansicht" id="v-daten" hidden>
@@ -253,14 +290,14 @@ fieldset.f{border:0;margin:0;padding:0}
 <script>
 (function(){
   const $ = id => document.getElementById(id);
-  const MANN = $('p-bild').innerHTML;
-  const ANSICHTEN = ['uebersicht','check','briefe','daten'];
+  const MANN = $('p-bild').innerHTML, SCHLOSS = $('akte-marke').querySelector('svg').outerHTML;
+  const ANSICHTEN = ['uebersicht','check','briefe','mitglied','daten'];
   const FARBEN = {rot:'Rot', gelb:'Gelb', gruen:'Grün', grau:'Grau'};
   const FEHLER = {zuviel:'Zu viele Versuche. Bitte in einer Stunde noch einmal probieren.', email:'Bitte eine gültige E-Mail-Adresse eintragen, zum Beispiel name@beispiel.de.',
     ungueltig:'Der Code oder Link ist falsch oder abgelaufen. Bitte einen neuen anfordern.', versand:'Die E-Mail konnte nicht verschickt werden. Bitte später noch einmal probieren.',
     mail:'Der Versand ist noch nicht eingerichtet.', gleich:'Das ist schon die aktuelle Adresse.', angaben:'Bitte Vorname und Anrede angeben, bei Sie auch den Nachnamen.',
     bild:'Das Bild konnte nicht übernommen werden. Bitte ein anderes versuchen.', anmelden:'Die Anmeldung ist abgelaufen. Bitte neu anmelden.'};
-  let ich = null, check = null, adresse = '';
+  let ich = null, check = null, adresse = '', gewaehlt = 0;
   const ruf = (pfad, daten) => fetch('/konto/' + pfad, daten === undefined ? {cache:'no-store', credentials:'same-origin'} :
     {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify(daten)})
     .then(r => r.json().then(d => ({ok:r.ok, status:r.status, d}), () => ({ok:false, status:r.status, d:{}})), () => ({ok:false, status:0, d:{}}));
@@ -282,16 +319,29 @@ fieldset.f{border:0;margin:0;padding:0}
     $('ich-wer').textContent = 'Angemeldet: ' + ich.email;
     bildSetzen();
     $('u-gruss').textContent = du ? 'Hallo ' + name : 'Guten Tag ' + name;
-    $('u-text').textContent = an('Das ist {dein|Ihr} persönlicher Bereich. Hier {findest du|finden Sie} {deinen|Ihren} gespeicherten SCHUFA-Check, {dein|Ihr} Briefpaket und {deine|Ihre} Daten.');
+    $('u-text').textContent = an('Das ist {dein|Ihr} persönlicher Bereich. Hier {findest du|finden Sie} {deinen|Ihren} gespeicherten SCHUFA-Check, {deine|Ihre} Briefe und {deine|Ihre} Daten.');
     const e = check ? check.eintraege.length : 0;
     $('u-check').textContent = check ? (e===1 ? 'Ein Eintrag' : e + ' Einträge') + ' gespeichert, Stand ' + tag(ich.check_stand) + '.' : 'Noch kein Check gespeichert.';
-    $('u-mitglied').textContent = ich.mitglied ? 'Mitglied im Financial Navigator.' : 'Keine Mitgliedschaft.';
+    $('u-mitglied').textContent = ich.mitglied ? 'Mitglied im Financial Navigator.' : ich.vorgemerkt ? 'Vorgemerkt. Der Verein wird gerade gegründet.' : an('Noch kein Mitglied. Mit Mitgliedschaft: Zusatz im Briefkopf und die Akte für Versand und Fristen.');
+    $('u-mitglied-knopf').textContent = ich.mitglied ? 'Öffnen' : 'Vorteile ansehen';
+    $('m-stand').textContent = ich.mitglied ? an('{Du bist|Sie sind} Mitglied.') : ich.vorgemerkt ? an('{Du bist|Sie sind} vorgemerkt.') : '';
+    $('m-stand').hidden = !$('m-stand').textContent;
+    $('m-text').textContent = an('Financial Navigator ist ein Verein für Menschen, die ihre SCHUFA- und Inkasso-Themen selbst in die Hand nehmen. Als Mitglied {gehst du|gehen Sie} nicht allein an die Sache.');
+    $('m-v1').textContent = an('{Deine|Ihre} Briefe tragen im Briefkopf den Zusatz „Mitglied im Financial Navigator“ mit Mitgliedsnummer.');
+    $('m-v2').textContent = an('Zu jedem Brief {hältst du|halten Sie} fest, wann er verschickt wurde, {behältst|behalten} die Antwortfrist im Blick und {legst|legen} Antworten und Belege ab.');
+    $('m-v3').textContent = an('Hinweise, was nach einer Antwort oder nach Fristablauf sinnvoll ist, passend zu {deiner|Ihrer} Auswertung.');
+    $('m-grenze').textContent = an('Die Briefe {schreibst und verschickst du|schreiben und verschicken Sie} weiterhin selbst. Der Verein vertritt {dich|Sie} nicht und prüft den Einzelfall nicht.');
+    $('m-gruendung').hidden = ich.mitglied; $('m-aktionen').hidden = ich.mitglied; $('m-preis').hidden = ich.mitglied;
+    $('m-knopf').hidden = ich.vorgemerkt; $('m-zurueck').hidden = !ich.vorgemerkt;
+    $('akte-marke').hidden = ich.mitglied;
+    $('akte-text').textContent = ich.mitglied ? an('In der Akte {verwaltest du|verwalten Sie} {deine|Ihre} Briefe nach dem Versand. Sie wird gerade gebaut und erscheint hier.') : an('Mit der Akte {verwaltest du|verwalten Sie} {deine|Ihre} Briefe nach dem Versand. Sie gehört zur Mitgliedschaft.');
+    $('akte-knopf').textContent = ich.mitglied ? 'Akte öffnen' : 'Mehr zur Mitgliedschaft'; $('akte-knopf').disabled = ich.mitglied;
     // Briefpaket
     $('b-knopf').textContent = ''; $('b-knopf').hidden = true; $('b-hinweis').textContent = ''; $('b-hinweis').hidden = true; $('b-briefe').textContent = '';
     const knopf = (text, ziel) => { const a = document.createElement('a'); a.className = 'knopf'; a.href = ziel; a.textContent = text; $('b-knopf').append(a); $('b-knopf').hidden = false; };
     const fertige = ich.briefpaket && check ? briefe() : [];
     $('kp-form').hidden = !fertige.length; $('b-entwurf').hidden = !fertige.length;
-    $('u-briefe').textContent = ich.briefpaket ? (fertige.length ? (fertige.length===1 ? 'Gekauft. Ein Brief liegt bereit.' : 'Gekauft. ' + fertige.length + ' Briefe liegen bereit.') : 'Gekauft. Für die Briefe fehlt noch der Check.') : 'Noch nicht gekauft.';
+    $('u-briefe').textContent = ich.briefpaket ? (fertige.length ? (fertige.length===1 ? 'Briefpaket gekauft. Ein Brief liegt bereit.' : 'Briefpaket gekauft. ' + fertige.length + ' Briefe liegen bereit.') : 'Briefpaket gekauft. Für die Briefe fehlt noch der Check.') : 'Noch kein Briefpaket gekauft.';
     if (!ich.briefpaket){
       $('b-text').textContent = an('{Du hast|Sie haben} noch kein Briefpaket gekauft. Der SCHUFA-Check zeigt, welche Briefe zu {deinen|Ihren} Einträgen passen.');
       knopf('Zum SCHUFA-Check', '/schufahelp/');
@@ -308,9 +358,21 @@ fieldset.f{border:0;margin:0;padding:0}
         if (fehlt.length){ h.append('Für den Briefkopf ' + (fehlt.length===1 ? 'fehlt' : 'fehlen') + ' noch: ' + fehlt.join(' und ') + '. '); const l = document.createElement('a'); l.href = '#daten'; l.textContent = 'Unter „Meine Daten“ ergänzen'; h.append(l, '. '); }
         if (!bd.kopie) h.append('Das Datum der Datenkopie bitte hier eintragen.');
       }
-      fertige.forEach(b => {
-        const sec = document.createElement('section'), h = document.createElement('h2'); h.textContent = b.titel; sec.append(h);
+      const mappe = document.createElement('div'); mappe.className = 'mappe';
+      const leiste = document.createElement('div'); leiste.className = 'mreiter'; leiste.setAttribute('role', 'tablist'); leiste.setAttribute('aria-label', 'Briefe');
+      const sec = document.createElement('section'); sec.className = 'mblatt';
+      mappe.append(leiste, sec); $('b-briefe').append(mappe);
+      const knoepfe = [], felder = [];
+      const zeige = (i, fokus) => { gewaehlt = i; knoepfe.forEach((k, j) => { k.setAttribute('aria-selected', String(j === i)); k.tabIndex = j === i ? 0 : -1; felder[j].hidden = j !== i; }); if (fokus) knoepfe[i].focus(); };
+      fertige.forEach((b, i) => {
+        const r = document.createElement('button'); r.type = 'button'; r.setAttribute('role', 'tab'); r.id = 'br-' + i; r.setAttribute('aria-controls', 'bf-' + i);
+        const nr = document.createElement('b'); nr.textContent = b.kurz.slice(0, 2); const nm = document.createElement('span'); nm.textContent = b.kurz.slice(3); r.append(nr, nm);
+        r.addEventListener('click', () => zeige(i));
+        r.addEventListener('keydown', ev => { const n = fertige.length; if (ev.key === 'ArrowRight'){ ev.preventDefault(); zeige((i + 1) % n, true); } else if (ev.key === 'ArrowLeft'){ ev.preventDefault(); zeige((i + n - 1) % n, true); } });
+        leiste.append(r); knoepfe.push(r);
+        const feld = document.createElement('div'); feld.id = 'bf-' + i; feld.setAttribute('role', 'tabpanel'); feld.setAttribute('aria-labelledby', 'br-' + i); felder.push(feld);
         const inh = document.createElement('div'); inh.className = 'inhalt';
+        const h = document.createElement('h3'); h.textContent = b.titel; inh.append(h);
         if (b.hinweis){ const p = document.createElement('p'); p.className = 'klein'; p.textContent = an(b.hinweis); inh.append(p); }
         const blatt = document.createElement('div'); blatt.className = 'blatt'; blatt.tabIndex = 0; blatt.setAttribute('role', 'group'); blatt.setAttribute('aria-label', 'Brieftext: ' + b.titel);
         b.teile.forEach(t => { const p = document.createElement('p'); if (t.art) p.className = t.art; p.textContent = t.text; blatt.append(p); });
@@ -320,8 +382,12 @@ fieldset.f{border:0;margin:0;padding:0}
         const st = document.createElement('p'); st.className = 'status'; st.setAttribute('role', 'status');
         k1.addEventListener('click', async () => { try { await navigator.clipboard.writeText(b.teile.map(t => t.text).join('\n\n')); st.textContent = 'Der Text ist kopiert.'; } catch(e){ st.textContent = 'Kopieren hat nicht funktioniert. Bitte den Text markieren und von Hand kopieren.'; } });
         k2.addEventListener('click', () => { $('druckblatt').innerHTML = blatt.innerHTML; document.body.classList.add('druck'); window.print(); });
-        inh.append(blatt); kn.append(st, k1, k2); sec.append(inh, kn); $('b-briefe').append(sec);
+        const k0 = document.createElement('button'); k0.type = 'button'; k0.className = 'zweit schloss';
+        if (ich.mitglied){ k0.textContent = 'Als verschickt merken'; k0.disabled = true; k0.title = 'Die Akte wird gerade gebaut.'; }
+        else { k0.innerHTML = SCHLOSS; k0.append('Als verschickt merken'); k0.setAttribute('aria-label', 'Als verschickt merken: in der Mitgliedschaft enthalten'); k0.addEventListener('click', () => { location.hash = '#mitglied'; }); }
+        inh.append(blatt); kn.append(st, k0, k1, k2); feld.append(inh, kn); sec.append(feld);
       });
+      zeige(Math.min(gewaehlt, fertige.length - 1));
     }
     const bd = ich.briefdaten || {};
     $('a-strasse').value = bd.strasse || ''; $('a-plz').value = bd.plz || ''; $('a-ort').value = bd.ort || ''; $('a-geb').value = bd.geburtsdatum || '';
@@ -378,40 +444,40 @@ fieldset.f{border:0;margin:0;padding:0}
         if (e.typ === 'anfrage') return 'Die Anfrage vom ' + de(d) + ' ist älter als ein Jahr. Ich beantrage nach Ziffer IV.6 der Verhaltensregeln der deutschen Wirtschaftsauskunfteien das Ende der Speicherung.';
         if (e.typ === 'sv') return 'Die Eintragung im Schuldnerverzeichnis vom ' + de(d) + ' liegt mehr als drei Jahre zurück. Die Speicherfrist nach Ziffer IV.2 a der Verhaltensregeln der deutschen Wirtschaftsauskunfteien ist abgelaufen.';
         return 'Der Vertrag ist seit dem ' + de(d) + ' erledigt. Die Speicherfrist von drei Jahren nach Ziffer IV.3 a der Verhaltensregeln der deutschen Wirtschaftsauskunfteien ist abgelaufen.'; };
-      aus.push({titel: 'S3 Löschung nach Fristablauf', hinweis: 'Zahlungsnachweis oder Beschluss über die Restschuldbefreiung als Kopie beilegen.',
+      aus.push({kurz: 'S3 Löschung', titel: 'S3 Löschung nach Fristablauf', hinweis: 'Zahlungsnachweis oder Beschluss über die Restschuldbefreiung als Kopie beilegen.',
         teile: blatt(SCHUFA, 'Löschung nach Ablauf der Speicherfrist, Ihre Datenkopie vom ' + kopie, [
           'in Ihrer Datenkopie vom ' + kopie + mz(xs, ' ist folgender Eintrag enthalten:', ' sind folgende Einträge enthalten:'), liste(xs, grund),
           'Ich verlange die Löschung ' + mz(xs, 'dieses Eintrags', 'dieser Einträge') + ' (Art. 17 Abs. 1 Buchstabe a DSGVO). Bitte unterrichten Sie die Empfänger der Daten (Art. 19 DSGVO) und bestätigen Sie mir die Löschung innerhalb eines Monats.', ident])});
     }
     xs = art('S2');
-    if (xs.length) aus.push({titel: 'S2 Falsche Daten berichtigen lassen', hinweis: 'Ohne Beleg fragt die Auskunftei beim meldenden Unternehmen nach. Ein Beleg beschleunigt die Sache deutlich.',
+    if (xs.length) aus.push({kurz: 'S2 Berichtigung', titel: 'S2 Falsche Daten berichtigen lassen', hinweis: 'Ohne Beleg fragt die Auskunftei beim meldenden Unternehmen nach. Ein Beleg beschleunigt die Sache deutlich.',
       teile: blatt(SCHUFA, 'Berichtigung unrichtiger Daten, Ihre Datenkopie vom ' + kopie, [
         'in Ihrer Datenkopie vom ' + kopie + ' sind folgende Angaben zu meiner Person unrichtig:', liste(xs, () => 'Richtig ist: [Korrektur]. Den Nachweis füge ich bei: [Beleg].'),
         'Ich verlange die unverzügliche Berichtigung (Art. 16 DSGVO). Bis die Richtigkeit geklärt ist, verlange ich die Einschränkung der Verarbeitung dieser Daten (Art. 18 Abs. 1 Buchstabe a DSGVO).',
         'Bitte unterrichten Sie die Empfänger, denen Sie die unrichtigen Daten übermittelt haben (Art. 19 DSGVO), und bestätigen Sie mir die Berichtigung innerhalb eines Monats mit einer aktualisierten Datenkopie.', ident])});
     xs = art('S4');
-    xs.forEach(x => aus.push({titel: 'S4 Erledigung nachmelden: an ' + (x.r.partner || 'den Vertragspartner'), hinweis: 'Erst verwenden, wenn die Forderung bezahlt ist. Zahlungsnachweis beilegen.',
+    xs.forEach(x => aus.push({kurz: 'S4 Erledigung · ' + (x.r.partner || 'Partner'), titel: 'S4 Erledigung nachmelden: an ' + (x.r.partner || 'den Vertragspartner'), hinweis: 'Erst verwenden, wenn die Forderung bezahlt ist. Zahlungsnachweis beilegen.',
       teile: blatt('[Name und Anschrift: ' + (x.r.partner || 'Vertragspartner') + ']', 'Bestätigung des Ausgleichs und Meldung an Auskunfteien, [Aktenzeichen]', [
         'die Forderung zum Aktenzeichen [Aktenzeichen] habe ich am [Datum der Zahlung] vollständig bezahlt. Den Zahlungsnachweis füge ich bei.',
         'Bitte bestätigen Sie mir den Ausgleich schriftlich mit Datum. Melden Sie die Erledigung außerdem unverzüglich an alle Auskunfteien, an die Sie die Forderung gemeldet haben (Art. 16 und 19 DSGVO). Ich bitte um Ihre Bestätigung bis zum [Datum in 14 Tagen].'])}));
-    if (xs.length) aus.push({titel: 'S4 Erledigung nachmelden: an die SCHUFA', hinweis: 'Erst verwenden, wenn die Forderung bezahlt ist. Zahlungsnachweis beilegen.',
+    if (xs.length) aus.push({kurz: 'S4 Erledigung · SCHUFA', titel: 'S4 Erledigung nachmelden: an die SCHUFA', hinweis: 'Erst verwenden, wenn die Forderung bezahlt ist. Zahlungsnachweis beilegen.',
       teile: blatt(SCHUFA, 'Erledigungsvermerk, Ihre Datenkopie vom ' + kopie, [
         'in Ihrer Datenkopie vom ' + kopie + mz(xs, ' wird folgender Eintrag als offen geführt:', ' werden folgende Einträge als offen geführt:'), liste(xs, () => 'Die Forderung wurde am [Datum der Zahlung] vollständig ausgeglichen. Den Nachweis füge ich bei.'),
         'Ich verlange die Berichtigung ' + mz(xs, 'des Eintrags', 'der Einträge') + ' um den Erledigungsvermerk mit diesem Datum (Art. 16 DSGVO). Bitte unterrichten Sie die Empfänger der Daten (Art. 19 DSGVO) und bestätigen Sie mir die Berichtigung innerhalb eines Monats.', ident])});
     xs = art('S5');
-    if (xs.length) aus.push({titel: 'S5 Bestrittene Forderung einschränken lassen', hinweis: 'Den Widerspruch an den Gläubiger und den Versandnachweis beilegen. Passt nicht, wenn ein Urteil oder Vollstreckungsbescheid vorliegt.',
+    if (xs.length) aus.push({kurz: 'S5 Bestritten', titel: 'S5 Bestrittene Forderung einschränken lassen', hinweis: 'Den Widerspruch an den Gläubiger und den Versandnachweis beilegen. Passt nicht, wenn ein Urteil oder Vollstreckungsbescheid vorliegt.',
       teile: blatt(SCHUFA, 'Bestrittene Forderung, Einschränkung der Verarbeitung, Ihre Datenkopie vom ' + kopie, [
         'in Ihrer Datenkopie vom ' + kopie + mz(xs, ' ist folgender Eintrag enthalten:', ' sind folgende Einträge enthalten:'),
         liste(xs, x => 'Diese Forderung bestreite ich. Ich habe ihr am [Datum des Widerspruchs] gegenüber ' + (x.r.partner || '[Vertragspartner]') + ' widersprochen. Eine Kopie meines Schreibens füge ich bei.'),
         'Die Verhaltensregeln der deutschen Wirtschaftsauskunfteien erfassen nur unbestrittene Forderungen. Ich bestreite die Richtigkeit der gespeicherten Daten und verlange die Einschränkung ihrer Verarbeitung, bis die Sache geklärt ist (Art. 18 Abs. 1 Buchstabe a DSGVO).',
         'Bitte prüfen Sie ' + mz(xs, 'den Eintrag', 'die Einträge') + ' beim meldenden Unternehmen, unterrichten Sie die bisherigen Empfänger (Art. 19 DSGVO) und bestätigen Sie mir die Einschränkung innerhalb eines Monats.', ident])});
-    art('S6').forEach(x => aus.push({titel: 'S6 Vorzeitige Löschung im Schuldnerverzeichnis' + (x.r.partner ? ': ' + x.r.partner : ''), hinweis: 'Empfänger ist das zentrale Vollstreckungsgericht {deines|Ihres} Bundeslandes. Mit der Löschbestätigung des Gerichts geht danach Brief S3 an die Auskunftei.',
+    art('S6').forEach(x => aus.push({kurz: 'S6 Schuldnerverzeichnis', titel: 'S6 Vorzeitige Löschung im Schuldnerverzeichnis' + (x.r.partner ? ': ' + x.r.partner : ''), hinweis: 'Empfänger ist das zentrale Vollstreckungsgericht {deines|Ihres} Bundeslandes. Mit der Löschbestätigung des Gerichts geht danach Brief S3 an die Auskunftei.',
       teile: blatt('[Zentrales Vollstreckungsgericht des Bundeslandes, Anschrift]', 'Antrag auf vorzeitige Löschung aus dem Schuldnerverzeichnis (§ 882e Abs. 3 ZPO)', [
         'im Schuldnerverzeichnis besteht zu meiner Person eine Eintragung aufgrund der Eintragungsanordnung vom ' + (de(x.e.stichtag || x.e.meldung) || '[Datum]') + ', Aktenzeichen [Aktenzeichen], Gläubiger ' + (x.r.partner || '[Name des Gläubigers]') + '.',
         'Die zugrunde liegende Forderung habe ich vollständig beglichen. Als Nachweis füge ich bei: [Bestätigung des Gläubigers oder quittierter Titel].',
         'Ich beantrage die vorzeitige Löschung der Eintragung nach § 882e Abs. 3 ZPO und bitte um eine schriftliche Bestätigung der Löschung.', ident])}));
     xs = art('S7');
-    if (xs.length) aus.push({titel: 'S7 Unbekannter Vertragspartner: Herkunft und Nachweis verlangen', hinweis: 'Für alle Einträge, deren Vertragspartner {du nicht kennst|Sie nicht kennen}.',
+    if (xs.length) aus.push({kurz: 'S7 Unbekannt', titel: 'S7 Unbekannter Vertragspartner: Herkunft und Nachweis verlangen', hinweis: 'Für alle Einträge, deren Vertragspartner {du nicht kennst|Sie nicht kennen}.',
       teile: blatt(SCHUFA, 'Herkunft und Nachweis von Einträgen, Ihre Datenkopie vom ' + kopie, [
         'in Ihrer Datenkopie vom ' + kopie + mz(xs, ' ist folgender Eintrag enthalten:', ' sind folgende Einträge enthalten:'), liste(xs),
         mz(xs, 'Dieser Vertragspartner ist mir nicht bekannt. Ich habe mit ihm keinen Vertrag geschlossen und keine Anfrage bei ihm veranlasst.', 'Diese Vertragspartner sind mir nicht bekannt. Ich habe mit ihnen keinen Vertrag geschlossen und keine Anfrage bei ihnen veranlasst.'),
@@ -471,6 +537,10 @@ fieldset.f{border:0;margin:0;padding:0}
     if (!a.ok) return void ($('d-status').textContent = fehler(a));
     ich = a.d; fuelle(); $('d-status').textContent = 'Gespeichert.';
   });
+  $('akte-knopf').addEventListener('click', () => { if (!ich.mitglied) location.hash = '#mitglied'; });
+  const merke = ja => async () => { const a = await ruf('vormerken', {ja}); if (!a.ok) return void ($('m-status').textContent = fehler(a)); ich = a.d; fuelle();
+    $('m-status').textContent = ja ? an('Vorgemerkt. Sobald der Verein besteht, {bekommst du|bekommen Sie} das Angebot per E-Mail.') : 'Die Vormerkung ist zurückgenommen.'; };
+  $('m-knopf').addEventListener('click', merke(true)); $('m-zurueck').addEventListener('click', merke(false));
   $('kp-form').addEventListener('submit', async ev => {
     ev.preventDefault(); const a = await ruf('briefdaten', angaben());
     if (!a.ok) return void ($('kp-status').textContent = fehler(a));
