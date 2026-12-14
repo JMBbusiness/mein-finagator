@@ -18,6 +18,7 @@ PORT = int(os.environ.get("EINLESEN_PORT", "8081"))
 MAX_BYTES = 24 * 1024 * 1024
 MAX_SEITEN = 30
 JE_ANFRAGE = 4
+MASS = os.environ.get("INFERENCE_MASS", "low")
 PRO_STUNDE = int(os.environ.get("EINLESEN_PRO_STUNDE", "400"))
 BILDTYPEN = {"image/jpeg", "image/png", "image/webp"}
 TYPEN = {"ausgeglichen", "offen", "rsb", "sv", "anfrage", "vertrag", "laufend", "unbekannt"}
@@ -229,19 +230,19 @@ def pdf_text(daten):
     except Exception:
         return ""
 
-def paket_lesen(paket, auftrag, geteilt=False, knapp=False):
+def paket_lesen(paket, auftrag, geteilt=False, knapp=False, mass=None):
     """Liest ein Paket Seiten. Antwortet der Dienst nicht rechtzeitig oder unlesbar, wird das Paket geteilt und jede Hälfte einzeln gelesen; eine einzelne Seite wird einmal wiederholt."""
     try:
-        return saeubern_beleg(frage_ki(paket, auftrag, 8000, 75 if geteilt else 90, knapp=geteilt or knapp))
+        return saeubern_beleg(frage_ki(paket, auftrag, 8000, 75 if geteilt else 90, knapp=geteilt or knapp, mass=mass))
     except urllib.error.HTTPError:
         raise
     except Exception as erster:
         if geteilt: raise
         print("einlesen: Paket mit %d Seiten wird neu gelesen (%s)" % (len(paket), type(erster).__name__), file=sys.stderr, flush=True)
-        if len(paket) < 2: return saeubern_beleg(frage_ki(paket, auftrag, 8000, 75, knapp=True))
+        if len(paket) < 2: return saeubern_beleg(frage_ki(paket, auftrag, 8000, 75, knapp=True, mass=mass))
         mitte = (len(paket) + 1) // 2
         def halb(p):
-            try: return paket_lesen(p, auftrag, True)
+            try: return paket_lesen(p, auftrag, True, mass=mass)
             except Exception as f: return f
         with ThreadPoolExecutor(max_workers=2) as werk:
             a, b = list(werk.map(halb, [paket[:mitte], paket[mitte:]]))
@@ -252,12 +253,12 @@ def paket_lesen(paket, auftrag, geteilt=False, knapp=False):
                 if x["datum"]: x["seite"] += mitte; belege.append(x)
         return {"lesbar": True, "belege": belege, "luecke": isinstance(a, Exception) or isinstance(b, Exception)}
 
-def lies_belege(bilder, name, text="", je=JE_ANFRAGE, knapp=False):
+def lies_belege(bilder, name, text="", je=JE_ANFRAGE, knapp=False, mass=None):
     """Liest bis zu BELEG_SEITEN Seiten in Paketen und fügt die gefundenen Schriftstücke zusammen."""
     auftrag = AUFTRAG_BELEG + "\n\nNutzer: " + (name or "nicht angegeben")
     bilder = bilder[:BELEG_SEITEN]; pakete = [bilder[i:i + je] for i in range(0, len(bilder), je)]
     def sicher(p):
-        try: return paket_lesen(p, auftrag, knapp=knapp)
+        try: return paket_lesen(p, auftrag, knapp=knapp, mass=mass)
         except Exception as f: return f
     with ThreadPoolExecutor(max_workers=4) as werk:
         teile = list(werk.map(sicher, pakete))
@@ -284,17 +285,18 @@ _ki_tor = threading.Semaphore(4)
 _ohne_denken = [True]
 _spur = []   # letzte auffällige Antworten: nur Endegrund und Längen, keine Inhalte
 
-def frage_ki(bilder, auftrag=AUFTRAG, laenge=8000, warten=120, knapp=False):
-    """knapp: zweiter Anlauf ohne langes Nachdenken des Modells, damit die Antwort nicht vor dem Ergebnis abbricht."""
+def frage_ki(bilder, auftrag=AUFTRAG, laenge=8000, warten=120, knapp=False, mass=None):
+    """Das Modell denkt vor der Antwort nach; ohne Vorgabe so lange, dass die Antwort abbrechen kann. Darum wird das Maß des Nachdenkens niedrig gesetzt (reasoning_effort). knapp: zweiter Anlauf, leicht verändert."""
+    mass = mass or MASS
     inhalt = [{"type": "text", "text": auftrag}]
     for mime, roh in bilder:
         inhalt.append({"type": "image_url", "image_url": {"url": "data:%s;base64,%s" % (mime, base64.b64encode(roh).decode())}})
     def baue(ohne_denken):
         k = {"model": MODELL, "temperature": 0.2 if knapp else 0, "max_tokens": laenge, "messages": [{"role": "user", "content": inhalt}]}
-        if ohne_denken: k["chat_template_kwargs"] = {"enable_thinking": False}
+        if ohne_denken: k["reasoning_effort"] = mass
         return urllib.request.Request(BASIS + "/chat/completions", data=json.dumps(k).encode(), method="POST",
                                       headers={"Content-Type": "application/json", "Authorization": "Bearer " + TOKEN})
-    anfrage = baue(knapp and _ohne_denken[0])
+    anfrage = baue(_ohne_denken[0])
     # Lehnt der Dienst wegen Überlast ab, zweimal mit Pause neu fragen. Mehr als vier Anfragen laufen nie gleichzeitig.
     start = time.time()
     for versuch in range(3):
@@ -304,9 +306,10 @@ def frage_ki(bilder, auftrag=AUFTRAG, laenge=8000, warten=120, knapp=False):
                     daten = json.loads(antwort.read())
             break
         except urllib.error.HTTPError as f:
-            if f.code in (400, 422) and knapp and _ohne_denken[0]:
+            if f.code in (400, 422) and _ohne_denken[0] and versuch == 0:
                 # der Dienst kennt den Schalter nicht: merken und ohne ihn fragen
-                _ohne_denken[0] = False; anfrage = baue(False); continue
+                if mass == MASS: _ohne_denken[0] = False
+                print("einlesen: Maß %s abgelehnt (%d)" % (mass, f.code), file=sys.stderr, flush=True); anfrage = baue(False); continue
             if f.code not in (408, 409, 425, 429, 500, 502, 503, 504, 529) or versuch == 2: raise
             print("einlesen: KI-Dienst %d, neuer Versuch" % f.code, file=sys.stderr, flush=True)
             time.sleep((3, 8)[versuch])
@@ -315,10 +318,10 @@ def frage_ki(bilder, auftrag=AUFTRAG, laenge=8000, warten=120, knapp=False):
     if isinstance(inhalt, list): inhalt = "".join(t.get("text", "") for t in inhalt if isinstance(t, dict))
     ende = daten["choices"][0].get("finish_reason")
     # nur Endegrund, Längen und Dauer festhalten, niemals Inhalte
-    _spur.append((time.time(), "%s/%d/%d/%dS%s/%ds" % (ende, len(inhalt or ""), len(nachricht.get("reasoning_content") or ""), len(bilder), "k" if knapp else "", time.time() - start))); del _spur[:-40]
+    _spur.append((time.time(), "%s/%d/%d/%dS%s/%ds/" % (ende, len(inhalt or ""), len(nachricht.get("reasoning") or nachricht.get("reasoning_content") or ""), len(bilder), "k" if knapp else "", time.time() - start) + mass)); del _spur[:-40]
     if ende != "stop" or not inhalt:
-        print("einlesen: Antwort endet mit %s, %d Zeichen Ergebnis, %d Zeichen Nachdenken, %d Seiten%s" % (ende, len(inhalt or ""), len(nachricht.get("reasoning_content") or ""), len(bilder), ", knapp" if knapp else ""), file=sys.stderr, flush=True)
-    return inhalt or nachricht.get("reasoning_content") or ""
+        print("einlesen: Antwort endet mit %s, %d Zeichen Ergebnis, %d Zeichen Nachdenken, %d Seiten%s" % (ende, len(inhalt or ""), len(nachricht.get("reasoning") or nachricht.get("reasoning_content") or ""), len(bilder), ", knapp" if knapp else ""), file=sys.stderr, flush=True)
+    return inhalt or nachricht.get("reasoning") or nachricht.get("reasoning_content") or ""
 
 DATUM = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
@@ -376,7 +379,7 @@ class Bedienung(BaseHTTPRequestHandler):
         try: probe = json.loads(daten).get("probe") or {}
         except Exception: probe = {}
         zahl = lambda k, von, bis, sonst: min(bis, max(von, int(probe[k]))) if isinstance(probe, dict) and isinstance(probe.get(k), int) else sonst
-        dpi = zahl("dpi", 70, 150, 110); je = zahl("je", 1, 4, JE_ANFRAGE); knapp = bool(isinstance(probe, dict) and probe.get("knapp"))
+        dpi = zahl("dpi", 70, 150, 110); je = zahl("je", 1, 4, JE_ANFRAGE); knapp = bool(isinstance(probe, dict) and probe.get("knapp")); mass = probe.get("mass") if isinstance(probe, dict) and probe.get("mass") in ("none", "minimal", "low", "medium", "high") else None
         try:
             erste = dateien[0] if isinstance(dateien[0], dict) else {}
             if beleg and str(erste.get("art") or "").lower() == "message/rfc822":
@@ -399,7 +402,7 @@ class Bedienung(BaseHTTPRequestHandler):
             if beleg:
                 # eine Datei kann mehrere Schriftstücke enthalten; der Name hilft nur, eigene Schreiben zu erkennen
                 wer = re.sub(r"[^\w .,'-]", "", str(json.loads(daten).get("name") or ""))[:80]
-                aus = lies_belege(bilder, wer, text, je, knapp); aus["spur"] = [x for t, x in _spur if t >= beginn]
+                aus = lies_belege(bilder, wer, text, je, knapp, mass); aus["spur"] = [x for t, x in _spur if t >= beginn]
                 return self.antwort(200, aus)
             pakete = [bilder[i:i + JE_ANFRAGE] for i in range(0, len(bilder), JE_ANFRAGE)]
             with ThreadPoolExecutor(max_workers=4) as werk:
