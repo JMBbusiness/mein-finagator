@@ -7,7 +7,7 @@ Es wird nichts gespeichert und kein Inhalt protokolliert.
 """
 import base64, json, os, re, subprocess, sys, tempfile, time, urllib.request, urllib.error
 from concurrent.futures import ThreadPoolExecutor
-import email, email.policy, html
+import email, email.policy, html, io, zipfile
 from email.utils import parsedate_to_datetime, getaddresses
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -193,6 +193,31 @@ def lies_mail(roh, name):
         beleg["unsicher"] = True; beleg["notiz"] = "nur Kopfzeilen gelesen"
     return {"lesbar": True, "belege": [beleg], "seiten": 1, "mail": post}
 
+WORD = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+def lies_word(roh, name, dateiname):
+    """Word-Datei (.docx): der Text wird direkt gelesen, die Einordnung macht der KI-Dienst am Text."""
+    with zipfile.ZipFile(io.BytesIO(roh)) as z:
+        if z.getinfo("word/document.xml").file_size > 8 * 1024 * 1024: raise ValueError("Dokument zu groß")
+        x = z.read("word/document.xml").decode("utf-8", "replace")
+    x = re.sub(r"</w:p>|<w:br[^>]*/>", "\n", x); x = re.sub(r"<w:tab[^>]*/>", " ", x)
+    text = re.sub(r"[ \t]+\n", "\n", re.sub(r"\n{3,}", "\n\n", html.unescape(re.sub(r"<[^>]+>", "", x)))).strip()[:20000]
+    if not text: return {"lesbar": False, "belege": []}
+    post = {"von": "", "an": "", "datum": None, "betreff": re.sub(r"\.docx$", "", dateiname, flags=re.I)[:200], "text": text, "anhaenge": [], "dokument": True}
+    beleg = ein_beleg({"art": "unbekannt", "betreff": post["betreff"]})
+    try:
+        auftrag = (AUFTRAG_BELEG + "\n\nNutzer: " + (name or "nicht angegeben") + "\n\nDas Schriftstück ist diesmal kein Bild, sondern der Text eines Word-Dokuments. Gib genau einen Eintrag aus. "
+                   "Hat die genannte Person das Schreiben selbst verfasst (ihr Name steht als Absender oder unter dem Text), ist \"art\" \"eigen\".\n\n" + text[:7000])
+        ki = saeubern_beleg(frage_ki([], auftrag, 2000, 90))
+        if ki.get("belege"):
+            beleg = ki["belege"][0]; beleg["seite"] = 1
+            if not beleg["betreff"]: beleg["betreff"] = post["betreff"][:120]
+            post["datum"] = beleg["datum"]; post["von"] = beleg["absender"]; post["an"] = beleg["empfaenger"]
+    except Exception as f:
+        print("einlesen: Word-Dokument ohne KI eingeordnet (%s)" % type(f).__name__, file=sys.stderr, flush=True)
+        beleg["unsicher"] = True; beleg["notiz"] = "nur der Text wurde übernommen"
+    return {"lesbar": True, "belege": [beleg], "seiten": 1, "mail": post}
+
 def paket_lesen(paket, auftrag):
     # Kommt eine unlesbare Antwort, einmal neu fragen. Eine Zeitüberschreitung wird nicht wiederholt, das würde nur doppelt so lange dauern.
     try:
@@ -287,6 +312,9 @@ class Bedienung(BaseHTTPRequestHandler):
             if beleg and str(erste.get("art") or "").lower() == "message/rfc822":
                 wer = re.sub(r"[^\w .,'-]", "", str(json.loads(daten).get("name") or ""))[:80]
                 return self.antwort(200, lies_mail(base64.b64decode(erste.get("daten") or ""), wer))
+            if beleg and str(erste.get("art") or "").lower() == WORD:
+                wer = re.sub(r"[^\w .,'-]", "", str(json.loads(daten).get("name") or ""))[:80]
+                return self.antwort(200, lies_word(base64.b64decode(erste.get("daten") or ""), wer, str(erste.get("name") or "Dokument")[:200]))
             bilder = []
             for d in dateien[:MAX_SEITEN]:
                 art = str(d.get("art") or "").lower(); roh = base64.b64decode(d.get("daten") or "")

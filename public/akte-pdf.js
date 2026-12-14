@@ -200,8 +200,9 @@ window.mailPdf = async function (post) {
     abs.split(' ').forEach(wort => { while (font.widthOfTextAtSize(wort, gr) > B){ let n = wort.length; while (n > 1 && font.widthOfTextAtSize(wort.slice(0, n), gr) > B) n--; if (z){ zeile(z, font, gr, farbe); z = ''; } zeile(wort.slice(0, n), font, gr, farbe); wort = wort.slice(n); }
       const probe = z ? z + ' ' + wort : wort; if (font.widthOfTextAtSize(probe, gr) > B){ zeile(z, font, gr, farbe); z = wort; } else z = probe; });
     zeile(z, font, gr, farbe); });
-  absatz('E-Mail', FB, 9, rgb(0.784, 0.588, 0.239)); absatz(post.betreff || '(ohne Betreff)', FB, 14, rgb(0, 0.078, 0.247)); y -= 6;
-  [['Von', post.von], ['An', post.an], ['Datum', post.datum ? post.datum.split('-').reverse().join('.') : '']].forEach(([a, b]) => absatz(a + ': ' + (b || ''), F, 9.5, rgb(0.36, 0.4, 0.47)));
+  absatz(post.dokument ? 'Word-Dokument' : 'E-Mail', FB, 9, rgb(0.784, 0.588, 0.239)); absatz(post.betreff || '(ohne Betreff)', FB, 14, rgb(0, 0.078, 0.247)); y -= 6;
+  if (!post.dokument) [['Von', post.von], ['An', post.an], ['Datum', post.datum ? post.datum.split('-').reverse().join('.') : '']].forEach(([a, b]) => absatz(a + ': ' + (b || ''), F, 9.5, rgb(0.36, 0.4, 0.47)));
+  else absatz('Text aus der Word-Datei, ohne Briefkopf, Unterschrift und Gestaltung.', F, 9.5, rgb(0.36, 0.4, 0.47));
   if ((post.anhaenge || []).length) absatz('Anhänge (nicht mit abgelegt): ' + post.anhaenge.join(', '), F, 9.5, rgb(0.36, 0.4, 0.47));
   y -= 10; absatz(post.text || '(kein Text)', F, 10);
   return await doc.save();
