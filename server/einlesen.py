@@ -184,7 +184,7 @@ def lies_mail(roh, name):
         auftrag = (AUFTRAG_BELEG + "\n\nNutzer: " + (name or "nicht angegeben") + "\n\nDas Schriftstück ist diesmal kein Bild, sondern eine E-Mail. Gib genau einen Eintrag aus. \"datum\" ist das Sendedatum. "
                    "Ist die E-Mail erkennbar von der genannten Person oder in ihrem Namen an ein Inkassobüro, ein Gericht oder einen Gerichtsvollzieher geschrieben, ist \"art\" \"eigen\". Zitierte ältere Nachrichten unten im Text zählen nicht.\n\n"
                    "Von: %s\nAn: %s\nDatum: %s\nBetreff: %s\n\n%s" % (post["von"], post["an"], datum or "", post["betreff"], text[:7000]))
-        ki = saeubern_beleg(frage_ki([], auftrag, 2000, 90))
+        ki = saeubern_beleg(frage_ki([], auftrag, 6000, 90))
         if ki.get("belege"):
             beleg = ki["belege"][0]; beleg["datum"] = datum or beleg["datum"]; beleg["seite"] = 1
             if not beleg["betreff"]: beleg["betreff"] = post["betreff"][:120]
@@ -208,7 +208,7 @@ def lies_word(roh, name, dateiname):
     try:
         auftrag = (AUFTRAG_BELEG + "\n\nNutzer: " + (name or "nicht angegeben") + "\n\nDas Schriftstück ist diesmal kein Bild, sondern der Text eines Word-Dokuments. Gib genau einen Eintrag aus. "
                    "Hat die genannte Person das Schreiben selbst verfasst (ihr Name steht als Absender oder unter dem Text), ist \"art\" \"eigen\".\n\n" + text[:7000])
-        ki = saeubern_beleg(frage_ki([], auftrag, 2000, 90))
+        ki = saeubern_beleg(frage_ki([], auftrag, 6000, 90))
         if ki.get("belege"):
             beleg = ki["belege"][0]; beleg["seite"] = 1
             if not beleg["betreff"]: beleg["betreff"] = post["betreff"][:120]
@@ -232,13 +232,13 @@ def pdf_text(daten):
 def paket_lesen(paket, auftrag, geteilt=False):
     """Liest ein Paket Seiten. Antwortet der Dienst nicht rechtzeitig oder unlesbar, wird das Paket geteilt und jede Hälfte einzeln gelesen; eine einzelne Seite wird einmal wiederholt."""
     try:
-        return saeubern_beleg(frage_ki(paket, auftrag, 3000, 60 if geteilt else 70))
+        return saeubern_beleg(frage_ki(paket, auftrag, 8000, 75 if geteilt else 90, knapp=geteilt))
     except urllib.error.HTTPError:
         raise
     except Exception as erster:
         if geteilt: raise
         print("einlesen: Paket mit %d Seiten wird neu gelesen (%s)" % (len(paket), type(erster).__name__), file=sys.stderr, flush=True)
-        if len(paket) < 2: return saeubern_beleg(frage_ki(paket, auftrag, 3000, 60))
+        if len(paket) < 2: return saeubern_beleg(frage_ki(paket, auftrag, 8000, 75, knapp=True))
         mitte = (len(paket) + 1) // 2
         def halb(p):
             try: return paket_lesen(p, auftrag, True)
@@ -273,7 +273,7 @@ def lies_belege(bilder, name, text=""):
     if not belege and len(text) > 80:
         # zweiter Weg: das PDF hat eigenen Text, dann wird der gelesen statt der Bilder
         try:
-            ki = saeubern_beleg(frage_ki([], auftrag + "\n\nDas Schriftstück liegt diesmal nicht als Bild vor, sondern als Text. Das Zeichen für den Seitenwechsel trennt die Seiten.\n\n" + text[:14000], 3000, 60))
+            ki = saeubern_beleg(frage_ki([], auftrag + "\n\nDas Schriftstück liegt diesmal nicht als Bild vor, sondern als Text. Das Zeichen für den Seitenwechsel trennt die Seiten.\n\n" + text[:14000], 8000, 60, knapp=True))
             if ki["belege"]: belege = ki["belege"]; luecke = False; fehler = []
         except Exception as f:
             print("einlesen: Textweg ohne Ergebnis (%s)" % type(f).__name__, file=sys.stderr, flush=True)
@@ -281,15 +281,19 @@ def lies_belege(bilder, name, text=""):
     return {"lesbar": bool(belege) or any(t["lesbar"] for t in teile), "belege": belege, "seiten": len(bilder), "luecke": luecke}
 
 _ki_tor = threading.Semaphore(4)
+_ohne_denken = [True]
 
-def frage_ki(bilder, auftrag=AUFTRAG, laenge=8000, warten=120):
+def frage_ki(bilder, auftrag=AUFTRAG, laenge=8000, warten=120, knapp=False):
+    """knapp: zweiter Anlauf ohne langes Nachdenken des Modells, damit die Antwort nicht vor dem Ergebnis abbricht."""
     inhalt = [{"type": "text", "text": auftrag}]
     for mime, roh in bilder:
         inhalt.append({"type": "image_url", "image_url": {"url": "data:%s;base64,%s" % (mime, base64.b64encode(roh).decode())}})
-    koerper = json.dumps({"model": MODELL, "temperature": 0, "max_tokens": laenge,
-                          "messages": [{"role": "user", "content": inhalt}]}).encode()
-    anfrage = urllib.request.Request(BASIS + "/chat/completions", data=koerper, method="POST",
-                                     headers={"Content-Type": "application/json", "Authorization": "Bearer " + TOKEN})
+    def baue(ohne_denken):
+        k = {"model": MODELL, "temperature": 0.2 if knapp else 0, "max_tokens": laenge, "messages": [{"role": "user", "content": inhalt}]}
+        if ohne_denken: k["chat_template_kwargs"] = {"enable_thinking": False}
+        return urllib.request.Request(BASIS + "/chat/completions", data=json.dumps(k).encode(), method="POST",
+                                      headers={"Content-Type": "application/json", "Authorization": "Bearer " + TOKEN})
+    anfrage = baue(knapp and _ohne_denken[0])
     # Lehnt der Dienst wegen Überlast ab, zweimal mit Pause neu fragen. Mehr als vier Anfragen laufen nie gleichzeitig.
     for versuch in range(3):
         try:
@@ -298,12 +302,19 @@ def frage_ki(bilder, auftrag=AUFTRAG, laenge=8000, warten=120):
                     daten = json.loads(antwort.read())
             break
         except urllib.error.HTTPError as f:
+            if f.code in (400, 422) and knapp and _ohne_denken[0]:
+                # der Dienst kennt den Schalter nicht: merken und ohne ihn fragen
+                _ohne_denken[0] = False; anfrage = baue(False); continue
             if f.code not in (408, 409, 425, 429, 500, 502, 503, 504, 529) or versuch == 2: raise
             print("einlesen: KI-Dienst %d, neuer Versuch" % f.code, file=sys.stderr, flush=True)
             time.sleep((3, 8)[versuch])
     nachricht = daten["choices"][0]["message"]
     inhalt = nachricht.get("content")
     if isinstance(inhalt, list): inhalt = "".join(t.get("text", "") for t in inhalt if isinstance(t, dict))
+    ende = daten["choices"][0].get("finish_reason")
+    if ende != "stop" or not inhalt:
+        # nur Längen festhalten, niemals Inhalte
+        print("einlesen: Antwort endet mit %s, %d Zeichen Ergebnis, %d Zeichen Nachdenken, %d Seiten%s" % (ende, len(inhalt or ""), len(nachricht.get("reasoning_content") or ""), len(bilder), ", knapp" if knapp else ""), file=sys.stderr, flush=True)
     return inhalt or nachricht.get("reasoning_content") or ""
 
 DATUM = re.compile(r"^\d{4}-\d{2}-\d{2}$")
