@@ -392,3 +392,6 @@ img.belegbild{height:auto;max-height:720px;object-fit:contain}
 .achtung.schon-da{margin:0;padding:10px 12px}
 .achtung.schon-da b{display:block}
 .achtung.schon-da ul{margin:4px 0 4px 18px;padding:0}
+table.wirkung td,table.wirkung th{white-space:nowrap}
+table.wirkung td:first-child{white-space:normal}
+#wirkung-tabelle{overflow-x:auto}

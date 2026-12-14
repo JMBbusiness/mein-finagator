@@ -648,6 +648,27 @@ class Dienst(BaseHTTPRequestHandler):
         except Exception as e:
             log('support-mail', type(e).__name__)
 
+    @staticmethod
+    def wirkung(v):
+        """Anonyme Zählung über alle Konten: welcher Brief wie oft verschickt wurde und was zurückkam. Aufschlüsselung erst ab fünf Briefen einer Sorte."""
+        heute = time.strftime('%Y-%m-%d'); sorten = {}
+        for z in v.execute('SELECT a.kurz, a.titel, a.verschickt, a.frist, a.antwort_am, a.ergebnis, f.bereich FROM akte a JOIN fall f ON f.id=a.fall_id'):
+            name = re.sub(r'^S\d ', '', z['kurz'] or z['titel'] or 'Brief')[:120]
+            s = sorten.setdefault((z['bereich'], name), {'bereich': z['bereich'], 'brief': name, 'verschickt': 0, 'erledigt': 0, 'teilweise': 0, 'abgelehnt': 0, 'rueckfrage': 0, 'ohne_antwort': 0, 'offen': 0, 'tage': []})
+            s['verschickt'] += 1
+            if z['ergebnis'] in ('erledigt', 'teilweise', 'abgelehnt', 'rueckfrage'): s[z['ergebnis']] += 1
+            elif not z['antwort_am'] and z['frist'] and z['frist'] < heute: s['ohne_antwort'] += 1
+            else: s['offen'] += 1
+            if z['antwort_am'] and z['verschickt']:
+                try: s['tage'].append((time.mktime(time.strptime(z['antwort_am'], '%Y-%m-%d')) - time.mktime(time.strptime(z['verschickt'], '%Y-%m-%d'))) // 86400)
+                except ValueError: pass
+        aus = []
+        for s in sorted(sorten.values(), key=lambda x: -x['verschickt']):
+            t = sorted(s.pop('tage')); s['tage_mitte'] = int(t[len(t) // 2]) if len(t) >= 5 else None
+            if s['verschickt'] < 5: s = {'bereich': s['bereich'], 'brief': s['brief'], 'verschickt': s['verschickt'], 'zu_wenig': True}
+            aus.append(s)
+        return aus
+
     def kunden(self, v, k, d):
         """Verwalter: Übersicht aller Kunden, Support-Anfragen, Kunden anlegen, in deren Konto arbeiten, freischalten, einladen."""
         aktion, s, jetzt = d.get('aktion'), h(self.sitzung(), GEHEIM), int(time.time())
@@ -709,7 +730,7 @@ class Dienst(BaseHTTPRequestHandler):
                   'faelle': v.execute('SELECT COUNT(*) FROM fall WHERE konto_id=?', (z['id'],)).fetchone()[0],
                   'tickets': v.execute('SELECT COUNT(*) FROM ticket WHERE konto_id=? AND offen=1', (z['id'],)).fetchone()[0]}
                  for z in v.execute('SELECT * FROM konten WHERE admin=0 ORDER BY nachname, vorname, id').fetchall()]
-        self.antwort(200, {'kunden': liste, 'tickets': self.tickets(v, '1=1', ())})
+        self.antwort(200, {'kunden': liste, 'tickets': self.tickets(v, '1=1', ()), 'wirkung': self.wirkung(v)})
 
     def vormerken(self, v, k, d):
         v.execute('UPDATE konten SET vormerkung=? WHERE id=?', (int(time.time()) if d.get('ja') else 0, k['id']))

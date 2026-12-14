@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein Financial Navigator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=4a13e36359">
+<link rel="stylesheet" href="/seite.css?v=393100297f">
 </head>
 <body>
 <main>
@@ -177,6 +177,10 @@
 </div>
 <div class="ansicht" id="v-kunden" hidden>
   <section id="anfragen"><h2 tabindex="-1">Support-Anfragen</h2><div id="anfragen-liste"></div></section>
+  <section id="wirkung"><h2>Wirkung der Briefe</h2>
+    <div class="inhalt"><p class="klein">Anonyme Zählung über alle Konten: welcher Brief wie oft verschickt wurde und was zurückkam. Ohne Namen, ohne Inhalte. Die Aufschlüsselung erscheint erst ab fünf Briefen einer Sorte.</p></div>
+    <div id="wirkung-tabelle"></div>
+  </section>
   <section id="kunden"><h2>Kunden</h2>
     <div id="kunden-neu"></div>
     <div class="inhalt"><p class="klein" id="kunden-text">Alle Kundenkonten im Überblick. Ein Konto öffnen können Sie nur, wenn Sie es selbst angelegt haben oder der Kunde es für den Support freigeschaltet hat. Nur für Verwalter sichtbar.</p><p class="status" id="kunden-meld" role="status"></p></div>
@@ -1011,7 +1015,7 @@
     if (fallAuf === 'bet' || fallForm) det.setAttribute('open', '');
     box.append(inh, el('div', {klasse: 'aktionen'}, meld, bWeg, bZu, bPdf));
   }
-  let kunden = [], kundeNeu = false, anfragen = [], meineTickets = [];
+  let kunden = [], kundeNeu = false, anfragen = [], meineTickets = [], wirkung = [];
   const zeit = t => new Date(t * 1000).toLocaleString('de-DE', {day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'});
   // Eine Anfrage mit Verlauf und Antwortfeld, für Kunde und Verwalter gleich aufgebaut
   function ticketKarte(t, alsSupport, sende, extra){
@@ -1036,12 +1040,19 @@
   function zeichneKunden(){
     const neu = $('kunden-neu'), tab = $('kunden-tabelle'); neu.textContent = ''; tab.textContent = ''; if (!ich.admin) return;
     const melde = t => { $('kunden-meld').textContent = t; };
-    const tu = async (daten, text) => { const a = await ruf('kunden', daten); if (a.ok && a.d.tickets) anfragen = a.d.tickets; if (!a.ok){ melde(a.d.fehler === 'vergeben' ? 'Mit dieser E-Mail-Adresse gibt es schon ein Konto.' : a.d.fehler === 'email' ? 'Bitte eine gültige E-Mail-Adresse eintragen.' : a.d.fehler === 'versand' || a.d.fehler === 'mail' ? 'Die E-Mail konnte nicht verschickt werden.' : a.d.fehler === 'angaben' ? 'Bitte Vorname und Nachname eintragen.' : a.d.fehler === 'zugriff' ? 'Auf dieses Konto haben Sie keinen Zugriff.' : fehler(a)); return false; } if (a.d.kunden) kunden = a.d.kunden; zeichneKunden(); melde(text); return true; };
+    const tu = async (daten, text) => { const a = await ruf('kunden', daten); if (a.ok && a.d.tickets) anfragen = a.d.tickets; if (a.ok && a.d.wirkung) wirkung = a.d.wirkung; if (!a.ok){ melde(a.d.fehler === 'vergeben' ? 'Mit dieser E-Mail-Adresse gibt es schon ein Konto.' : a.d.fehler === 'email' ? 'Bitte eine gültige E-Mail-Adresse eintragen.' : a.d.fehler === 'versand' || a.d.fehler === 'mail' ? 'Die E-Mail konnte nicht verschickt werden.' : a.d.fehler === 'angaben' ? 'Bitte Vorname und Nachname eintragen.' : a.d.fehler === 'zugriff' ? 'Auf dieses Konto haben Sie keinen Zugriff.' : fehler(a)); return false; } if (a.d.kunden) kunden = a.d.kunden; zeichneKunden(); melde(text); return true; };
     const oeffne = async id => { const a = await ruf('kunden', {aktion: 'als', kunde: id}); if (!a.ok) return melde(a.d.fehler === 'zugriff' ? 'Auf dieses Konto haben Sie keinen Zugriff.' : fehler(a)); fallOffen = 0; location.hash = '#akte'; await lade(); window.scrollTo(0, 0); };
     const al = $('anfragen-liste'); al.textContent = ''; if (!anfragen.length) al.append(el('p', {klasse: 'klein leer', text: 'Keine Support-Anfragen.'}));
     anfragen.forEach(t => { const bK = el('button', {type: 'button', klasse: 'zweit', text: 'Konto öffnen'}), bE = el('button', {type: 'button', klasse: 'zweit', text: t.offen ? 'Erledigt' : 'Wieder öffnen'}), ku = kunden.find(x => x.id === t.kunde);
       bK.addEventListener('click', () => oeffne(t.kunde)); bE.addEventListener('click', () => tu({aktion: 'ticket_status', ticket: t.id, offen: !t.offen}, t.offen ? 'Die Anfrage ist erledigt. Eine Freigabe des Kontos endet damit.' : 'Die Anfrage ist wieder offen.'));
       al.append(ticketKarte(t, true, async (text, m) => { const ok = await tu({aktion: 'ticket_antwort', ticket: t.id, text}, 'Die Antwort ist verschickt.'); if (!ok) m.textContent = $('kunden-meld').textContent; return ok; }, [ku && (ku.eigen || ku.freigabe_bis) ? bK : null, bE].filter(Boolean))); });
+    { const wt = $('wirkung-tabelle'); wt.textContent = '';
+      if (!wirkung.length) wt.append(el('p', {klasse: 'klein leer', text: 'Noch kein Brief in einer Akte.'}));
+      else { const t = el('table', {klasse: 'faelle kunden wirkung'}, el('thead', {}, el('tr', {}, ...['Brief', 'Verschickt', 'Erledigt', 'Teilweise', 'Abgelehnt', 'Rückfrage', 'Keine Antwort', 'Läuft noch', 'Antwort nach'].map(x => el('th', {scope: 'col', text: x}))))), tb = el('tbody'); t.append(tb);
+        const pz = (n, alle) => n ? n + ' (' + Math.round(n / alle * 100) + ' %)' : '0';
+        wirkung.forEach(w => tb.append(w.zu_wenig ? el('tr', {}, el('td', {}, el('strong', {text: w.brief}), el('small', {text: BEREICH[w.bereich] || w.bereich})), el('td', {text: String(w.verschickt)}), el('td', {colspan: '7', klasse: 'klein', text: 'noch zu wenige für eine Auswertung'}))
+          : el('tr', {}, el('td', {}, el('strong', {text: w.brief}), el('small', {text: BEREICH[w.bereich] || w.bereich})), el('td', {text: String(w.verschickt)}), ...['erledigt', 'teilweise', 'abgelehnt', 'rueckfrage', 'ohne_antwort'].map(x => el('td', {text: pz(w[x], w.verschickt)})), el('td', {text: String(w.offen)}), el('td', {text: w.tage_mitte === null ? '–' : w.tage_mitte + ' Tagen'}))));
+        wt.append(t); } }
     // Neuer Kunde
     const auf = el('button', {type: 'button', id: 'kunden-neu-knopf', text: 'Neuer Kunde', 'aria-expanded': String(kundeNeu)});
     const sA = el('select', {id: 'kn-anrede'}, el('option', {value: 'sie', text: 'Sie'}), el('option', {value: 'du', text: 'Du'})), fA = el('div', {klasse: 'f'}, el('label', {for: 'kn-anrede', text: 'Anrede'}), sA); fA.style.maxWidth = '90px';
@@ -1089,7 +1100,7 @@
     }
     const c = await ruf('check'); check = c.ok && c.d.check ? c.d.check : null;
     if (ich.mitglied){ const ak = await ruf('akte'); akte = ak.ok ? ak.d.faelle : []; if (akte.length === 1 && !fallOffen) fallOffen = akte[0].id; } else akte = [];
-    if (ich.admin){ const ku = await ruf('kunden', {aktion: 'liste'}); kunden = ku.ok ? ku.d.kunden : []; anfragen = ku.ok ? ku.d.tickets : []; } else { kunden = []; anfragen = []; }
+    if (ich.admin){ const ku = await ruf('kunden', {aktion: 'liste'}); kunden = ku.ok ? ku.d.kunden : []; anfragen = ku.ok ? ku.d.tickets : []; wirkung = ku.ok ? (ku.d.wirkung || []) : []; } else { kunden = []; anfragen = []; wirkung = []; }
     if (!ich.vertretung){ const su = await ruf('support', {aktion: 'liste'}); meineTickets = su.ok ? su.d.tickets : []; if (su.ok) ich.freigabe_bis = su.d.freigabe_bis; } else meineTickets = [];
     fuelle(); ansicht(false);
   }
