@@ -31,6 +31,8 @@ SICHER = os.environ.get('KONTO_COOKIE_SICHER', '1') == '1'
 
 ZUGANG_MINUTEN = 15
 EINLADUNG_TAGE = 14
+FREIGABE_TAGE = 14     # so lange darf der Support nach einer Freigabe längstens ins Konto sehen
+MAX_TICKETS_OFFEN = 5
 OHNE_MAIL = '@ohne.invalid'   # Platzhalter für Konten, die der Verwalter angelegt und noch nicht eingeladen hat
 SITZUNG_TAGE = 90
 MAX_VERSUCHE = 5
@@ -128,6 +130,11 @@ def einrichten():
         for name in ('betreuer', 'eingeladen'):
             if name not in ks: v.execute('ALTER TABLE konten ADD COLUMN %s INTEGER NOT NULL DEFAULT 0' % name)
         if 'als' not in {z['name'] for z in v.execute('PRAGMA table_info(sitzungen)')}: v.execute('ALTER TABLE sitzungen ADD COLUMN als INTEGER NOT NULL DEFAULT 0')
+        if 'freigabe_bis' not in ks: v.execute('ALTER TABLE konten ADD COLUMN freigabe_bis INTEGER NOT NULL DEFAULT 0')
+        v.execute('''CREATE TABLE IF NOT EXISTS ticket(id INTEGER PRIMARY KEY, konto_id INTEGER NOT NULL REFERENCES konten(id) ON DELETE CASCADE,
+          betreff TEXT NOT NULL, freigabe INTEGER NOT NULL DEFAULT 0, offen INTEGER NOT NULL DEFAULT 1, angelegt INTEGER NOT NULL, geaendert INTEGER NOT NULL)''')
+        v.execute('''CREATE TABLE IF NOT EXISTS ticket_text(id INTEGER PRIMARY KEY, ticket_id INTEGER NOT NULL REFERENCES ticket(id) ON DELETE CASCADE,
+          von TEXT NOT NULL, text TEXT NOT NULL, zeit INTEGER NOT NULL)''')
         vorhanden = {z['name'] for z in v.execute('PRAGMA table_info(konten)')}
         for name, art in (('bild', 'BLOB'), ('bild_stand', 'INTEGER NOT NULL DEFAULT 0'), ('check_json', 'TEXT'), ('check_stand', 'INTEGER NOT NULL DEFAULT 0'),
                           ('neu_email', 'TEXT'), ('neu_code_hash', 'TEXT'), ('neu_ablauf', 'INTEGER NOT NULL DEFAULT 0'), ('neu_versuche', 'INTEGER NOT NULL DEFAULT 0'), ('brief_json', 'TEXT'), ('vormerkung', 'INTEGER NOT NULL DEFAULT 0'), ('admin', 'INTEGER NOT NULL DEFAULT 0')):
@@ -161,6 +168,15 @@ def mail_einladung(konto, link, wer):
         ('Wenn du damit nichts anfangen kannst, ignoriere diese E-Mail bitte.' if du else 'Wenn Sie damit nichts anfangen können, ignorieren Sie diese E-Mail bitte.'), '',
         'Financial Navigator', SEITE]
     return ('Dein Konto bei Mein Financial Navigator' if du else 'Ihr Konto bei Mein Financial Navigator'), '\n'.join(zeilen) + '\n'
+
+
+def mail_support(konto, neu):
+    """Nur der Hinweis, dass es etwas gibt. Der Inhalt der Anfrage steht nicht in der E-Mail."""
+    du = konto['anrede'] == 'du'
+    gruss = ('Hallo %s,' % konto['vorname']) if du else ('Guten Tag %s %s,' % (konto['vorname'], konto['nachname']))
+    if neu: zeilen = [gruss, '', 'es gibt eine neue Support-Anfrage.', '', 'Zur Übersicht:', SEITE + '/#kunden']
+    else: zeilen = [gruss, '', ('der Support hat auf deine Anfrage geantwortet.' if du else 'der Support hat auf Ihre Anfrage geantwortet.'), '', 'Zur Antwort:', SEITE + '/#support']
+    return ('Neue Support-Anfrage' if neu else 'Antwort vom Support'), '\n'.join(zeilen + ['', 'Financial Navigator', SEITE]) + '\n'
 
 
 def mail_text(konto, link, code):
@@ -358,7 +374,7 @@ class Dienst(BaseHTTPRequestHandler):
         z = v.execute('SELECT s.als, k.* FROM sitzungen s JOIN konten k ON k.id=s.konto_id WHERE s.hash=? AND s.ablauf>?', (h(s, GEHEIM), int(time.time()))).fetchone()
         if z and z['als'] and z['admin']:
             # Der Verwalter arbeitet im Konto eines Kunden, den er selbst angelegt hat und dessen Betreuung noch läuft.
-            kunde = v.execute('SELECT * FROM konten WHERE id=? AND betreuer=?', (z['als'], z['id'])).fetchone()
+            kunde = v.execute('SELECT * FROM konten WHERE id=? AND admin=0 AND (betreuer=? OR freigabe_bis>?)', (z['als'], z['id'], int(time.time()))).fetchone()
             if kunde:
                 self.verwalter = z; return kunde
             v.execute('UPDATE sitzungen SET als=0 WHERE hash=?', (h(s, GEHEIM),))
@@ -390,7 +406,7 @@ class Dienst(BaseHTTPRequestHandler):
         except Exception:
             angaben = {}
         vertritt = getattr(self, 'verwalter', None)
-        return {'vertretung': bool(vertritt), 'betreut': bool(k['betreuer']), 'admin': bool(k['admin']) and not vertritt, 'briefdaten': angaben, 'vorgemerkt': bool(k['vormerkung']), 'angemeldet': True, 'vorname': k['vorname'], 'nachname': k['nachname'], 'anrede': k['anrede'], 'email': '' if k['email'].endswith(OHNE_MAIL) else k['email'],
+        return {'vertretung': bool(vertritt), 'betreut': bool(k['betreuer']), 'freigabe_bis': k['freigabe_bis'] if k['freigabe_bis'] > time.time() else 0, 'admin': bool(k['admin']) and not vertritt, 'briefdaten': angaben, 'vorgemerkt': bool(k['vormerkung']), 'angemeldet': True, 'vorname': k['vorname'], 'nachname': k['nachname'], 'anrede': k['anrede'], 'email': '' if k['email'].endswith(OHNE_MAIL) else k['email'],
                 'briefpaket': bool(k['briefpaket']), 'mitglied': bool(k['mitglied']), 'bild': k['bild_stand'] if k['bild'] else 0,
                 'check_stand': k['check_stand'] if k['check_json'] else 0,
                 'neu_email': k['neu_email'] if k['neu_email'] and k['neu_ablauf'] > time.time() else ''}
@@ -435,20 +451,20 @@ class Dienst(BaseHTTPRequestHandler):
                 if s:
                     with db() as v: v.execute('DELETE FROM sitzungen WHERE hash=?', (h(s, GEHEIM),))
                 return self.antwort(200, {'ok': True}, self.cookie('', 0))
-            grenze = {'/konto/bild': MAX_BILD * 2, '/konto/check': MAX_CHECK, '/konto/akte': 64 * 1024, '/konto/akte-datei': MAX_DATEI * 2, '/konto/akte-eintrag': MAX_DATEI * 2}.get(pfad, 4096)
+            grenze = {'/konto/bild': MAX_BILD * 2, '/konto/check': MAX_CHECK, '/konto/akte': 64 * 1024, '/konto/akte-datei': MAX_DATEI * 2, '/konto/akte-eintrag': MAX_DATEI * 2, '/konto/support': 16 * 1024, '/konto/kunden': 16 * 1024}.get(pfad, 4096)
             d = self.koerper(grenze)
             if d is None: return self.antwort(400, {'fehler': 'anfrage'})
             if pfad == '/konto/anfordern': return self.anfordern(d)
             if pfad == '/konto/einloesen': return self.einloesen(d)
             eigene = {'/konto/daten': self.daten, '/konto/email': self.email, '/konto/email-code': self.email_code,
                       '/konto/bild': self.bild, '/konto/check': self.check, '/konto/briefdaten': self.briefdaten, '/konto/vormerken': self.vormerken,
-                      '/konto/akte': self.akte, '/konto/akte-datei': self.akte_datei, '/konto/akte-eintrag': self.akte_eintrag, '/konto/ansicht': self.ansicht, '/konto/kunden': self.kunden, '/konto/betreuung': self.betreuung}
+                      '/konto/akte': self.akte, '/konto/akte-datei': self.akte_datei, '/konto/akte-eintrag': self.akte_eintrag, '/konto/ansicht': self.ansicht, '/konto/kunden': self.kunden, '/konto/betreuung': self.betreuung, '/konto/support': self.support}
             if pfad not in eigene: return self.antwort(404, {'fehler': 'unbekannt'})
             with db() as v:
                 k = self.konto(v)
                 if not k: return self.antwort(401, {'fehler': 'anmelden'})
                 # In Vertretung bleiben Zugang und Verwalter-Schalter des Kunden unberührt.
-                if self.verwalter and pfad in ('/konto/email', '/konto/email-code', '/konto/ansicht', '/konto/betreuung'): return self.antwort(403, {'fehler': 'vertretung'})
+                if self.verwalter and pfad in ('/konto/email', '/konto/email-code', '/konto/ansicht', '/konto/betreuung', '/konto/support'): return self.antwort(403, {'fehler': 'vertretung'})
                 eigene[pfad](v, k, d)
         except Exception as e:
             log(pfad, type(e).__name__)
@@ -580,22 +596,72 @@ class Dienst(BaseHTTPRequestHandler):
         if d.get('ende'): v.execute('UPDATE konten SET betreuer=0 WHERE id=?', (k['id'],))
         self.fertig(v, k)
 
+    @staticmethod
+    def tickets(v, wo, werte):
+        aus = []
+        for t in v.execute('SELECT t.*, k.vorname, k.nachname, k.freigabe_bis FROM ticket t JOIN konten k ON k.id=t.konto_id WHERE %s ORDER BY t.offen DESC, t.geaendert DESC LIMIT 200' % wo, werte).fetchall():
+            aus.append({'id': t['id'], 'kunde': t['konto_id'], 'name': ('%s %s' % (t['vorname'], t['nachname'])).strip(), 'betreff': t['betreff'], 'freigabe': bool(t['freigabe']) and t['freigabe_bis'] > time.time(),
+                        'offen': bool(t['offen']), 'angelegt': t['angelegt'], 'geaendert': t['geaendert'],
+                        'texte': [{'von': x['von'], 'text': x['text'], 'zeit': x['zeit']} for x in v.execute('SELECT von, text, zeit FROM ticket_text WHERE ticket_id=? ORDER BY id', (t['id'],))]})
+        return aus
+
+    def support(self, v, k, d):
+        """Der Kunde schreibt dem Support und kann dafür sein Konto freischalten."""
+        aktion, jetzt = d.get('aktion'), int(time.time())
+        if aktion == 'neu':
+            betreff, text = str(d.get('betreff', '')).strip()[:160], str(d.get('text', '')).strip()[:4000]
+            if not betreff or not text: return self.antwort(400, {'fehler': 'angaben'})
+            if v.execute('SELECT COUNT(*) FROM ticket WHERE konto_id=? AND offen=1', (k['id'],)).fetchone()[0] >= MAX_TICKETS_OFFEN: return self.antwort(400, {'fehler': 'voll'})
+            frei = bool(d.get('freigabe'))
+            tid = v.execute('INSERT INTO ticket(konto_id, betreff, freigabe, angelegt, geaendert) VALUES(?,?,?,?,?)', (k['id'], betreff, int(frei), jetzt, jetzt)).lastrowid
+            v.execute('INSERT INTO ticket_text(ticket_id, von, text, zeit) VALUES(?,?,?,?)', (tid, 'kunde', text, jetzt))
+            if frei: v.execute('UPDATE konten SET freigabe_bis=? WHERE id=?', (jetzt + FREIGABE_TAGE * 86400, k['id']))
+            self.support_melden(v, None)
+        elif aktion == 'antwort':
+            t = v.execute('SELECT * FROM ticket WHERE id=? AND konto_id=?', (d.get('ticket') if isinstance(d.get('ticket'), int) else 0, k['id'])).fetchone()
+            text = str(d.get('text', '')).strip()[:4000]
+            if not t or not text: return self.antwort(400, {'fehler': 'angaben'})
+            v.execute('INSERT INTO ticket_text(ticket_id, von, text, zeit) VALUES(?,?,?,?)', (t['id'], 'kunde', text, jetzt))
+            v.execute('UPDATE ticket SET offen=1, geaendert=? WHERE id=?', (jetzt, t['id']))
+            self.support_melden(v, None)
+        elif aktion == 'freigabe_ende':
+            v.execute('UPDATE konten SET freigabe_bis=0 WHERE id=?', (k['id'],))
+        elif aktion != 'liste':
+            return self.antwort(400, {'fehler': 'angaben'})
+        bis = v.execute('SELECT freigabe_bis FROM konten WHERE id=?', (k['id'],)).fetchone()[0]
+        self.antwort(200, {'tickets': self.tickets(v, 't.konto_id=?', (k['id'],)), 'freigabe_bis': bis if bis > jetzt else 0})
+
+    @staticmethod
+    def support_melden(v, kunde):
+        # Neue Anfrage: Hinweis an die Verwalter. Antwort: Hinweis an den Kunden. Ohne Inhalt.
+        try:
+            if kunde:
+                betreff, text = mail_support(kunde, False); sende(kunde['email'], betreff, text)
+            else:
+                for a in v.execute('SELECT * FROM konten WHERE admin=1').fetchall():
+                    betreff, text = mail_support(a, True); sende(a['email'], betreff, text)
+        except Exception as e:
+            log('support-mail', type(e).__name__)
+
     def kunden(self, v, k, d):
-        """Verwalter: Kunden anlegen, in ihrem Konto arbeiten, freischalten, einladen."""
-        aktion, s = d.get('aktion'), h(self.sitzung(), GEHEIM)
+        """Verwalter: Übersicht aller Kunden, Support-Anfragen, Kunden anlegen, in deren Konto arbeiten, freischalten, einladen."""
+        aktion, s, jetzt = d.get('aktion'), h(self.sitzung(), GEHEIM), int(time.time())
         if self.verwalter:
             if aktion != 'zurueck': return self.antwort(403, {'fehler': 'vertretung'})
             v.execute('UPDATE sitzungen SET als=0 WHERE hash=?', (s,)); return self.antwort(200, {'ok': True})
         if not k['admin']: return self.antwort(403, {'fehler': 'verwalter'})
         kunde = None
         if aktion in ('als', 'stufe', 'einladen', 'loeschen'):
-            kunde = v.execute('SELECT * FROM konten WHERE id=? AND betreuer=?', (d.get('kunde') if isinstance(d.get('kunde'), int) else 0, k['id'])).fetchone()
+            kunde = v.execute('SELECT * FROM konten WHERE id=? AND admin=0', (d.get('kunde') if isinstance(d.get('kunde'), int) else 0,)).fetchone()
             if not kunde: return self.antwort(404, {'fehler': 'keins'})
+            eigen, frei = kunde['betreuer'] == k['id'], kunde['freigabe_bis'] > jetzt
+            # Ins Konto nur, wenn selbst angelegt oder vom Kunden freigeschaltet. Einladen und Löschen nur bei selbst angelegten.
+            if (aktion == 'als' and not (eigen or frei)) or (aktion in ('einladen', 'loeschen') and not eigen): return self.antwort(403, {'fehler': 'zugriff'})
         if aktion == 'neu':
             vor = str(d.get('vorname', '')).strip()[:80]; nach = str(d.get('nachname', '')).strip()[:80]; anrede = d.get('anrede') if d.get('anrede') in ('du', 'sie') else 'sie'
             if not vor or (anrede == 'sie' and not nach): return self.antwort(400, {'fehler': 'angaben'})
             v.execute('INSERT INTO konten(email, vorname, nachname, anrede, briefpaket, mitglied, betreuer, angelegt) VALUES(?,?,?,?,?,?,?,?)',
-                      ('kunde-%s%s' % (secrets.token_hex(8), OHNE_MAIL), vor, nach, anrede, int(bool(d.get('briefpaket')) or bool(d.get('mitglied'))), int(bool(d.get('mitglied'))), k['id'], int(time.time())))
+                      ('kunde-%s%s' % (secrets.token_hex(8), OHNE_MAIL), vor, nach, anrede, int(bool(d.get('briefpaket')) or bool(d.get('mitglied'))), int(bool(d.get('mitglied'))), k['id'], jetzt))
         elif aktion == 'als':
             v.execute('UPDATE sitzungen SET als=? WHERE hash=?', (kunde['id'], s)); return self.antwort(200, {'ok': True})
         elif aktion == 'stufe':
@@ -607,7 +673,7 @@ class Dienst(BaseHTTPRequestHandler):
             if not MAIL_RE.match(email) or len(email) > 200 or email.endswith(OHNE_MAIL): return self.antwort(400, {'fehler': 'email'})
             if v.execute('SELECT 1 FROM konten WHERE email=? AND id<>?', (email, kunde['id'])).fetchone(): return self.antwort(409, {'fehler': 'vergeben'})
             if not mail_bereit(): return self.antwort(503, {'fehler': 'mail'})
-            token = secrets.token_urlsafe(32); jetzt = int(time.time())
+            token = secrets.token_urlsafe(32)
             v.execute('UPDATE konten SET email=?, eingeladen=? WHERE id=?', (email, jetzt, kunde['id']))
             v.execute('DELETE FROM zugaenge WHERE konto_id=?', (kunde['id'],))
             v.execute('INSERT INTO zugaenge(konto_id, token_hash, code_hash, ablauf) VALUES(?,?,?,?)', (kunde['id'], h(token, GEHEIM), h(secrets.token_hex(16), GEHEIM), jetzt + EINLADUNG_TAGE * 86400))
@@ -616,13 +682,29 @@ class Dienst(BaseHTTPRequestHandler):
                 sende(email, betreff, text)
             except Exception as e:
                 log('einladung', type(e).__name__); return self.antwort(502, {'fehler': 'versand'})
+        elif aktion in ('ticket_antwort', 'ticket_status'):
+            t = v.execute('SELECT * FROM ticket WHERE id=?', (d.get('ticket') if isinstance(d.get('ticket'), int) else 0,)).fetchone()
+            if not t: return self.antwort(404, {'fehler': 'keins'})
+            if aktion == 'ticket_antwort':
+                text = str(d.get('text', '')).strip()[:4000]
+                if not text: return self.antwort(400, {'fehler': 'angaben'})
+                v.execute('INSERT INTO ticket_text(ticket_id, von, text, zeit) VALUES(?,?,?,?)', (t['id'], 'support', text, jetzt))
+                v.execute('UPDATE ticket SET geaendert=? WHERE id=?', (jetzt, t['id']))
+                self.support_melden(v, v.execute('SELECT * FROM konten WHERE id=?', (t['konto_id'],)).fetchone())
+            else:
+                v.execute('UPDATE ticket SET offen=?, geaendert=? WHERE id=?', (int(bool(d.get('offen'))), jetzt, t['id']))
+                # Ist keine Anfrage mit Freigabe mehr offen, endet die Freigabe des Kontos.
+                if not v.execute('SELECT 1 FROM ticket WHERE konto_id=? AND offen=1 AND freigabe=1', (t['konto_id'],)).fetchone():
+                    v.execute('UPDATE konten SET freigabe_bis=0 WHERE id=?', (t['konto_id'],))
         elif aktion != 'liste':
             return self.antwort(400, {'fehler': 'angaben'})
         liste = [{'id': z['id'], 'vorname': z['vorname'], 'nachname': z['nachname'], 'anrede': z['anrede'], 'email': '' if z['email'].endswith(OHNE_MAIL) else z['email'],
                   'mitglied': bool(z['mitglied']), 'briefpaket': bool(z['briefpaket']), 'eingeladen': z['eingeladen'], 'angelegt': z['angelegt'],
-                  'faelle': v.execute('SELECT COUNT(*) FROM fall WHERE konto_id=?', (z['id'],)).fetchone()[0]}
-                 for z in v.execute('SELECT * FROM konten WHERE betreuer=? ORDER BY nachname, vorname, id', (k['id'],)).fetchall()]
-        self.antwort(200, {'kunden': liste})
+                  'eigen': z['betreuer'] == k['id'], 'freigabe_bis': z['freigabe_bis'] if z['freigabe_bis'] > jetzt else 0,
+                  'faelle': v.execute('SELECT COUNT(*) FROM fall WHERE konto_id=?', (z['id'],)).fetchone()[0],
+                  'tickets': v.execute('SELECT COUNT(*) FROM ticket WHERE konto_id=? AND offen=1', (z['id'],)).fetchone()[0]}
+                 for z in v.execute('SELECT * FROM konten WHERE admin=0 ORDER BY nachname, vorname, id').fetchall()]
+        self.antwort(200, {'kunden': liste, 'tickets': self.tickets(v, '1=1', ())})
 
     def vormerken(self, v, k, d):
         v.execute('UPDATE konten SET vormerkung=? WHERE id=?', (int(time.time()) if d.get('ja') else 0, k['id']))

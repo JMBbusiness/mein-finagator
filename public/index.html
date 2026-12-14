@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein Financial Navigator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=d3c124bf75">
+<link rel="stylesheet" href="/seite.css?v=87c492d88e">
 </head>
 <body>
 <main>
@@ -22,6 +22,7 @@
       <a href="#akte">Meine Akte</a>
       <a href="#mitglied">Mitgliedschaft</a>
       <a href="#daten">Meine Daten</a>
+      <a href="#support">Support</a>
       <a href="#kunden" class="nur-verwalter" hidden>Kunden</a>
       <a href="/hinweise.html">Rechtliche Hinweise</a>
       <button type="button" id="k-ab">Abmelden</button>
@@ -61,7 +62,7 @@
 
 <div id="bereich" hidden>
 <nav class="reiter" aria-label="Bereiche">
-  <a href="#uebersicht">Übersicht</a><a href="#schufa">SCHUFA</a><a href="#inkasso">INKASSO</a><a href="#akte">Meine Akte</a><a href="#mitglied">Mitgliedschaft</a><a href="#daten">Meine Daten</a><a href="#kunden" class="nur-verwalter" hidden>Kunden</a>
+  <a href="#uebersicht">Übersicht</a><a href="#schufa">SCHUFA</a><a href="#inkasso">INKASSO</a><a href="#akte">Meine Akte</a><a href="#mitglied">Mitgliedschaft</a><a href="#daten">Meine Daten</a><a href="#support">Support</a><a href="#kunden" class="nur-verwalter" hidden>Kunden</a>
 </nav>
 
 <div class="adminleiste vertretung" id="vertretung" hidden role="group" aria-label="Arbeit im Kundenkonto">
@@ -158,10 +159,27 @@
   </section>
 </div>
 
+<div class="ansicht" id="v-support" hidden>
+  <section id="support"><h2 tabindex="-1">Support</h2>
+    <div class="inhalt">
+      <p class="hinweis-kasten" id="s-hinweis"></p>
+      <p id="s-vertretung" hidden>Im Kundenkonto schreiben Sie keine Support-Anfragen. Die Anfragen des Kunden stehen in Ihrem eigenen Konto unter „Kunden“.</p>
+      <form id="s-form" novalidate>
+        <div class="f"><label for="s-betreff">Worum geht es?</label><input type="text" id="s-betreff" maxlength="160"></div>
+        <div class="f"><label for="s-text">Was funktioniert nicht oder ist unklar?</label><textarea id="s-text" rows="5" maxlength="4000"></textarea></div>
+        <label class="haken" for="s-frei"><input type="checkbox" id="s-frei"> <span id="s-frei-text"></span></label>
+        <div class="knoepfe rechts"><p class="status" id="s-meld" role="status"></p><button type="submit">Anfrage senden</button></div>
+      </form>
+      <p class="klein" id="s-freigabe" hidden></p>
+    </div>
+    <div id="s-liste"></div>
+  </section>
+</div>
 <div class="ansicht" id="v-kunden" hidden>
-  <section id="kunden"><h2 tabindex="-1">Kunden</h2>
+  <section id="anfragen"><h2 tabindex="-1">Support-Anfragen</h2><div id="anfragen-liste"></div></section>
+  <section id="kunden"><h2>Kunden</h2>
     <div id="kunden-neu"></div>
-    <div class="inhalt"><p class="klein" id="kunden-text">Hier legen Sie Konten für Kunden an, arbeiten in deren Akte und laden sie später per E-Mail ein. Nur für Verwalter sichtbar. Sichtbar sind nur Konten, die Sie selbst angelegt haben.</p><p class="status" id="kunden-meld" role="status"></p></div>
+    <div class="inhalt"><p class="klein" id="kunden-text">Alle Kundenkonten im Überblick. Ein Konto öffnen können Sie nur, wenn Sie es selbst angelegt haben oder der Kunde es für den Support freigeschaltet hat. Nur für Verwalter sichtbar.</p><p class="status" id="kunden-meld" role="status"></p></div>
     <div id="kunden-tabelle"></div>
   </section>
 </div>
@@ -236,7 +254,7 @@
 (function(){
   const $ = id => document.getElementById(id);
   const MANN = $('p-bild').innerHTML, SCHLOSS = $('akte-marke').querySelector('svg').outerHTML;
-  const ANSICHTEN = {uebersicht:['uebersicht'], schufa:['check','briefe'], inkasso:['inkasso'], akte:['akte'], mitglied:['mitglied'], daten:['daten'], kunden:['kunden']};
+  const ANSICHTEN = {uebersicht:['uebersicht'], schufa:['check','briefe'], inkasso:['inkasso'], akte:['akte'], mitglied:['mitglied'], daten:['daten'], support:['support'], kunden:['kunden']};
   const ALT = {check:'schufa', briefe:'schufa'};
   const FARBEN = {rot:'Rot', gelb:'Gelb', gruen:'Grün', grau:'Grau'};
   const FEHLER = {zuviel:'Zu viele Versuche. Bitte in einer Stunde noch einmal probieren.', email:'Bitte eine gültige E-Mail-Adresse eintragen, zum Beispiel name@beispiel.de.',
@@ -268,7 +286,7 @@
     $('vertretung').hidden = !ich.vertretung; $('vertretung-text').innerHTML = ''; $('vertretung-text').append(el('b', {text: 'Kundenkonto: ' + (ich.vorname + ' ' + ich.nachname).trim() + '.'}), ' Alles, was Sie hier eintragen, liegt im Konto dieses Kunden.');
     $('e-form').closest('section').hidden = !!ich.vertretung;
     $('betreuung').hidden = !(ich.betreut && !ich.vertretung); $('betreuung-text').textContent = an('Dieses Konto hat Financial Navigator für {dich|Sie} angelegt. Unser Verwalter kann {deine|Ihre} Akte weiter einsehen und bearbeiten, um {dir|Ihnen} zu helfen. {Du kannst|Sie können} das jederzeit beenden. Danach {hast nur noch du|haben nur noch Sie} Zugriff.');
-    zeichneKunden();
+    zeichneKunden(); zeichneSupport();
     const stufe = ich.mitglied ? 'mitglied' : ich.briefpaket ? 'paket' : 'ohne';
     document.querySelectorAll('#admin-leiste [data-stufe]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.stufe === stufe)));
     $('ich-wer').textContent = ich.vertretung ? 'Kundenkonto: ' + (ich.vorname + ' ' + ich.nachname).trim() : 'Angemeldet: ' + ich.email;
@@ -924,11 +942,37 @@
     bEin.addEventListener('click', () => { fallAuf = fallAuf === 'eintrag' ? '' : 'eintrag'; fEin.hidden = fallAuf !== 'eintrag'; pdfBox.hidden = true; bPdf.setAttribute('aria-expanded', 'false'); bEin.setAttribute('aria-expanded', String(fallAuf === 'eintrag')); if (fallAuf === 'eintrag'){ fEin.scrollIntoView({block: 'nearest', behavior: 'smooth'}); sArt.focus({preventScroll: true}); } });
     box.append(inh, el('div', {klasse: 'aktionen'}, meld, bWeg, bZu, bAntw, bPdf, bEin));
   }
-  let kunden = [], kundeNeu = false;
+  let kunden = [], kundeNeu = false, anfragen = [], meineTickets = [];
+  const zeit = t => new Date(t * 1000).toLocaleString('de-DE', {day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'});
+  // Eine Anfrage mit Verlauf und Antwortfeld, für Kunde und Verwalter gleich aufgebaut
+  function ticketKarte(t, alsSupport, sende, extra){
+    const texte = el('div', {klasse: 'ticket-texte'}, ...t.texte.map(x => el('div', {klasse: 'ticket-text ' + x.von}, el('small', {text: (x.von === 'support' ? 'Support' : alsSupport ? t.name : an('{Du|Sie}')) + ' · ' + zeit(x.zeit)}), el('p', {text: x.text}))));
+    const ta = el('textarea', {rows: '3', maxlength: '4000', 'aria-label': 'Antwort'}), m = el('p', {klasse: 'status', role: 'status'}), b = el('button', {type: 'submit', klasse: 'zweit', text: 'Antwort senden'});
+    const f = el('form', {klasse: 'vform ohne', novalidate: ''}, ta, el('div', {klasse: 'knoepfe rechts'}, m, ...(extra || []), b));
+    f.addEventListener('submit', async ev => { ev.preventDefault(); if (!ta.value.trim()) return void (m.textContent = 'Bitte einen Text eintragen.'); b.disabled = true; if (!await sende(ta.value, m)) b.disabled = false; });
+    const d = el('details', {klasse: 'ticket' + (t.offen ? ' offen-t' : '')}, el('summary', {}, el('strong', {text: t.betreff}), el('span', {klasse: 'pille ' + (t.offen ? 'gelb' : 'gruen'), text: t.offen ? 'offen' : 'erledigt'}),
+      el('small', {text: (alsSupport ? t.name + ' · ' : '') + 'zuletzt ' + zeit(t.geaendert) + (alsSupport && t.freigabe ? ' · Konto freigeschaltet' : '')})), texte, f);
+    if (t.offen) d.setAttribute('open', ''); return d;
+  }
+  function zeichneSupport(){
+    $('s-hinweis').innerHTML = ''; $('s-hinweis').append(el('b', {text: 'Der Support hilft, wenn in der App etwas nicht funktioniert oder unklar ist. '}), an('Aus rechtlichen Gründen prüfen wir keine einzelnen Fälle und beraten nicht rechtlich. Fragen wie „Ist die Forderung berechtigt?“ oder „Was soll ich jetzt tun?“ können und dürfen wir nicht beantworten. '), el('a', {href: '/hinweise.html', text: 'Rechtliche Hinweise'}));
+    $('s-frei-text').textContent = an('Mein Konto für den Support freischalten: Der Support darf für diese Anfrage in mein Konto und meine Akte sehen, längstens 14 Tage. Das kann ich jederzeit beenden.');
+    $('s-form').hidden = !!ich.vertretung; $('s-vertretung').hidden = !ich.vertretung;
+    const fg = $('s-freigabe'); fg.hidden = !ich.freigabe_bis; fg.textContent = '';
+    if (ich.freigabe_bis){ const b = el('button', {type: 'button', klasse: 'leise', text: 'Freigabe beenden'}); b.addEventListener('click', async () => { const a = await ruf('support', {aktion: 'freigabe_ende'}); if (a.ok){ ich.freigabe_bis = 0; meineTickets = a.d.tickets; zeichneSupport(); $('s-meld').textContent = 'Die Freigabe ist beendet.'; } });
+      fg.append(an('{Dein|Ihr} Konto ist bis zum ' + tag(ich.freigabe_bis) + ' für den Support freigeschaltet. '), b); }
+    const liste = $('s-liste'); liste.textContent = '';
+    meineTickets.forEach(t => liste.append(ticketKarte(t, false, async (text, m) => { const a = await ruf('support', {aktion: 'antwort', ticket: t.id, text}); if (!a.ok){ m.textContent = fehler(a); return false; } meineTickets = a.d.tickets; zeichneSupport(); return true; })));
+  }
   function zeichneKunden(){
     const neu = $('kunden-neu'), tab = $('kunden-tabelle'); neu.textContent = ''; tab.textContent = ''; if (!ich.admin) return;
     const melde = t => { $('kunden-meld').textContent = t; };
-    const tu = async (daten, text) => { const a = await ruf('kunden', daten); if (!a.ok){ melde(a.d.fehler === 'vergeben' ? 'Mit dieser E-Mail-Adresse gibt es schon ein Konto.' : a.d.fehler === 'email' ? 'Bitte eine gültige E-Mail-Adresse eintragen.' : a.d.fehler === 'versand' || a.d.fehler === 'mail' ? 'Die E-Mail konnte nicht verschickt werden.' : a.d.fehler === 'angaben' ? 'Bitte Vorname und Nachname eintragen.' : fehler(a)); return false; } if (a.d.kunden) kunden = a.d.kunden; zeichneKunden(); melde(text); return true; };
+    const tu = async (daten, text) => { const a = await ruf('kunden', daten); if (a.ok && a.d.tickets) anfragen = a.d.tickets; if (!a.ok){ melde(a.d.fehler === 'vergeben' ? 'Mit dieser E-Mail-Adresse gibt es schon ein Konto.' : a.d.fehler === 'email' ? 'Bitte eine gültige E-Mail-Adresse eintragen.' : a.d.fehler === 'versand' || a.d.fehler === 'mail' ? 'Die E-Mail konnte nicht verschickt werden.' : a.d.fehler === 'angaben' ? 'Bitte Vorname und Nachname eintragen.' : a.d.fehler === 'zugriff' ? 'Auf dieses Konto haben Sie keinen Zugriff.' : fehler(a)); return false; } if (a.d.kunden) kunden = a.d.kunden; zeichneKunden(); melde(text); return true; };
+    const oeffne = async id => { const a = await ruf('kunden', {aktion: 'als', kunde: id}); if (!a.ok) return melde(a.d.fehler === 'zugriff' ? 'Auf dieses Konto haben Sie keinen Zugriff.' : fehler(a)); fallOffen = 0; location.hash = '#akte'; await lade(); window.scrollTo(0, 0); };
+    const al = $('anfragen-liste'); al.textContent = ''; if (!anfragen.length) al.append(el('p', {klasse: 'klein leer', text: 'Keine Support-Anfragen.'}));
+    anfragen.forEach(t => { const bK = el('button', {type: 'button', klasse: 'zweit', text: 'Konto öffnen'}), bE = el('button', {type: 'button', klasse: 'zweit', text: t.offen ? 'Erledigt' : 'Wieder öffnen'}), ku = kunden.find(x => x.id === t.kunde);
+      bK.addEventListener('click', () => oeffne(t.kunde)); bE.addEventListener('click', () => tu({aktion: 'ticket_status', ticket: t.id, offen: !t.offen}, t.offen ? 'Die Anfrage ist erledigt. Eine Freigabe des Kontos endet damit.' : 'Die Anfrage ist wieder offen.'));
+      al.append(ticketKarte(t, true, async (text, m) => { const ok = await tu({aktion: 'ticket_antwort', ticket: t.id, text}, 'Die Antwort ist verschickt.'); if (!ok) m.textContent = $('kunden-meld').textContent; return ok; }, [ku && (ku.eigen || ku.freigabe_bis) ? bK : null, bE].filter(Boolean))); });
     // Neuer Kunde
     const auf = el('button', {type: 'button', id: 'kunden-neu-knopf', text: 'Neuer Kunde', 'aria-expanded': String(kundeNeu)});
     const sA = el('select', {id: 'kn-anrede'}, el('option', {value: 'sie', text: 'Sie'}), el('option', {value: 'du', text: 'Du'})), fA = el('div', {klasse: 'f'}, el('label', {for: 'kn-anrede', text: 'Anrede'}), sA); fA.style.maxWidth = '90px';
@@ -940,21 +984,21 @@
     auf.addEventListener('click', () => { kundeNeu = !kundeNeu; form.hidden = !kundeNeu; neu.classList.toggle('offen-neu', kundeNeu); auf.setAttribute('aria-expanded', String(kundeNeu)); if (kundeNeu) iV.focus(); });
     form.addEventListener('submit', async ev => { ev.preventDefault(); const alt = kundeNeu; kundeNeu = false; if (!await tu({aktion: 'neu', anrede: sA.value, vorname: iV.value, nachname: iN.value, mitglied: hM.checked, briefpaket: hB.checked}, 'Der Kunde ist angelegt. Mit „Konto öffnen“ arbeiten Sie in seiner Akte.')){ kundeNeu = alt; } });
     neu.append(auf, el('div', {klasse: 'inhalt'}, form));
-    if (!kunden.length) return void tab.append(el('p', {klasse: 'klein leer', text: 'Noch kein Kunde angelegt.'}));
-    const t = el('table', {klasse: 'faelle kunden'}, el('thead', {}, el('tr', {}, ...['Kunde', 'Zugang', 'Freigeschaltet', ''].map(x => el('th', {scope: 'col', text: x}))))), tb = el('tbody'); t.append(tb);
+    if (!kunden.length) return void tab.append(el('p', {klasse: 'klein leer', text: 'Noch kein Kunde.'}));
+    const t = el('table', {klasse: 'faelle kunden'}, el('thead', {}, el('tr', {}, ...['Kunde', 'Zugang', 'Stufe', 'Ihr Zugriff', ''].map(x => el('th', {scope: 'col', text: x}))))), tb = el('tbody'); t.append(tb);
     kunden.forEach(k => { const name = (k.vorname + ' ' + k.nachname).trim(), kn = el('div', {klasse: 'knoepfe rechts'});
       const b = (text, klasse, klick) => { const x = el('button', {type: 'button', klasse, text}); x.addEventListener('click', () => klick(x)); kn.append(x); return x; };
-      b('Konto öffnen', '', async () => { const a = await ruf('kunden', {aktion: 'als', kunde: k.id}); if (!a.ok) return melde(fehler(a)); fallOffen = 0; location.hash = '#akte'; await lade(); window.scrollTo(0, 0); });
+      const darf = k.eigen || k.freigabe_bis; if (darf) b('Konto öffnen', '', () => oeffne(k.id));
       const zeileE = el('tr', {klasse: 'einlade', hidden: ''}), [fe, iE] = feld('ke-' + k.id, 'E-Mail-Adresse von ' + name, 'email', k.email), bS = el('button', {type: 'submit', text: k.email ? 'Erneut einladen' : 'Einladung senden'});
       const fE = el('form', {klasse: 'vform ohne', novalidate: ''}, el('div', {klasse: 'zeile-f'}, fe), el('p', {klasse: 'klein', text: 'Der Kunde bekommt eine E-Mail mit einem Link zu seinem Konto. Der Link gilt 14 Tage. Danach meldet er sich mit dieser Adresse an. Sie behalten den Zugriff, bis er die Mitbetreuung beendet.'}), el('div', {klasse: 'knoepfe rechts'}, bS));
       fE.addEventListener('submit', async ev => { ev.preventDefault(); bS.disabled = true; if (!await tu({aktion: 'einladen', kunde: k.id, email: iE.value}, 'Die Einladung an ' + iE.value.trim() + ' ist verschickt.')) bS.disabled = false; });
-      zeileE.append(el('td', {colspan: '4'}, fE));
-      b(k.email ? 'Erneut einladen' : 'Einladen', 'zweit', () => { zeileE.hidden = !zeileE.hidden; if (!zeileE.hidden) iE.focus(); });
+      zeileE.append(el('td', {colspan: '5'}, fE));
+      if (k.eigen) b(k.email ? 'Erneut einladen' : 'Einladen', 'zweit', () => { zeileE.hidden = !zeileE.hidden; if (!zeileE.hidden) iE.focus(); });
       b(k.mitglied ? 'Mitgliedschaft entziehen' : 'Mitgliedschaft freischalten', 'zweit', () => tu({aktion: 'stufe', kunde: k.id, mitglied: !k.mitglied, briefpaket: k.briefpaket}, k.mitglied ? 'Die Mitgliedschaft ist entzogen.' : 'Die Mitgliedschaft ist freigeschaltet.'));
-      let sicher = false; b('Löschen', 'zweit', x => { if (!sicher){ sicher = true; x.textContent = 'Wirklich löschen'; return melde('Das Konto von ' + name + ' wird mit allen Fällen und Belegen endgültig gelöscht. Zum Bestätigen noch einmal antippen.'); } tu({aktion: 'loeschen', kunde: k.id}, 'Das Konto ist gelöscht.'); });
-      tb.append(el('tr', {}, el('td', {}, el('strong', {text: name}), el('small', {text: (k.faelle === 1 ? '1 Fall' : k.faelle + ' Fälle') + ' · angelegt am ' + tag(k.angelegt)})),
+      let sicher = false; if (k.eigen) b('Löschen', 'zweit', x => { if (!sicher){ sicher = true; x.textContent = 'Wirklich löschen'; return melde('Das Konto von ' + name + ' wird mit allen Fällen und Belegen endgültig gelöscht. Zum Bestätigen noch einmal antippen.'); } tu({aktion: 'loeschen', kunde: k.id}, 'Das Konto ist gelöscht.'); });
+      tb.append(el('tr', {}, el('td', {}, el('strong', {text: name}), el('small', {text: (k.faelle === 1 ? '1 Fall' : k.faelle + ' Fälle') + (k.tickets ? ' · ' + (k.tickets === 1 ? '1 offene Anfrage' : k.tickets + ' offene Anfragen') : '') + ' · seit ' + tag(k.angelegt)})),
         el('td', {'data-t': 'Zugang'}, k.email || 'noch nicht eingeladen', k.eingeladen ? el('small', {text: 'eingeladen am ' + tag(k.eingeladen)}) : null),
-        el('td', {'data-t': 'Freigeschaltet'}, k.mitglied ? 'Mitgliedschaft' : k.briefpaket ? 'Briefpaket' : 'nichts'), el('td', {}, kn)), zeileE); });
+        el('td', {'data-t': 'Stufe'}, k.mitglied ? 'Mitglied' : k.briefpaket ? 'Briefpaket' : 'ohne Kauf'), el('td', {'data-t': 'Ihr Zugriff'}, k.eigen ? 'von Ihnen angelegt' : k.freigabe_bis ? 'freigeschaltet' : 'kein Zugriff', !k.eigen && k.freigabe_bis ? el('small', {text: 'bis ' + tag(k.freigabe_bis)}) : null), el('td', {}, kn)), zeileE); });
     tab.append(t);
   }
   function ansicht(fokus){
@@ -976,7 +1020,8 @@
     }
     const c = await ruf('check'); check = c.ok && c.d.check ? c.d.check : null;
     if (ich.mitglied){ const ak = await ruf('akte'); akte = ak.ok ? ak.d.faelle : []; } else akte = [];
-    if (ich.admin){ const ku = await ruf('kunden', {aktion: 'liste'}); kunden = ku.ok ? ku.d.kunden : []; } else kunden = [];
+    if (ich.admin){ const ku = await ruf('kunden', {aktion: 'liste'}); kunden = ku.ok ? ku.d.kunden : []; anfragen = ku.ok ? ku.d.tickets : []; } else { kunden = []; anfragen = []; }
+    if (!ich.vertretung){ const su = await ruf('support', {aktion: 'liste'}); meineTickets = su.ok ? su.d.tickets : []; if (su.ok) ich.freigabe_bis = su.d.freigabe_bis; } else meineTickets = [];
     fuelle(); ansicht(false);
   }
   // Anmeldung
@@ -998,6 +1043,11 @@
   $('k-neu').addEventListener('click', () => { status(''); zeig('k-mail'); $('k-email').focus(); });
   $('k-ab').addEventListener('click', async () => { await ruf('abmelden', {}); history.replaceState(null, '', location.pathname); await lade(); status('Abgemeldet.'); });
   // Menü
+  $('s-form').addEventListener('submit', async ev => { ev.preventDefault(); const m = $('s-meld');
+    if (!$('s-betreff').value.trim() || !$('s-text').value.trim()) return void (m.textContent = 'Bitte beide Felder ausfüllen.');
+    const a = await ruf('support', {aktion: 'neu', betreff: $('s-betreff').value, text: $('s-text').value, freigabe: $('s-frei').checked});
+    if (!a.ok) return void (m.textContent = a.d.fehler === 'voll' ? 'Es sind schon fünf Anfragen offen. Bitte dort weiterschreiben.' : fehler(a));
+    meineTickets = a.d.tickets; ich.freigabe_bis = a.d.freigabe_bis; $('s-betreff').value = ''; $('s-text').value = ''; $('s-frei').checked = false; zeichneSupport(); m.textContent = 'Die Anfrage ist beim Support. Die Antwort steht hier, und es kommt ein Hinweis per E-Mail.'; });
   $('vertretung-ende').addEventListener('click', async () => { await ruf('kunden', {aktion: 'zurueck'}); fallOffen = 0; location.hash = '#kunden'; await lade(); window.scrollTo(0, 0); });
   $('betreuung-ende').addEventListener('click', async () => { const a = await ruf('betreuung', {ende: true}); if (!a.ok) return void ($('betreuung-meld').textContent = fehler(a)); ich = a.d; fuelle(); });
   $('ich-knopf').addEventListener('click', () => menue($('ich-menue').hidden));
