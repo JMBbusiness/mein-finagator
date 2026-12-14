@@ -660,7 +660,9 @@
   }
   const blattAus = teile => { const b = el('div', {klasse: 'blatt', tabindex: '0', role: 'group', 'aria-label': 'Brieftext'}); teile.forEach((t, i) => b.append(el('p', i === 2 ? {klasse: 'rechts', text: t} : i === 3 ? {klasse: 'betreff', text: t} : {text: t}))); return b; };
   const BEREICH = {schufa:'SCHUFA', inkasso:'INKASSO'};
+  const istMail = datei => datei.type === 'message/rfc822' || /\.eml$/i.test(datei.name);
   const liesDatei = datei => new Promise((ok, nein) => {
+    if (istMail(datei)){ if (datei.size > 16 * 1024 * 1024) return nein('mailgross'); const r = new FileReader(); r.onload = () => ok({name: datei.name, typ: 'message/rfc822', daten: String(r.result).split(',')[1]}); r.onerror = () => nein('lesen'); r.readAsDataURL(datei); return; }
     if (datei.type === 'application/pdf'){ if (datei.size > 8 * 1024 * 1024) return nein('gross'); const r = new FileReader(); r.onload = () => ok({name: datei.name, typ: datei.type, daten: String(r.result).split(',')[1]}); r.onerror = () => nein('lesen'); r.readAsDataURL(datei); return; }
     if (!['image/jpeg', 'image/png'].includes(datei.type)) return nein('art');
     // Fotos werden vor dem Ablegen verkleinert: reicht zum Lesen und hält Akte und PDF schlank.
@@ -669,13 +671,13 @@
       const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bild, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
       ok({name: datei.name.replace(/\.(png|jpe?g)$/i, '') + '.jpg', typ: 'image/jpeg', daten: c.toDataURL('image/jpeg', 0.82).split(',')[1]}); };
     bild.onerror = () => { URL.revokeObjectURL(url); nein('lesen'); }; bild.src = url; });
-  const DATEI_FEHLER = {gross: 'Die PDF ist größer als 8 MB. Bitte eine kleinere Datei wählen.', art: 'Möglich sind PDF, JPG und PNG.', lesen: 'Die Datei ließ sich nicht öffnen.'};
+  const DATEI_FEHLER = {gross: 'Die PDF ist größer als 8 MB. Bitte eine kleinere Datei wählen.', art: 'Möglich sind PDF, Fotos (JPG, PNG) und gespeicherte E-Mails (.eml).', mailgross: 'Die E-Mail ist mit ihren Anhängen größer als 16 MB. Bitte die Anhänge einzeln als PDF hochladen.', lesen: 'Die Datei ließ sich nicht öffnen.'};
   const akteFehler = a => a.d.fehler === 'datei' ? 'Die Datei konnte nicht abgelegt werden. Möglich sind PDF, JPG und PNG bis 8 MB.' : a.d.fehler === 'voll' ? 'Mehr geht hier nicht: Die Grenze für diesen Bereich ist erreicht.' : a.d.fehler === 'angaben' ? 'Bitte die Pflichtangaben ausfüllen.' : fehler(a);
   const skript = src => new Promise((ok, nein) => { if (document.querySelector('script[data-s="' + src + '"]')) return ok(); const s = el('script', {src, 'data-s': src}); s.onload = ok; s.onerror = () => { s.remove(); nein(); }; document.head.append(s); });
   async function pdfBauen(ids, meld, knopf){
     knopf.disabled = true; meld.textContent = 'Einen Moment …';
     try {
-      await skript('/pdf-lib.min.js'); await skript('/akte-pdf.js?v=5');
+      await skript('/pdf-lib.min.js'); await skript('/akte-pdf.js?v=6');
       const bd = ich.briefdaten || {}, wahl = akte.filter(g => ids.includes(g.id)).sort((a, b) => (beginn(a) || '9').localeCompare(beginn(b) || '9'));
       const bytes = await window.aktePdf({person: {name: (ich.vorname + ' ' + ich.nachname).trim(), zeilen: [bd.strasse, [bd.plz, bd.ort].filter(Boolean).join(' ')].filter(Boolean)}, stand: de(isoHeute()),
         faelle: wahl.map(g => { const s = stand(g); return {f: g, kurz: s.kurz, schritt: s.schritt, hinweise: alleHinweise(g)}; }),
@@ -726,7 +728,13 @@
       try { const antw = await fetch('/api/beleg', {method: 'POST', signal: stopp.signal, headers: {'Content-Type': 'application/json'}, body: JSON.stringify({dateien: [{art: d.typ, daten: d.daten}], name: (ich.vorname + ' ' + ich.nachname).trim()})}), j = await antw.json().catch(() => null);
         if (antw.ok) r = j; else grund = (j && j.fehler) || 'Das Auslesen ist gerade nicht erreichbar.'; }
       catch(e){ grund = e && e.name === 'AbortError' ? 'Das Auslesen hat zu lange gedauert.' : 'Keine Verbindung zum Auslesen.'; }
-      clearTimeout(uhr); return {d, grund, r}; };
+      clearTimeout(uhr);
+      // E-Mail: aus Kopf und Text wird ein PDF-Blatt, das wie jeder Beleg in der Akte liegt
+      if (d.typ === 'message/rfc822'){ if (!r || !r.mail) return {d: null, grund: grund || 'Die E-Mail ließ sich nicht lesen.', r: null};
+        try { await skript('/pdf-lib.min.js'); await skript('/akte-pdf.js?v=6'); const bytes = await window.mailPdf(r.mail); let bin = ''; for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+          d = {name: ('E-Mail ' + (r.mail.betreff || d.name)).replace(/[\\/:*?"<>|]/g, ' ').slice(0, 90) + '.pdf', typ: 'application/pdf', daten: btoa(bin)}; }
+        catch(e){ return {d: null, grund: 'Die E-Mail ließ sich nicht als Beleg aufbereiten.', r: null}; } }
+      return {d, grund, r}; };
     const aufgaben = [], starte = i => { if (i < dateien.length && !aufgaben[i]) aufgaben[i] = lies(dateien[i]); };
     for (let i = 0; i < dateien.length; i++){
       starte(i); starte(i + 1); const datei = dateien[i], {d, grund, r} = await aufgaben[i], neu = [];
@@ -776,7 +784,7 @@
     $('akte-text').hidden = akte.length > 0;
     // Neuer Fall: entsteht aus dem ersten Beleg. Ohne Beleg genügt ein Name.
     { const auf = el('button', {type: 'button', id: 'akte-neu-knopf', text: 'Neuer Fall', 'aria-expanded': String(akteNeu)}), liest = schlange && schlange.fall === 0;
-      const wahl = el('input', {type: 'file', id: 'nf-datei', accept: 'application/pdf,image/jpeg,image/png', multiple: '', hidden: ''});
+      const wahl = el('input', {type: 'file', id: 'nf-datei', accept: 'application/pdf,image/jpeg,image/png,message/rfc822,.eml', multiple: '', hidden: ''});
       wahl.addEventListener('change', () => { const d = [...wahl.files]; wahl.value = ''; belegeDazu(d, 0); });
       const [n1, iT] = feld('nf-titel', 'Name für den Fall', 'text', ''), bO = el('button', {type: 'submit', klasse: 'zweit', text: 'Ohne Beleg anlegen'}), meld = el('p', {klasse: 'status', role: 'status'}); iT.maxLength = 200; iT.placeholder = 'zum Beispiel: Muster Inkasso';
       const ohne = el('form', {klasse: 'ohne-beleg', novalidate: ''}, n1, bO, meld);
@@ -784,7 +792,7 @@
         const a = await ruf('akte', {aktion: 'fall_neu', titel: iT.value.trim(), bereich: 'inkasso'}); if (!a.ok) return void (meld.textContent = akteFehler(a));
         akte = a.d.faelle; fallOffen = a.d.fall; akteNeu = false; akteFilter = 'alle'; akteBereich = ''; fallForm = false; fallBrief = -1; fallAuf = ''; fuelle(); $('fall').scrollIntoView({block: 'nearest', behavior: 'smooth'}); });
       const zone = liest ? el('div', {klasse: 'plus liest'}, el('b', {text: 'Der erste Beleg wird gelesen …'}), el('span', {text: 'Das dauert bis zu einer Minute. Danach öffnet sich der neue Fall.'}))
-        : el('label', {klasse: 'plus', for: 'nf-datei'}, el('b', {text: '＋ Ersten Beleg hochladen'}), el('span', {text: 'Foto oder PDF, auch mehrere auf einmal. Daraus entsteht der Fall, der Name kommt aus dem Beleg.'}));
+        : el('label', {klasse: 'plus', for: 'nf-datei'}, el('b', {text: '＋ Ersten Beleg hochladen'}), el('span', {text: 'Foto, PDF oder gespeicherte E-Mail, auch mehrere auf einmal. Daraus entsteht der Fall, der Name kommt aus dem Beleg.'}));
       const inhalt = el('div', {klasse: 'inhalt'}, zone, wahl, liest ? null : ohne); inhalt.hidden = !(akteNeu || liest);
       auf.addEventListener('click', () => { akteNeu = !akteNeu; inhalt.hidden = !akteNeu; $('akte-neu').classList.toggle('offen-neu', akteNeu); auf.setAttribute('aria-expanded', String(akteNeu)); });
       $('akte-neu').append(auf, inhalt); $('akte-neu').classList.toggle('offen-neu', akteNeu || liest); }
@@ -902,10 +910,10 @@
         bS.disabled = true; m.textContent = 'Einen Moment …'; const fehlerText = await speichern(y); if (fehlerText){ bS.disabled = false; m.textContent = fehlerText; } else tippt = false; });
       return fo; };
     // Beleg hinzufügen und die Nachfrage „Stimmt das?“
-    const q = schlange && schlange.fall === f.id ? schlange : null, wahlB = el('input', {type: 'file', id: 'fb-datei', accept: 'application/pdf,image/jpeg,image/png', multiple: '', hidden: ''});
+    const q = schlange && schlange.fall === f.id ? schlange : null, wahlB = el('input', {type: 'file', id: 'fb-datei', accept: 'application/pdf,image/jpeg,image/png,message/rfc822,.eml', multiple: '', hidden: ''});
     wahlB.addEventListener('change', () => { const d = [...wahlB.files]; wahlB.value = ''; belegeDazu(d, f.id); });
     const hL = el('input', {type: 'checkbox', id: 'fb-lesen'}); hL.checked = lesenAn(); hL.addEventListener('change', () => { try { localStorage.setItem('fn-auslesen', hL.checked ? '1' : '0'); } catch(e){} });
-    inh.append(el('label', {klasse: 'plus', for: 'fb-datei'}, el('b', {text: '＋ Beleg hinzufügen'}), el('span', {text: 'Foto oder PDF, auch mehrere auf einmal. Die App liest sie und sortiert sie nach Datum ein.'})), wahlB,
+    inh.append(el('label', {klasse: 'plus', for: 'fb-datei'}, el('b', {text: '＋ Beleg hinzufügen'}), el('span', {text: 'Foto, PDF oder gespeicherte E-Mail, auch mehrere auf einmal. Die App liest sie und sortiert sie nach Datum ein.'})), wahlB,
       el('label', {klasse: 'haken klein', for: 'fb-lesen'}, hL, ' Belege auslesen lassen. Dazu geht die Datei an unseren Server und von dort an den KI-Dienst der Hetzner Online GmbH in Deutschland. Dort wird sie nur ausgelesen und nicht gespeichert.'));
     if (schonDa.length){ const zu = el('button', {type: 'button', klasse: 'leise', text: 'Verstanden'}); zu.addEventListener('click', () => { schonDa = []; zeichneAkte(); });
       inh.append(el('div', {klasse: 'achtung schon-da', id: 'schon-da'}, el('b', {text: schonDa.length === 1 ? 'Diesen Beleg gibt es hier schon. Er wurde nicht noch einmal abgelegt.' : 'Diese Belege gibt es hier schon. Sie wurden nicht noch einmal abgelegt.'}),

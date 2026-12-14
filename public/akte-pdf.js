@@ -188,3 +188,21 @@ window.aktePdf = async function (d) {
   const fertig = await baue(probe.eigeneSeiten + 1);
   return await fertig.doc.save();
 };
+
+/* Eine E-Mail als PDF-Blatt: Kopfzeilen, Text, Liste der Anhänge. So liegt sie wie jeder andere Beleg in der Akte. */
+window.mailPdf = async function (post) {
+  const { PDFDocument, StandardFonts, rgb } = PDFLib, doc = await PDFDocument.create(), F = await doc.embedFont(StandardFonts.Helvetica), FB = await doc.embedFont(StandardFonts.HelveticaBold);
+  const W = 595.28, H = 841.89, L = 56, B = W - 112, zeichen = new Set(F.getCharacterSet());
+  const rein = t => Array.from(String(t || '').replace(/\t/g, ' ').replace(/[‐‑]/g, '-')).map(c => c === '\n' || zeichen.has(c.codePointAt(0)) ? c : '?').join('');
+  let seite = doc.addPage([W, H]), y = H - 60;
+  const zeile = (t, font, gr, farbe) => { if (y < 60){ seite = doc.addPage([W, H]); y = H - 60; } seite.drawText(t, { x: L, y: y - gr, size: gr, font, color: farbe || rgb(0.1, 0.12, 0.16) }); y -= gr * 1.42; };
+  const absatz = (text, font, gr, farbe) => rein(text).split('\n').forEach(abs => { let z = '';
+    abs.split(' ').forEach(wort => { while (font.widthOfTextAtSize(wort, gr) > B){ let n = wort.length; while (n > 1 && font.widthOfTextAtSize(wort.slice(0, n), gr) > B) n--; if (z){ zeile(z, font, gr, farbe); z = ''; } zeile(wort.slice(0, n), font, gr, farbe); wort = wort.slice(n); }
+      const probe = z ? z + ' ' + wort : wort; if (font.widthOfTextAtSize(probe, gr) > B){ zeile(z, font, gr, farbe); z = wort; } else z = probe; });
+    zeile(z, font, gr, farbe); });
+  absatz('E-Mail', FB, 9, rgb(0.784, 0.588, 0.239)); absatz(post.betreff || '(ohne Betreff)', FB, 14, rgb(0, 0.078, 0.247)); y -= 6;
+  [['Von', post.von], ['An', post.an], ['Datum', post.datum ? post.datum.split('-').reverse().join('.') : '']].forEach(([a, b]) => absatz(a + ': ' + (b || ''), F, 9.5, rgb(0.36, 0.4, 0.47)));
+  if ((post.anhaenge || []).length) absatz('Anhänge (nicht mit abgelegt): ' + post.anhaenge.join(', '), F, 9.5, rgb(0.36, 0.4, 0.47));
+  y -= 10; absatz(post.text || '(kein Text)', F, 10);
+  return await doc.save();
+};

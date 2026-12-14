@@ -7,6 +7,8 @@ Es wird nichts gespeichert und kein Inhalt protokolliert.
 """
 import base64, json, os, re, subprocess, sys, tempfile, time, urllib.request, urllib.error
 from concurrent.futures import ThreadPoolExecutor
+import email, email.policy, html
+from email.utils import parsedate_to_datetime, getaddresses
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 TOKEN = os.environ.get("HETZNER_INFERENCE_TOKEN", "")
@@ -162,6 +164,35 @@ def pdf_zu_bildern(daten):
             with open(os.path.join(ordner, name), "rb") as f: bilder.append(("image/jpeg", f.read()))
         return bilder
 
+def lies_mail(roh, name):
+    """Gespeicherte E-Mail (.eml): Kopf und Text werden direkt gelesen, die Einordnung macht der KI-Dienst am Text. Anhänge werden nur aufgezählt."""
+    m = email.message_from_bytes(roh, policy=email.policy.default)
+    teil = m.get_body(preferencelist=("plain", "html")); text = ""
+    if teil is not None:
+        try: text = teil.get_content()
+        except Exception: text = ""
+        if teil.get_content_type() == "text/html":
+            text = re.sub(r"(?is)<(script|style).*?</\1>", "", text); text = re.sub(r"(?i)<br\s*/?>|</p>|</div>|</tr>", "\n", text); text = html.unescape(re.sub(r"<[^>]+>", "", text))
+    text = re.sub(r"[ \t]+\n", "\n", re.sub(r"\n{3,}", "\n\n", str(text).replace("\r", ""))).strip()[:20000]
+    try: datum = parsedate_to_datetime(m["Date"]).astimezone().strftime("%Y-%m-%d")
+    except Exception: datum = None
+    wer = lambda kopf: ", ".join((n or a) for n, a in getaddresses([str(m[kopf] or "")]) if n or a)[:160]
+    anhang = [str(a.get_filename() or "Anhang")[:80] for a in m.iter_attachments()][:30]
+    post = {"von": wer("From"), "an": wer("To"), "datum": datum, "betreff": str(m["Subject"] or "")[:200], "text": text, "anhaenge": anhang}
+    beleg = ein_beleg({"art": "unbekannt", "datum": datum, "absender": post["von"], "empfaenger": post["an"], "betreff": post["betreff"]})
+    try:
+        auftrag = (AUFTRAG_BELEG + "\n\nNutzer: " + (name or "nicht angegeben") + "\n\nDas Schriftstück ist diesmal kein Bild, sondern eine E-Mail. Gib genau einen Eintrag aus. \"datum\" ist das Sendedatum. "
+                   "Ist die E-Mail erkennbar von der genannten Person oder in ihrem Namen an ein Inkassobüro, ein Gericht oder einen Gerichtsvollzieher geschrieben, ist \"art\" \"eigen\". Zitierte ältere Nachrichten unten im Text zählen nicht.\n\n"
+                   "Von: %s\nAn: %s\nDatum: %s\nBetreff: %s\n\n%s" % (post["von"], post["an"], datum or "", post["betreff"], text[:7000]))
+        ki = saeubern_beleg(frage_ki([], auftrag, 2000, 90))
+        if ki.get("belege"):
+            beleg = ki["belege"][0]; beleg["datum"] = datum or beleg["datum"]; beleg["seite"] = 1
+            if not beleg["betreff"]: beleg["betreff"] = post["betreff"][:120]
+    except Exception as f:
+        print("einlesen: E-Mail ohne KI eingeordnet (%s)" % type(f).__name__, file=sys.stderr, flush=True)
+        beleg["unsicher"] = True; beleg["notiz"] = "nur Kopfzeilen gelesen"
+    return {"lesbar": True, "belege": [beleg], "seiten": 1, "mail": post}
+
 def paket_lesen(paket, auftrag):
     # Kommt eine unlesbare Antwort, einmal neu fragen. Eine Zeitüberschreitung wird nicht wiederholt, das würde nur doppelt so lange dauern.
     try:
@@ -250,8 +281,12 @@ class Bedienung(BaseHTTPRequestHandler):
             if not isinstance(dateien, list) or not dateien: raise ValueError
         except Exception:
             return self.antwort(400, {"fehler": "Die Anfrage ließ sich nicht lesen."})
-        schritt = "datei"
+        schritt = "datei"; bilder = []
         try:
+            erste = dateien[0] if isinstance(dateien[0], dict) else {}
+            if beleg and str(erste.get("art") or "").lower() == "message/rfc822":
+                wer = re.sub(r"[^\w .,'-]", "", str(json.loads(daten).get("name") or ""))[:80]
+                return self.antwort(200, lies_mail(base64.b64decode(erste.get("daten") or ""), wer))
             bilder = []
             for d in dateien[:MAX_SEITEN]:
                 art = str(d.get("art") or "").lower(); roh = base64.b64decode(d.get("daten") or "")
