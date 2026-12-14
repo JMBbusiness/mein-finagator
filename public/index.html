@@ -720,6 +720,34 @@
         el('a', {klasse: 'leise', href: url, target: '_blank', rel: 'noopener', text: 'Beleg groß in neuem Fenster öffnen'})); })();
   }
   const SYM_BELEG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M14 2v5h5M8 13h8M8 17h6" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>';
+  // Fragt den Einlese-Dienst. Scheitert es an Zeit, Verbindung oder dem KI-Dienst, folgt von selbst ein zweiter Versuch.
+  async function frageBeleg(d){ let r = null, grund = '';
+    for (let versuch = 0; versuch < 2 && !r; versuch++){ let nochmal = false;
+      if (versuch) await new Promise(f => setTimeout(f, 4000));
+      const stopp = new AbortController(), uhr = setTimeout(() => stopp.abort(), 200000);
+      try { const antw = await fetch('/api/beleg', {method: 'POST', signal: stopp.signal, headers: {'Content-Type': 'application/json'}, body: JSON.stringify({dateien: [{art: d.typ, daten: d.daten, name: d.name}], name: (ich.vorname + ' ' + ich.nachname).trim()})}), j = await antw.json().catch(() => null);
+        if (antw.ok) r = j; else { grund = (j && j.fehler) || 'Das Auslesen ist gerade nicht erreichbar.'; nochmal = antw.status >= 500; } }
+      catch(e){ grund = e && e.name === 'AbortError' ? 'Das Auslesen hat zu lange gedauert.' : 'Keine Verbindung zum Auslesen.'; nochmal = true; }
+      clearTimeout(uhr); if (!nochmal) break; }
+    return {r, grund}; }
+  // Was es im Fall oder in der Warteschlange schon gibt, kommt nicht noch einmal
+  function ohneDoppelte(q, neu, ausser){ const da = (akte.find(g => g.id === q.fall) || {eintraege: []}).eintraege, frisch = [];
+    neu.forEach(n => { const alt = n.x && (da.find(e => doppelt(e, n.x)) || (q.karten.concat(frisch).find(k => k !== ausser && k.x && doppelt(k.x, n.x)) || {}).x);
+      if (alt){ q.doppelt++; schonDa.push({name: n.name, text: ARTNAME[alt.art] + ' vom ' + de(alt.datum) + (alt.betrag ? ' über ' + euro(alt.betrag) : ''), id: alt.id || 0}); } else frisch.push(n); });
+    return frisch; }
+  const kartenAus = (gruppe, r, grund) => r && r.belege && r.belege.length ? r.belege.map(b => ({gruppe, x: ausBeleg(b), name: gruppe.datei.name, luecke: !!r.luecke})) : [{gruppe, x: null, name: gruppe.datei.name, grund: grund || (r && r.lesbar === false ? 'Auf dem Blatt war nichts zu erkennen.' : '')}];
+  let liestNeu = false;
+  // Liest nicht gelesene Belege der Warteschlange noch einmal: einen oder alle
+  async function nochmalLesen(q, alle){ if (liestNeu) return; liestNeu = true; zeichneAkte();
+    const offen = q.karten.filter((k, i) => !k.x && !k.kaputt && k.gruppe && (alle || i === 0));
+    for (let i = 0; i < offen.length; i += 2){
+      await Promise.all(offen.slice(i, i + 2).map(async k => { const {r, grund} = await frageBeleg(k.gruppe.datei), stelle = q.karten.indexOf(k); if (stelle < 0) return;
+        const neu = kartenAus(k.gruppe, r, grund); if (!neu[0].x){ k.grund = neu[0].grund; k.versuche = (k.versuche || 1) + 1; return; }
+        const frisch = ohneDoppelte(q, neu, k); q.karten.splice(stelle, 1, ...frisch); }));
+      if (schlange !== q) break; }
+    liestNeu = false;
+    if (schlange === q && !q.karten.length && !q.liest) schlange = null;
+    zeichneAkte(); }
   async function belegeDazu(dateien, fallId){
     if (!dateien.length) return;
     if (!schlange || schlange.fall !== fallId) schlange = {fall: fallId, karten: [], liest: 0, fertig: 0, doppelt: 0};
@@ -728,11 +756,7 @@
     const lies = async datei => { let d = null, grund = '', r = null;
       try { d = await liesDatei(datei); } catch(e){ return {d: null, grund: DATEI_FEHLER[e] || DATEI_FEHLER.lesen, r: null}; }
       if (!lesenAn()) return {d, grund: 'Das Auslesen ist ausgeschaltet.', r: null};
-      const stopp = new AbortController(), uhr = setTimeout(() => stopp.abort(), 200000);
-      try { const antw = await fetch('/api/beleg', {method: 'POST', signal: stopp.signal, headers: {'Content-Type': 'application/json'}, body: JSON.stringify({dateien: [{art: d.typ, daten: d.daten, name: d.name}], name: (ich.vorname + ' ' + ich.nachname).trim()})}), j = await antw.json().catch(() => null);
-        if (antw.ok) r = j; else grund = (j && j.fehler) || 'Das Auslesen ist gerade nicht erreichbar.'; }
-      catch(e){ grund = e && e.name === 'AbortError' ? 'Das Auslesen hat zu lange gedauert.' : 'Keine Verbindung zum Auslesen.'; }
-      clearTimeout(uhr);
+      ({r, grund} = await frageBeleg(d));
       // E-Mail: aus Kopf und Text wird ein PDF-Blatt, das wie jeder Beleg in der Akte liegt
       if (d.typ === 'message/rfc822' || d.typ === WORD){ const wort = d.typ === WORD; if (!r || !r.mail) return {d: null, grund: grund || (wort ? 'Die Word-Datei ließ sich nicht lesen.' : 'Die E-Mail ließ sich nicht lesen.'), r: null};
         try { await skript('/pdf-lib.min.js'); await skript('/akte-pdf.js?v=7'); const bytes = await window.mailPdf(r.mail); let bin = ''; for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
@@ -744,15 +768,12 @@
       starte(i); starte(i + 1); const datei = dateien[i], {d, grund, r} = await aufgaben[i], neu = [];
       if (!d) neu.push({gruppe: null, x: null, name: datei.name, grund, kaputt: true});
       else { const gruppe = {datei: d, id: 0};
-        if (r && r.belege && r.belege.length) r.belege.forEach(b => neu.push({gruppe, x: ausBeleg(b), name: d.name})); else neu.push({gruppe, x: null, name: d.name, grund}); }
+        neu.push(...kartenAus(gruppe, r, grund)); }
       if (q.fall === 0){   // Neuer Fall: entsteht aus dem ersten Beleg
         const x = neu[0].x, a = await ruf('akte', {aktion: 'fall_neu', titel: (x && gegenVon(x)) || 'Neuer Fall', bereich: 'inkasso', gegenueber: x && x.art === 'eingang' ? x.von : ''});
         if (!a.ok){ if (schlange === q) schlange = null; zeichneAkte(); $('akte-meld').textContent = akteFehler(a); return; }
         akte = a.d.faelle; q.fall = a.d.fall; fallOffen = q.fall; akteNeu = false; akteFilter = 'alle'; akteBereich = ''; fallAuf = ''; fallBrief = -1; }
-      // Was es im Fall oder in der Warteschlange schon gibt, kommt nicht noch einmal
-      const da = (akte.find(g => g.id === q.fall) || {eintraege: []}).eintraege, frisch = [];
-      neu.forEach(n => { const alt = n.x && (da.find(e => doppelt(e, n.x)) || (q.karten.concat(frisch).find(k => k.x && doppelt(k.x, n.x)) || {}).x);
-        if (alt){ q.doppelt++; schonDa.push({name: n.name, text: ARTNAME[alt.art] + ' vom ' + de(alt.datum) + (alt.betrag ? ' über ' + euro(alt.betrag) : ''), id: alt.id || 0}); } else frisch.push(n); });
+      const frisch = ohneDoppelte(q, neu);
       q.karten.push(...frisch); q.liest--;
       if (!q.karten.length && !q.liest){ if (schlange === q) schlange = null; fallMeld = q.doppelt ? (q.doppelt === 1 ? 'Ein Beleg war doppelt und wurde weggelassen.' : q.doppelt + ' Belege waren doppelt und wurden weggelassen.') : fallMeld; if (!(tippt && document.querySelector('#frage .frageform'))) zeichneAkte(); return; }
       if (schlange !== q) return;
@@ -928,14 +949,17 @@
       const bild = el('div', {klasse: 'belegschau'}), zeigeBild = () => { if (k && k.gruppe && !bild.firstChild) belegSchau(bild, k.gruppe.datei, k.x ? k.x.seite : 1); };
       const aendere = start => { karte.textContent = ''; karte.append(el('small', {klasse: 'zahl-b', id: 'schlange-zahl', text: schlangeText(q)}), el('b', {text: 'Bitte eintragen oder berichtigen'}), el('p', {klasse: 'klein', text: 'Datei: ' + k.name + '. Der Beleg steht darunter zum Ablesen.'}), formular(start, ablegen, () => zeichneAkte()), bild); zeigeBild(); };
       karte.append(el('small', {klasse: 'zahl-b', id: 'schlange-zahl', text: schlangeText(q)}));
-      if (!k) karte.append(el('b', {text: 'Der Beleg wird gelesen …'}), el('p', {klasse: 'klein', text: 'Das dauert meist unter einer Minute, bei langen Dateien länger. Nach drei Minuten bricht die App ab und fragt nach.'}));
+      if (!k) karte.append(el('b', {text: 'Der Beleg wird gelesen …'}), el('p', {klasse: 'klein', text: 'Das dauert meist unter einer Minute, bei langen Dateien länger. Klappt es nicht, versucht die App es von selbst noch einmal.'}));
+      else if (liestNeu) karte.append(el('b', {text: 'Ich lese noch einmal …'}), el('p', {klasse: 'klein', text: 'Das dauert meist unter einer Minute je Beleg.'}));
       else if (k.kaputt){ karte.append(el('b', {text: 'Diese Datei konnte ich nicht öffnen.'}), el('p', {klasse: 'klein', text: k.name + ': ' + k.grund}), kn2); knopf('Weiter', '', () => weiter(null)); }
-      else if (!k.x){ karte.append(el('b', {text: 'Diesen Beleg konnte ich nicht lesen.'}), el('p', {klasse: 'klein', text: k.name + (k.grund ? ' · ' + k.grund : '')}), el('p', {text: 'Bitte kurz selbst eintragen: Was ist es, von wann, welcher Betrag?'}), kn2, bild); zeigeBild();
-        knopf('Selbst eintragen', '', () => aendere({art: 'eingang', datum: ''})); knopf('Weglassen', 'zweit', () => weiter(null)); }
+      else if (!k.x){ karte.append(el('b', {text: 'Diesen Beleg konnte ich nicht lesen.'}), el('p', {klasse: 'klein', text: k.name + (k.grund ? ' · ' + k.grund : '')}), el('p', {text: (k.versuche || 1) > 1 ? 'Auch der neue Versuch hat nicht geklappt. Sie können es noch einmal versuchen oder den Beleg kurz selbst eintragen.' : 'Ich kann es noch einmal versuchen. Oder Sie tragen kurz selbst ein: Was ist es, von wann, welcher Betrag?'}), kn2, bild); zeigeBild();
+        const ungelesen = q.karten.filter(c => !c.x && !c.kaputt && c.gruppe).length;
+        knopf('Noch einmal lesen', '', () => nochmalLesen(q, false)); if (ungelesen > 1) knopf('Alle ' + ungelesen + ' noch einmal lesen', '', () => nochmalLesen(q, true));
+        knopf('Selbst eintragen', 'zweit', () => aendere({art: 'eingang', datum: ''})); knopf('Weglassen', 'zweit', () => weiter(null)); }
       else { const x = k.x, zeile = (a, b) => b ? [el('dt', {text: a}), el('dd', {text: b})] : [], an2 = x.art === 'zahlung' || x.art === 'ausgang';
         karte.append(el('b', {text: 'Das habe ich gelesen. Stimmt das?'}), el('dl', {}, ...zeile('Was ist es?', ARTNAME[x.art]), ...zeile(an2 ? 'An wen?' : 'Von wem?', gegenVon(x)), ...zeile('Worum geht es?', x.titel), ...zeile('Datum', x.datum ? de(x.datum) : 'nicht lesbar'),
           ...zeile(x.art === 'zahlung' ? 'Gezahlt' : x.art === 'rechnung' ? 'Rechnungsbetrag' : 'Verlangt', x.betrag ? euro(x.betrag) : ''), ...zeile('Aktenzeichen', x.az), ...zeile('Rechnungsnummer', x.rechnung), ...zeile('Frist', x.frist ? de(x.frist) : '')),
-          ...(x.unsicher ? [el('p', {klasse: 'klein', text: 'Nicht sicher gelesen: ' + (x.notiz || 'einzelne Angaben') + '. Bitte genau ansehen.'})] : []), el('p', {klasse: 'klein', text: 'Datei: ' + k.name}), kn2, m, bild); zeigeBild();
+          ...(x.unsicher ? [el('p', {klasse: 'klein', text: 'Nicht sicher gelesen: ' + (x.notiz || 'einzelne Angaben') + '. Bitte genau ansehen.'})] : []), ...(k.luecke ? [el('p', {klasse: 'klein', text: 'Ein Teil der Seiten dieser Datei ließ sich nicht lesen. Bitte prüfen, ob in der Datei noch ein weiteres Schriftstück steckt.'})] : []), el('p', {klasse: 'klein', text: 'Datei: ' + k.name}), kn2, m, bild); zeigeBild();
         const fehlt = !x.datum || (x.art === 'zahlung' && !x.betrag);
         if (!fehlt) knopf('Ja, stimmt', '', async b => { b.disabled = true; m.textContent = 'Einen Moment …'; const t = await ablegen(x); if (t){ b.disabled = false; m.textContent = t; } });
         knopf(fehlt ? 'Fehlendes eintragen' : 'Ändern', fehlt ? '' : 'zweit', () => aendere(x)); knopf('Weglassen', 'leise', () => weiter(null)); }

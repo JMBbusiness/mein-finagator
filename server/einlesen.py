@@ -5,7 +5,7 @@ Die Datei wird nur im Arbeitsspeicher bzw. in einem privaten Zwischenordner
 verarbeitet, an den KI-Dienst weitergereicht und danach verworfen.
 Es wird nichts gespeichert und kein Inhalt protokolliert.
 """
-import base64, json, os, re, subprocess, sys, tempfile, time, urllib.request, urllib.error
+import base64, json, os, re, subprocess, sys, tempfile, threading, time, urllib.request, urllib.error
 from concurrent.futures import ThreadPoolExecutor
 import email, email.policy, html, io, zipfile
 from email.utils import parsedate_to_datetime, getaddresses
@@ -18,7 +18,7 @@ PORT = int(os.environ.get("EINLESEN_PORT", "8081"))
 MAX_BYTES = 24 * 1024 * 1024
 MAX_SEITEN = 30
 JE_ANFRAGE = 4
-PRO_STUNDE = int(os.environ.get("EINLESEN_PRO_STUNDE", "60"))
+PRO_STUNDE = int(os.environ.get("EINLESEN_PRO_STUNDE", "400"))
 BILDTYPEN = {"image/jpeg", "image/png", "image/webp"}
 TYPEN = {"ausgeglichen", "offen", "rsb", "sv", "anfrage", "vertrag", "laufend", "unbekannt"}
 
@@ -218,19 +218,50 @@ def lies_word(roh, name, dateiname):
         beleg["unsicher"] = True; beleg["notiz"] = "nur der Text wurde übernommen"
     return {"lesbar": True, "belege": [beleg], "seiten": 1, "mail": post}
 
-def paket_lesen(paket, auftrag):
-    # Kommt eine unlesbare Antwort, einmal neu fragen. Eine Zeitüberschreitung wird nicht wiederholt, das würde nur doppelt so lange dauern.
+def pdf_text(daten):
+    """Text eines PDF, falls es einen hat (kein reiner Scan). Dient als zweiter Weg, wenn die Bilder nicht gelesen werden."""
     try:
-        return saeubern_beleg(frage_ki(paket, auftrag, 3000, 150))
-    except ValueError:
-        return saeubern_beleg(frage_ki(paket, auftrag, 3000, 150))
+        with tempfile.TemporaryDirectory() as ordner:
+            quelle = os.path.join(ordner, "a.pdf")
+            with open(quelle, "wb") as f: f.write(daten)
+            aus = subprocess.run(["pdftotext", "-layout", "-l", str(BELEG_SEITEN), quelle, "-"], check=True, timeout=30, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout
+        return re.sub(r"[ \t]+\n", "\n", re.sub(r"\n{3,}", "\n\n", aus.decode("utf-8", "replace"))).strip()
+    except Exception:
+        return ""
 
-def lies_belege(bilder, name):
+def paket_lesen(paket, auftrag, geteilt=False):
+    """Liest ein Paket Seiten. Antwortet der Dienst nicht rechtzeitig oder unlesbar, wird das Paket geteilt und jede Hälfte einzeln gelesen; eine einzelne Seite wird einmal wiederholt."""
+    try:
+        return saeubern_beleg(frage_ki(paket, auftrag, 3000, 60 if geteilt else 70))
+    except urllib.error.HTTPError:
+        raise
+    except Exception as erster:
+        if geteilt: raise
+        print("einlesen: Paket mit %d Seiten wird neu gelesen (%s)" % (len(paket), type(erster).__name__), file=sys.stderr, flush=True)
+        if len(paket) < 2: return saeubern_beleg(frage_ki(paket, auftrag, 3000, 60))
+        mitte = (len(paket) + 1) // 2
+        def halb(p):
+            try: return paket_lesen(p, auftrag, True)
+            except Exception as f: return f
+        with ThreadPoolExecutor(max_workers=2) as werk:
+            a, b = list(werk.map(halb, [paket[:mitte], paket[mitte:]]))
+        if isinstance(a, Exception) and isinstance(b, Exception): raise erster
+        belege = [] if isinstance(a, Exception) else list(a["belege"])
+        if not isinstance(b, Exception):
+            for x in b["belege"]:
+                if x["datum"]: x["seite"] += mitte; belege.append(x)
+        return {"lesbar": True, "belege": belege, "luecke": isinstance(a, Exception) or isinstance(b, Exception)}
+
+def lies_belege(bilder, name, text=""):
     """Liest bis zu BELEG_SEITEN Seiten in Paketen und fügt die gefundenen Schriftstücke zusammen."""
     auftrag = AUFTRAG_BELEG + "\n\nNutzer: " + (name or "nicht angegeben")
     bilder = bilder[:BELEG_SEITEN]; pakete = [bilder[i:i + JE_ANFRAGE] for i in range(0, len(bilder), JE_ANFRAGE)]
+    def sicher(p):
+        try: return paket_lesen(p, auftrag)
+        except Exception as f: return f
     with ThreadPoolExecutor(max_workers=3) as werk:
-        teile = list(werk.map(lambda p: paket_lesen(p, auftrag), pakete))
+        teile = list(werk.map(sicher, pakete))
+    fehler = [t for t in teile if isinstance(t, Exception)]; teile = [{"lesbar": False, "belege": [], "luecke": True} if isinstance(t, Exception) else t for t in teile]
     belege, gesehen = [], set()
     for i, t in enumerate(teile):
         for b in t["belege"]:
@@ -238,7 +269,18 @@ def lies_belege(bilder, name):
             if i and not b["datum"]: continue
             b["seite"] += i * JE_ANFRAGE; k = (b["art"], b["datum"], b["betrag"])
             if k not in gesehen: gesehen.add(k); belege.append(b)
-    return {"lesbar": bool(belege) or any(t["lesbar"] for t in teile), "belege": belege, "seiten": len(bilder)}
+    luecke = any(t.get("luecke") for t in teile)
+    if not belege and len(text) > 80:
+        # zweiter Weg: das PDF hat eigenen Text, dann wird der gelesen statt der Bilder
+        try:
+            ki = saeubern_beleg(frage_ki([], auftrag + "\n\nDas Schriftstück liegt diesmal nicht als Bild vor, sondern als Text. Das Zeichen für den Seitenwechsel trennt die Seiten.\n\n" + text[:14000], 3000, 60))
+            if ki["belege"]: belege = ki["belege"]; luecke = False; fehler = []
+        except Exception as f:
+            print("einlesen: Textweg ohne Ergebnis (%s)" % type(f).__name__, file=sys.stderr, flush=True)
+    if not belege and fehler: raise fehler[0]
+    return {"lesbar": bool(belege) or any(t["lesbar"] for t in teile), "belege": belege, "seiten": len(bilder), "luecke": luecke}
+
+_ki_tor = threading.Semaphore(4)
 
 def frage_ki(bilder, auftrag=AUFTRAG, laenge=8000, warten=120):
     inhalt = [{"type": "text", "text": auftrag}]
@@ -248,8 +290,17 @@ def frage_ki(bilder, auftrag=AUFTRAG, laenge=8000, warten=120):
                           "messages": [{"role": "user", "content": inhalt}]}).encode()
     anfrage = urllib.request.Request(BASIS + "/chat/completions", data=koerper, method="POST",
                                      headers={"Content-Type": "application/json", "Authorization": "Bearer " + TOKEN})
-    with urllib.request.urlopen(anfrage, timeout=warten) as antwort:
-        daten = json.loads(antwort.read())
+    # Lehnt der Dienst wegen Überlast ab, zweimal mit Pause neu fragen. Mehr als vier Anfragen laufen nie gleichzeitig.
+    for versuch in range(3):
+        try:
+            with _ki_tor:
+                with urllib.request.urlopen(anfrage, timeout=warten) as antwort:
+                    daten = json.loads(antwort.read())
+            break
+        except urllib.error.HTTPError as f:
+            if f.code not in (408, 409, 425, 429, 500, 502, 503, 504, 529) or versuch == 2: raise
+            print("einlesen: KI-Dienst %d, neuer Versuch" % f.code, file=sys.stderr, flush=True)
+            time.sleep((3, 8)[versuch])
     nachricht = daten["choices"][0]["message"]
     inhalt = nachricht.get("content")
     if isinstance(inhalt, list): inhalt = "".join(t.get("text", "") for t in inhalt if isinstance(t, dict))
@@ -306,7 +357,7 @@ class Bedienung(BaseHTTPRequestHandler):
             if not isinstance(dateien, list) or not dateien: raise ValueError
         except Exception:
             return self.antwort(400, {"fehler": "Die Anfrage ließ sich nicht lesen."})
-        schritt = "datei"; bilder = []
+        schritt = "datei"; bilder = []; text = ""
         try:
             erste = dateien[0] if isinstance(dateien[0], dict) else {}
             if beleg and str(erste.get("art") or "").lower() == "message/rfc822":
@@ -318,7 +369,9 @@ class Bedienung(BaseHTTPRequestHandler):
             bilder = []
             for d in dateien[:MAX_SEITEN]:
                 art = str(d.get("art") or "").lower(); roh = base64.b64decode(d.get("daten") or "")
-                if art == "application/pdf" or roh[:5] == b"%PDF-": bilder += pdf_zu_bildern(roh)
+                if art == "application/pdf" or roh[:5] == b"%PDF-":
+                    bilder += pdf_zu_bildern(roh)
+                    if beleg: text += pdf_text(roh)
                 elif art in BILDTYPEN: bilder.append((art, roh))
                 else: return self.antwort(415, {"fehler": "Bitte Fotos (JPG, PNG) oder ein PDF hochladen."})
             bilder = bilder[:MAX_SEITEN]
@@ -327,7 +380,7 @@ class Bedienung(BaseHTTPRequestHandler):
             if beleg:
                 # eine Datei kann mehrere Schriftstücke enthalten; der Name hilft nur, eigene Schreiben zu erkennen
                 wer = re.sub(r"[^\w .,'-]", "", str(json.loads(daten).get("name") or ""))[:80]
-                return self.antwort(200, lies_belege(bilder, wer))
+                return self.antwort(200, lies_belege(bilder, wer, text))
             pakete = [bilder[i:i + JE_ANFRAGE] for i in range(0, len(bilder), JE_ANFRAGE)]
             with ThreadPoolExecutor(max_workers=4) as werk:
                 texte = list(werk.map(frage_ki, pakete))
@@ -351,7 +404,7 @@ class Bedienung(BaseHTTPRequestHandler):
             grund = ("Der KI-Dienst hat nicht rechtzeitig geantwortet." if zeit else "Die Antwort des KI-Dienstes war nicht lesbar." if schritt == "ki" else "Die Datei ließ sich nicht aufbereiten." if schritt == "datei" else "Die Erkennung hat nicht funktioniert.")
             return self.antwort(502, {"fehler": grund + " Bitte noch einmal versuchen oder die Angaben eintippen.", "schritt": schritt, "art": art})
         finally:
-            daten = dateien = bilder = None
+            daten = dateien = bilder = text = None
         self.antwort(200, ergebnis)
 
 if __name__ == "__main__":
