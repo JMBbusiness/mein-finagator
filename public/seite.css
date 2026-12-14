@@ -389,3 +389,6 @@ ol.schritte>li{grid-template-columns:92px 1fr}
 img.belegbild{height:auto;max-height:720px;object-fit:contain}
 .achtung.doppelte{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0}
 @media (max-width:640px){ol.schritte>li{grid-template-columns:70px 1fr}.belegbild{height:420px}}
+.achtung.schon-da{margin:0;padding:10px 12px}
+.achtung.schon-da b{display:block}
+.achtung.schon-da ul{margin:4px 0 4px 18px;padding:0}
