@@ -282,6 +282,7 @@ def lies_belege(bilder, name, text=""):
 
 _ki_tor = threading.Semaphore(4)
 _ohne_denken = [True]
+_spur = []   # letzte auffällige Antworten: nur Endegrund und Längen, keine Inhalte
 
 def frage_ki(bilder, auftrag=AUFTRAG, laenge=8000, warten=120, knapp=False):
     """knapp: zweiter Anlauf ohne langes Nachdenken des Modells, damit die Antwort nicht vor dem Ergebnis abbricht."""
@@ -314,6 +315,7 @@ def frage_ki(bilder, auftrag=AUFTRAG, laenge=8000, warten=120, knapp=False):
     ende = daten["choices"][0].get("finish_reason")
     if ende != "stop" or not inhalt:
         # nur Längen festhalten, niemals Inhalte
+        _spur.append("%s/%d/%d/%dS%s" % (ende, len(inhalt or ""), len(nachricht.get("reasoning_content") or ""), len(bilder), "k" if knapp else "")); del _spur[:-12]
         print("einlesen: Antwort endet mit %s, %d Zeichen Ergebnis, %d Zeichen Nachdenken, %d Seiten%s" % (ende, len(inhalt or ""), len(nachricht.get("reasoning_content") or ""), len(bilder), ", knapp" if knapp else ""), file=sys.stderr, flush=True)
     return inhalt or nachricht.get("reasoning_content") or ""
 
@@ -413,7 +415,7 @@ class Bedienung(BaseHTTPRequestHandler):
             print("einlesen: Schritt %s, %s (%d Seiten)" % (schritt, type(f).__name__, len(bilder)), file=sys.stderr, flush=True)
             art = type(f).__name__; zeit = isinstance(f, (TimeoutError, urllib.error.URLError)) or "timeout" in art.lower()
             grund = ("Der KI-Dienst hat nicht rechtzeitig geantwortet." if zeit else "Die Antwort des KI-Dienstes war nicht lesbar." if schritt == "ki" else "Die Datei ließ sich nicht aufbereiten." if schritt == "datei" else "Die Erkennung hat nicht funktioniert.")
-            return self.antwort(502, {"fehler": grund + " Bitte noch einmal versuchen oder die Angaben eintippen.", "schritt": schritt, "art": art})
+            return self.antwort(502, {"fehler": grund + " Bitte noch einmal versuchen oder die Angaben eintippen.", "schritt": schritt, "art": art, "spur": _spur[-6:], "ohne_denken": _ohne_denken[0]})
         finally:
             daten = dateien = bilder = text = None
         self.antwort(200, ergebnis)

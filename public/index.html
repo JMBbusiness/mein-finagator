@@ -706,7 +706,8 @@
   const felderAus = x => ({art: x.art, datum: x.datum, titel: x.titel || '', von: x.von || '', an: x.an || '', betrag: x.betrag || null, az: x.az || '', frist: x.frist || '', konto: x.konto || '', zweck: x.zweck || '', rechnung: x.rechnung || '', haupt: x.haupt || null, bezug: x.bezug_datum ? (x.bezug || '') : '', bezug_datum: x.bezug_datum || ''});
   const gegenVon = x => x.art === 'zahlung' || x.art === 'ausgang' ? (x.an || '') : (x.von || '');
   // Derselbe Beleg noch einmal (zum Beispiel einzeln und zusätzlich in einer Sammeldatei): gleiche Art, gleiches Datum, gleicher Betrag, bei Briefen auch dieselbe Nummer
-  const doppelt = (a, b) => a.art === b.art && !!a.datum && a.datum === b.datum && (a.betrag || 0) === (b.betrag || 0) && (a.art === 'zahlung' || a.art === 'rechnung' || (!azListe(a.az).length && !azListe(b.az).length ? (a.titel || '').slice(0, 12).toLowerCase() === (b.titel || '').slice(0, 12).toLowerCase() : azListe(a.az).some(x => azListe(b.az).some(y => azGleich(x, y)))));
+  const wort1 = t => ((t || '').toLowerCase().match(/[a-zäöüß]{3,}/) || [''])[0], gegenGleich = (a, b) => { const x = wort1(gegenVon(a)), y = wort1(gegenVon(b)); return !x || !y || x === y; };
+  const doppelt = (a, b) => a.art === b.art && !!a.datum && a.datum === b.datum && (a.betrag || 0) === (b.betrag || 0) && gegenGleich(a, b) && (a.art === 'zahlung' || a.art === 'rechnung' || (!azListe(a.az).length && !azListe(b.az).length ? (a.titel || '').slice(0, 12).toLowerCase() === (b.titel || '').slice(0, 12).toLowerCase() : azListe(a.az).some(x => azListe(b.az).some(y => azGleich(x, y)))));
   const doppelteIn = f => { const weg = []; f.eintraege.forEach((e, i) => { if (f.eintraege.slice(0, i).some(v => !weg.includes(v) && doppelt(v, e))) weg.push(e); }); return weg; };
   // Beleg im Fenster zeigen: PDF oder Foto, aus dem Hochgeladenen oder aus der Akte
   function belegSchau(ziel, quelle, seite){
@@ -732,8 +733,8 @@
     return {r, grund}; }
   // Was es im Fall oder in der Warteschlange schon gibt, kommt nicht noch einmal
   function ohneDoppelte(q, neu, ausser){ const da = (akte.find(g => g.id === q.fall) || {eintraege: []}).eintraege, frisch = [];
-    neu.forEach(n => { const alt = n.x && (da.find(e => doppelt(e, n.x)) || (q.karten.concat(frisch).find(k => k !== ausser && k.x && doppelt(k.x, n.x)) || {}).x);
-      if (alt){ q.doppelt++; schonDa.push({name: n.name, text: ARTNAME[alt.art] + ' vom ' + de(alt.datum) + (alt.betrag ? ' über ' + euro(alt.betrag) : ''), id: alt.id || 0}); } else frisch.push(n); });
+    neu.forEach(n => { const inAkte = n.x && da.find(e => doppelt(e, n.x)), alt = inAkte || (n.x && (q.karten.concat(frisch).find(k => k !== ausser && k.x && doppelt(k.x, n.x)) || {}).x);
+      if (alt){ q.doppelt++; schonDa.push({name: n.name, wartet: !inAkte, text: ARTNAME[alt.art] + ' vom ' + de(alt.datum) + (alt.betrag ? ' über ' + euro(alt.betrag) : ''), id: alt.id || 0}); } else frisch.push(n); });
     return frisch; }
   const kartenAus = (gruppe, r, grund) => r && r.belege && r.belege.length ? r.belege.map(b => ({gruppe, x: ausBeleg(b), name: gruppe.datei.name, luecke: !!r.luecke})) : [{gruppe, x: null, name: gruppe.datei.name, grund: grund || (r && r.lesbar === false ? 'Auf dem Blatt war nichts zu erkennen.' : '')}];
   let liestNeu = false;
@@ -941,8 +942,8 @@
     inh.append(el('label', {klasse: 'plus', for: 'fb-datei'}, el('b', {text: '＋ Beleg hinzufügen'}), el('span', {text: 'Foto, PDF, E-Mail oder Word-Datei, auch mehrere auf einmal. Die App liest sie und sortiert sie nach Datum ein.'})), wahlB,
       el('label', {klasse: 'haken klein', for: 'fb-lesen'}, hL, ' Belege auslesen lassen. Dazu geht die Datei an unseren Server und von dort an den KI-Dienst der Hetzner Online GmbH in Deutschland. Dort wird sie nur ausgelesen und nicht gespeichert.'));
     if (schonDa.length){ const zu = el('button', {type: 'button', klasse: 'leise', text: 'Verstanden'}); zu.addEventListener('click', () => { schonDa = []; zeichneAkte(); });
-      inh.append(el('div', {klasse: 'achtung schon-da', id: 'schon-da'}, el('b', {text: schonDa.length === 1 ? 'Diesen Beleg gibt es hier schon. Er wurde nicht noch einmal abgelegt.' : 'Diese Belege gibt es hier schon. Sie wurden nicht noch einmal abgelegt.'}),
-        el('ul', {}, ...schonDa.map(d => el('li', {text: d.name + ': ' + d.text}))), el('span', {klasse: 'klein', text: 'Soll er neu gelesen werden, zuerst den alten Schritt in der Liste entfernen. '}), zu)); }
+      inh.append(el('div', {klasse: 'achtung schon-da', id: 'schon-da'}, el('b', {text: schonDa.length === 1 ? 'Dieser Beleg kam doppelt. Er wird nur einmal abgelegt.' : 'Diese Belege kamen doppelt. Jeder wird nur einmal abgelegt.'}),
+        el('ul', {}, ...schonDa.map(d => el('li', {text: d.name + ': ' + d.text + (d.wartet ? ' – dasselbe Schriftstück steckt in einer anderen Datei Ihrer Auswahl und wird gleich abgefragt' : ' – steht schon in der Liste')}))), el('span', {klasse: 'klein', text: 'Das passiert, wenn derselbe Brief zweimal im Ordner liegt, etwa als Word-Datei und als Scan. '}), zu)); }
     if (q && (q.karten.length || q.liest)){ const k = q.karten[0], karte = el('div', {klasse: 'frage', id: 'frage'}), weiter = a => { q.karten.shift(); q.fertig++; if (!q.karten.length && !q.liest){ schlange = null; if (q.doppelt) fallMeld = q.doppelt === 1 ? 'Ein Beleg war doppelt und wurde weggelassen.' : q.doppelt + ' Belege waren doppelt und wurden weggelassen.'; } tippt = false; if (a){ akte = a.d.faelle; } zeichneAkte(); const fr = $('frage'); if (fr) fr.scrollIntoView({block: 'nearest'}); };
       const ablegen = async x => { const a = await legeAb(f.id, x, k); if (!a.ok) return akteFehler(a); weiter(a); return ''; };
       const kn2 = el('div', {klasse: 'zwei'}), knopf = (text, klasse, klick) => { const b = el('button', {type: 'button', klasse, text}); b.addEventListener('click', () => klick(b)); kn2.append(b); return b; }, m = el('p', {klasse: 'status', role: 'status'});
