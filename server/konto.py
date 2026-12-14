@@ -98,6 +98,12 @@ def einrichten():
             v.execute('UPDATE akte_datei SET fall_id=? WHERE akte_id=?', (fid, z['id']))
         # Fall: Beteiligte mit Aktenzeichen, Forderung, Stufe (Gericht/Vollstreckung)
         fs = {z['name'] for z in v.execute('PRAGMA table_info(fall)')}
+        # Laufende Nummer je Konto: Fall 1, Fall 2, ...
+        if 'nr' not in fs: v.execute('ALTER TABLE fall ADD COLUMN nr INTEGER')
+        v.execute('''CREATE TRIGGER IF NOT EXISTS fall_nummer AFTER INSERT ON fall WHEN NEW.nr IS NULL BEGIN
+          UPDATE fall SET nr = (SELECT COALESCE(MAX(nr), 0) + 1 FROM fall WHERE konto_id = NEW.konto_id) WHERE id = NEW.id; END''')
+        for z in v.execute('SELECT id, konto_id FROM fall WHERE nr IS NULL ORDER BY id').fetchall():
+            v.execute('UPDATE fall SET nr = (SELECT COALESCE(MAX(nr), 0) + 1 FROM fall WHERE konto_id = ?) WHERE id = ?', (z['konto_id'], z['id']))
         for name, art in (('beteiligte', "TEXT NOT NULL DEFAULT '[]'"), ('forderung', 'INTEGER'), ('stufe', "TEXT NOT NULL DEFAULT ''")):
             if name not in fs: v.execute('ALTER TABLE fall ADD COLUMN %s %s' % (name, art))
         # Eingänge, Zahlungen und von Hand eingetragene eigene Schreiben
@@ -548,7 +554,7 @@ class Dienst(BaseHTTPRequestHandler):
         for z in v.execute('SELECT id, fall_id, art, datum, titel, von, an, betrag, az, frist, konto, zweck, erledigt, rechnung, haupt, bezug, bezug_datum FROM ereignis WHERE konto_id=? ORDER BY datum, id', (k['id'],)):
             ereignisse.setdefault(z['fall_id'], []).append(dict(z, erledigt=bool(z['erledigt'])))
         aus = []
-        for z in map(dict, v.execute('SELECT id, titel, bereich, gegenueber, notiz, abgeschlossen, beteiligte, forderung, stufe FROM fall WHERE konto_id=? ORDER BY id DESC', (k['id'],))):
+        for z in map(dict, v.execute('SELECT id, nr, titel, bereich, gegenueber, notiz, abgeschlossen, beteiligte, forderung, stufe FROM fall WHERE konto_id=? ORDER BY nr, id', (k['id'],))):
             try:
                 bet = json.loads(z['beteiligte'])
             except Exception:

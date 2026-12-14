@@ -298,3 +298,12 @@ table.bet tr:last-child th,table.bet tr:last-child td{border-bottom:0}
 .eintraege .zeile.weiter button{font-size:12.5px;padding:5px 12px;display:inline-flex;align-items:center;gap:5px}
 .folge .zeile-f{margin:6px 0 10px}
 table.faelle small.unst{color:var(--gelb);font-weight:600}
+/* Akte: Fallnummer, Neuer Fall oben */
+.fallnr{display:inline-block;font:700 11px var(--body);letter-spacing:.04em;text-transform:uppercase;color:var(--gold);margin-right:8px;white-space:nowrap}
+#akte{position:relative}
+#akte-neu-knopf{position:absolute;right:12px;top:7px;font-size:12.5px;padding:5px 14px}
+#akte-neu .inhalt{padding-top:0;padding-bottom:0}
+#akte-neu.offen-neu .inhalt{padding-top:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+#akte-neu .vform{border-top:0;margin-top:0;padding-top:0}
+.ausgeblendet{margin:8px 16px 12px!important}
+.filter .rechts.klein{margin-right:2px}

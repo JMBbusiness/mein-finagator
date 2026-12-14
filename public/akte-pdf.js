@@ -83,7 +83,7 @@ window.aktePdf = async function (d) {
     neu();
     seite.drawRectangle({ x: 0, y: H - 14, width: W, height: 14, color: NAVY }); seite.drawRectangle({ x: 0, y: H - 17, width: W, height: 3, color: GOLD });
     y = H - 150; text('AKTE', { fett: true, gr: 11, farbe: GOLD, nach: 6 });
-    d.faelle.forEach(x => text(x.f.titel, { fett: true, gr: 22, farbe: NAVY, nach: 4 }));
+    d.faelle.forEach(x => text((d.faelle.length > 1 ? 'Fall ' + x.f.nr + ': ' : '') + x.f.titel, { fett: true, gr: d.faelle.length > 1 ? 17 : 22, farbe: NAVY, nach: 4 }));
     y -= 14; text('Zusammengestellt von', { gr: 9, farbe: GRAU, nach: 2 });
     text([d.person.name].concat(d.person.zeilen || []).filter(Boolean).join('\n') || '[Name]', { gr: 11, nach: 14 });
     text('Stand', { gr: 9, farbe: GRAU, nach: 2 }); text(d.stand, { gr: 11, nach: 14 });
@@ -99,13 +99,13 @@ window.aktePdf = async function (d) {
       kopf('Die Fälle im Überblick');
       tabelle([{ t: 'Fall', w: 30 }, { t: 'Aktenzeichen', w: 25 }, { t: 'Zuletzt verlangt', w: 15 }, { t: 'Gezahlt', w: 13 }, { t: 'Stand', w: 17 }], d.faelle.map(({ f, kurz }) => {
         const gef = f.eintraege.filter(e => (e.art === 'eingang' || e.art === 'gericht') && e.betrag).slice(-1)[0], zahl = f.eintraege.filter(e => e.art === 'zahlung');
-        return [f.titel, f.beteiligte.filter(b => b.az).map(b => b.az + (b.name ? ' (' + b.name + ')' : '')).join('\n'), gef ? euro(gef.betrag) + '\nam ' + de(gef.datum) : '-', euro(zahl.reduce((x, e) => x + (e.betrag || 0), 0)) + (zahl.length ? '\nzuletzt ' + de(zahl[zahl.length - 1].datum) : ''), kurz]; }));
+        return ['Fall ' + f.nr + ': ' + f.titel, f.beteiligte.filter(b => b.az).map(b => b.az + (b.name ? ' (' + b.name + ')' : '')).join('\n'), gef ? euro(gef.betrag) + '\nam ' + de(gef.datum) : '-', euro(zahl.reduce((x, e) => x + (e.betrag || 0), 0)) + (zahl.length ? '\nzuletzt ' + de(zahl[zahl.length - 1].datum) : ''), kurz]; }));
     }
 
     // --- je Fall
     d.faelle.forEach(({ f, kurz, schritt, hinweise }) => {
       neu();
-      text((f.bereich === 'inkasso' ? 'INKASSO' : 'SCHUFA') + ' · Fall', { fett: true, gr: 9, farbe: GOLD, nach: 3 });
+      text((f.bereich === 'inkasso' ? 'INKASSO' : 'SCHUFA') + ' · Fall ' + f.nr, { fett: true, gr: 9, farbe: GOLD, nach: 3 });
       text(f.titel, { fett: true, gr: 17, farbe: NAVY, nach: 4 });
       text('Stand: ' + kurz + (schritt ? ' · Nächster Schritt laut Akte: ' + schritt : '') + (f.gegenueber ? ' · Gegenseite: ' + f.gegenueber : ''), { gr: 9.5, farbe: GRAU, nach: 6 });
 
@@ -155,7 +155,7 @@ window.aktePdf = async function (d) {
     neu(); const start = eigene.length; kopf('Anlagenverzeichnis', 15);
     let s = ersteAnlagenseite;
     tabelle([{ t: 'Nr.', w: 8 }, { t: 'Bezeichnung', w: 44 }, { t: 'Datum', w: 13 }, { t: 'Fall', w: 25 }, { t: 'ab Seite', w: 10 }],
-      anlagen.map(a => { const z = [a.nr, a.was + (a.was !== a.da.name ? '\nDatei: ' + a.da.name : ''), de(a.datum), a.f.titel, String(s)]; s += a.seiten; return z; }), 'Zu dieser Akte sind keine Belege abgelegt.');
+      anlagen.map(a => { const z = [a.nr, a.was + (a.was !== a.da.name ? '\nDatei: ' + a.da.name : ''), de(a.datum), 'Fall ' + a.f.nr, String(s)]; s += a.seiten; return z; }), 'Zu dieser Akte sind keine Belege abgelegt.');
     void start;
     const eigeneSeiten = eigene.length;
     for (const a of anlagen) {
