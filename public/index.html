@@ -715,14 +715,20 @@
     if (!dateien.length) return;
     if (!schlange || schlange.fall !== fallId) schlange = {fall: fallId, karten: [], liest: 0, fertig: 0, doppelt: 0};
     const q = schlange; q.liest += dateien.length; zeichneAkte();
-    for (const datei of dateien){
-      const neu = []; let d = null, grund = '';
-      try { d = await liesDatei(datei); } catch(e){ grund = DATEI_FEHLER[e] || DATEI_FEHLER.lesen; }
+    // Zwei Dateien werden gleichzeitig gelesen, eingereiht wird in der gewählten Reihenfolge. Nach drei Minuten gilt ein Versuch als gescheitert.
+    const lies = async datei => { let d = null, grund = '', r = null;
+      try { d = await liesDatei(datei); } catch(e){ return {d: null, grund: DATEI_FEHLER[e] || DATEI_FEHLER.lesen, r: null}; }
+      if (!lesenAn()) return {d, grund: 'Das Auslesen ist ausgeschaltet.', r: null};
+      const stopp = new AbortController(), uhr = setTimeout(() => stopp.abort(), 180000);
+      try { const antw = await fetch('/api/beleg', {method: 'POST', signal: stopp.signal, headers: {'Content-Type': 'application/json'}, body: JSON.stringify({dateien: [{art: d.typ, daten: d.daten}], name: (ich.vorname + ' ' + ich.nachname).trim()})}), j = await antw.json().catch(() => null);
+        if (antw.ok) r = j; else grund = (j && j.fehler) || 'Das Auslesen ist gerade nicht erreichbar.'; }
+      catch(e){ grund = e && e.name === 'AbortError' ? 'Das Auslesen hat zu lange gedauert.' : 'Keine Verbindung zum Auslesen.'; }
+      clearTimeout(uhr); return {d, grund, r}; };
+    const aufgaben = [], starte = i => { if (i < dateien.length && !aufgaben[i]) aufgaben[i] = lies(dateien[i]); };
+    for (let i = 0; i < dateien.length; i++){
+      starte(i); starte(i + 1); const datei = dateien[i], {d, grund, r} = await aufgaben[i], neu = [];
       if (!d) neu.push({gruppe: null, x: null, name: datei.name, grund, kaputt: true});
-      else { const gruppe = {datei: d, id: 0}; let r = null;
-        if (lesenAn()){ try { const antw = await fetch('/api/beleg', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({dateien: [{art: d.typ, daten: d.daten}], name: (ich.vorname + ' ' + ich.nachname).trim()})}), j = await antw.json().catch(() => null);
-            if (antw.ok) r = j; else grund = (j && j.fehler) || 'Das Auslesen ist gerade nicht erreichbar.'; } catch(e){ grund = 'Keine Verbindung zum Auslesen.'; } }
-        else grund = 'Das Auslesen ist ausgeschaltet.';
+      else { const gruppe = {datei: d, id: 0};
         if (r && r.belege && r.belege.length) r.belege.forEach(b => neu.push({gruppe, x: ausBeleg(b), name: d.name})); else neu.push({gruppe, x: null, name: d.name, grund}); }
       if (q.fall === 0){   // Neuer Fall: entsteht aus dem ersten Beleg
         const x = neu[0].x, a = await ruf('akte', {aktion: 'fall_neu', titel: (x && gegenVon(x)) || 'Neuer Fall', bereich: 'inkasso', gegenueber: x && x.art === 'eingang' ? x.von : ''});
@@ -732,9 +738,9 @@
       const da = (akte.find(g => g.id === q.fall) || {eintraege: []}).eintraege, frisch = [];
       neu.forEach(n => { if (n.x && (da.some(e => doppelt(e, n.x)) || q.karten.concat(frisch).some(k => k.x && doppelt(k.x, n.x)))) q.doppelt++; else frisch.push(n); });
       q.karten.push(...frisch); q.liest--;
-      if (!q.karten.length && !q.liest){ if (schlange === q) schlange = null; fallMeld = q.doppelt ? (q.doppelt === 1 ? 'Ein Beleg war doppelt und wurde weggelassen.' : q.doppelt + ' Belege waren doppelt und wurden weggelassen.') : fallMeld; if (!tippt) zeichneAkte(); return; }
+      if (!q.karten.length && !q.liest){ if (schlange === q) schlange = null; fallMeld = q.doppelt ? (q.doppelt === 1 ? 'Ein Beleg war doppelt und wurde weggelassen.' : q.doppelt + ' Belege waren doppelt und wurden weggelassen.') : fallMeld; if (!(tippt && document.querySelector('#frage .frageform'))) zeichneAkte(); return; }
       if (schlange !== q) return;
-      if (tippt){ const z = $('schlange-zahl'); if (z) z.textContent = schlangeText(q); } else zeichneAkte();
+      if (tippt && document.querySelector('#frage .frageform')){ const z = $('schlange-zahl'); if (z) z.textContent = schlangeText(q); } else zeichneAkte();
     }
   }
   const schlangeText = q => 'Beleg ' + (q.fertig + 1) + ' von ' + (q.fertig + q.karten.length + q.liest) + (q.liest ? ' · ' + (q.liest === 1 ? 'einer wird noch gelesen' : q.liest + ' werden noch gelesen') : '');
@@ -810,6 +816,7 @@
     const f = akte.find(x => x.id === fallOffen); if (f) zeichneFall(f, st.get(f.id));
   }
   function zeichneFall(f, s){
+    tippt = false;   // jedes Neuzeichnen schließt offene Formulare, also gilt die Sperre nicht mehr
     const box = $('fall'); box.hidden = false; const v = f.briefe[f.briefe.length - 1], heute = isoHeute(), start = beginn(f);
     const inh = el('div', {klasse: 'inhalt'}), meld = el('p', {klasse: 'status', role: 'status', text: fallMeld}); fallMeld = '';
     // nach mehreren Schritten: Akte neu setzen, Meldung am Fall zeigen
@@ -901,7 +908,7 @@
       const bild = el('div', {klasse: 'belegschau'}), zeigeBild = () => { if (k && k.gruppe && !bild.firstChild) belegSchau(bild, k.gruppe.datei, k.x ? k.x.seite : 1); };
       const aendere = start => { karte.textContent = ''; karte.append(el('small', {klasse: 'zahl-b', id: 'schlange-zahl', text: schlangeText(q)}), el('b', {text: 'Bitte eintragen oder berichtigen'}), el('p', {klasse: 'klein', text: 'Datei: ' + k.name + '. Der Beleg steht darunter zum Ablesen.'}), formular(start, ablegen, () => zeichneAkte()), bild); zeigeBild(); };
       karte.append(el('small', {klasse: 'zahl-b', id: 'schlange-zahl', text: schlangeText(q)}));
-      if (!k) karte.append(el('b', {text: 'Der Beleg wird gelesen …'}), el('p', {klasse: 'klein', text: 'Das dauert bis zu einer Minute.'}));
+      if (!k) karte.append(el('b', {text: 'Der Beleg wird gelesen …'}), el('p', {klasse: 'klein', text: 'Das dauert meist unter einer Minute, bei langen Dateien länger. Nach drei Minuten bricht die App ab und fragt nach.'}));
       else if (k.kaputt){ karte.append(el('b', {text: 'Diese Datei konnte ich nicht öffnen.'}), el('p', {klasse: 'klein', text: k.name + ': ' + k.grund}), kn2); knopf('Weiter', '', () => weiter(null)); }
       else if (!k.x){ karte.append(el('b', {text: 'Diesen Beleg konnte ich nicht lesen.'}), el('p', {klasse: 'klein', text: k.name + (k.grund ? ' · ' + k.grund : '')}), el('p', {text: 'Bitte kurz selbst eintragen: Was ist es, von wann, welcher Betrag?'}), kn2, bild); zeigeBild();
         knopf('Selbst eintragen', '', () => aendere({art: 'eingang', datum: ''})); knopf('Weglassen', 'zweit', () => weiter(null)); }
