@@ -153,11 +153,11 @@ def gebremst(ip):
     if len(_zugriffe) > 5000: _zugriffe.clear()
     return False
 
-def pdf_zu_bildern(daten):
+def pdf_zu_bildern(daten, dpi=110):
     with tempfile.TemporaryDirectory() as ordner:
         quelle = os.path.join(ordner, "a.pdf")
         with open(quelle, "wb") as f: f.write(daten)
-        subprocess.run(["pdftoppm", "-jpeg", "-r", "110", "-l", str(MAX_SEITEN), quelle, os.path.join(ordner, "s")],
+        subprocess.run(["pdftoppm", "-jpeg", "-r", str(dpi), "-l", str(MAX_SEITEN), quelle, os.path.join(ordner, "s")],
                        check=True, timeout=60, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         bilder = []
         for name in sorted(n for n in os.listdir(ordner) if n.startswith("s") and n.endswith(".jpg")):
@@ -229,10 +229,10 @@ def pdf_text(daten):
     except Exception:
         return ""
 
-def paket_lesen(paket, auftrag, geteilt=False):
+def paket_lesen(paket, auftrag, geteilt=False, knapp=False):
     """Liest ein Paket Seiten. Antwortet der Dienst nicht rechtzeitig oder unlesbar, wird das Paket geteilt und jede Hälfte einzeln gelesen; eine einzelne Seite wird einmal wiederholt."""
     try:
-        return saeubern_beleg(frage_ki(paket, auftrag, 8000, 75 if geteilt else 90, knapp=geteilt))
+        return saeubern_beleg(frage_ki(paket, auftrag, 8000, 75 if geteilt else 90, knapp=geteilt or knapp))
     except urllib.error.HTTPError:
         raise
     except Exception as erster:
@@ -252,14 +252,14 @@ def paket_lesen(paket, auftrag, geteilt=False):
                 if x["datum"]: x["seite"] += mitte; belege.append(x)
         return {"lesbar": True, "belege": belege, "luecke": isinstance(a, Exception) or isinstance(b, Exception)}
 
-def lies_belege(bilder, name, text=""):
+def lies_belege(bilder, name, text="", je=JE_ANFRAGE, knapp=False):
     """Liest bis zu BELEG_SEITEN Seiten in Paketen und fügt die gefundenen Schriftstücke zusammen."""
     auftrag = AUFTRAG_BELEG + "\n\nNutzer: " + (name or "nicht angegeben")
-    bilder = bilder[:BELEG_SEITEN]; pakete = [bilder[i:i + JE_ANFRAGE] for i in range(0, len(bilder), JE_ANFRAGE)]
+    bilder = bilder[:BELEG_SEITEN]; pakete = [bilder[i:i + je] for i in range(0, len(bilder), je)]
     def sicher(p):
-        try: return paket_lesen(p, auftrag)
+        try: return paket_lesen(p, auftrag, knapp=knapp)
         except Exception as f: return f
-    with ThreadPoolExecutor(max_workers=3) as werk:
+    with ThreadPoolExecutor(max_workers=4) as werk:
         teile = list(werk.map(sicher, pakete))
     fehler = [t for t in teile if isinstance(t, Exception)]; teile = [{"lesbar": False, "belege": [], "luecke": True} if isinstance(t, Exception) else t for t in teile]
     belege, gesehen = [], set()
@@ -267,7 +267,7 @@ def lies_belege(bilder, name, text=""):
         for b in t["belege"]:
             # Ab dem zweiten Paket: ein Eintrag ohne Datum ist die Fortsetzung eines Schriftstücks aus dem Paket davor, kein neuer Beleg.
             if i and not b["datum"]: continue
-            b["seite"] += i * JE_ANFRAGE; k = (b["art"], b["datum"], b["betrag"])
+            b["seite"] += i * je; k = (b["art"], b["datum"], b["betrag"])
             if k not in gesehen: gesehen.add(k); belege.append(b)
     luecke = any(t.get("luecke") for t in teile)
     if not belege and len(text) > 80:
@@ -296,6 +296,7 @@ def frage_ki(bilder, auftrag=AUFTRAG, laenge=8000, warten=120, knapp=False):
                                       headers={"Content-Type": "application/json", "Authorization": "Bearer " + TOKEN})
     anfrage = baue(knapp and _ohne_denken[0])
     # Lehnt der Dienst wegen Überlast ab, zweimal mit Pause neu fragen. Mehr als vier Anfragen laufen nie gleichzeitig.
+    start = time.time()
     for versuch in range(3):
         try:
             with _ki_tor:
@@ -313,9 +314,9 @@ def frage_ki(bilder, auftrag=AUFTRAG, laenge=8000, warten=120, knapp=False):
     inhalt = nachricht.get("content")
     if isinstance(inhalt, list): inhalt = "".join(t.get("text", "") for t in inhalt if isinstance(t, dict))
     ende = daten["choices"][0].get("finish_reason")
+    # nur Endegrund, Längen und Dauer festhalten, niemals Inhalte
+    _spur.append((time.time(), "%s/%d/%d/%dS%s/%ds" % (ende, len(inhalt or ""), len(nachricht.get("reasoning_content") or ""), len(bilder), "k" if knapp else "", time.time() - start))); del _spur[:-40]
     if ende != "stop" or not inhalt:
-        # nur Längen festhalten, niemals Inhalte
-        _spur.append("%s/%d/%d/%dS%s" % (ende, len(inhalt or ""), len(nachricht.get("reasoning_content") or ""), len(bilder), "k" if knapp else "")); del _spur[:-12]
         print("einlesen: Antwort endet mit %s, %d Zeichen Ergebnis, %d Zeichen Nachdenken, %d Seiten%s" % (ende, len(inhalt or ""), len(nachricht.get("reasoning_content") or ""), len(bilder), ", knapp" if knapp else ""), file=sys.stderr, flush=True)
     return inhalt or nachricht.get("reasoning_content") or ""
 
@@ -370,7 +371,12 @@ class Bedienung(BaseHTTPRequestHandler):
             if not isinstance(dateien, list) or not dateien: raise ValueError
         except Exception:
             return self.antwort(400, {"fehler": "Die Anfrage ließ sich nicht lesen."})
-        schritt = "datei"; bilder = []; text = ""
+        schritt = "datei"; bilder = []; text = ""; beginn = time.time()
+        # Stellgrößen zum Abstimmen der Erkennung, eng begrenzt
+        try: probe = json.loads(daten).get("probe") or {}
+        except Exception: probe = {}
+        zahl = lambda k, von, bis, sonst: min(bis, max(von, int(probe[k]))) if isinstance(probe, dict) and isinstance(probe.get(k), int) else sonst
+        dpi = zahl("dpi", 70, 150, 110); je = zahl("je", 1, 4, JE_ANFRAGE); knapp = bool(isinstance(probe, dict) and probe.get("knapp"))
         try:
             erste = dateien[0] if isinstance(dateien[0], dict) else {}
             if beleg and str(erste.get("art") or "").lower() == "message/rfc822":
@@ -383,7 +389,7 @@ class Bedienung(BaseHTTPRequestHandler):
             for d in dateien[:MAX_SEITEN]:
                 art = str(d.get("art") or "").lower(); roh = base64.b64decode(d.get("daten") or "")
                 if art == "application/pdf" or roh[:5] == b"%PDF-":
-                    bilder += pdf_zu_bildern(roh)
+                    bilder += pdf_zu_bildern(roh, dpi)
                     if beleg: text += pdf_text(roh)
                 elif art in BILDTYPEN: bilder.append((art, roh))
                 else: return self.antwort(415, {"fehler": "Bitte Fotos (JPG, PNG) oder ein PDF hochladen."})
@@ -393,7 +399,8 @@ class Bedienung(BaseHTTPRequestHandler):
             if beleg:
                 # eine Datei kann mehrere Schriftstücke enthalten; der Name hilft nur, eigene Schreiben zu erkennen
                 wer = re.sub(r"[^\w .,'-]", "", str(json.loads(daten).get("name") or ""))[:80]
-                return self.antwort(200, lies_belege(bilder, wer, text))
+                aus = lies_belege(bilder, wer, text, je, knapp); aus["spur"] = [x for t, x in _spur if t >= beginn]
+                return self.antwort(200, aus)
             pakete = [bilder[i:i + JE_ANFRAGE] for i in range(0, len(bilder), JE_ANFRAGE)]
             with ThreadPoolExecutor(max_workers=4) as werk:
                 texte = list(werk.map(frage_ki, pakete))
@@ -415,7 +422,7 @@ class Bedienung(BaseHTTPRequestHandler):
             print("einlesen: Schritt %s, %s (%d Seiten)" % (schritt, type(f).__name__, len(bilder)), file=sys.stderr, flush=True)
             art = type(f).__name__; zeit = isinstance(f, (TimeoutError, urllib.error.URLError)) or "timeout" in art.lower()
             grund = ("Der KI-Dienst hat nicht rechtzeitig geantwortet." if zeit else "Die Antwort des KI-Dienstes war nicht lesbar." if schritt == "ki" else "Die Datei ließ sich nicht aufbereiten." if schritt == "datei" else "Die Erkennung hat nicht funktioniert.")
-            return self.antwort(502, {"fehler": grund + " Bitte noch einmal versuchen oder die Angaben eintippen.", "schritt": schritt, "art": art, "spur": _spur[-6:], "ohne_denken": _ohne_denken[0]})
+            return self.antwort(502, {"fehler": grund + " Bitte noch einmal versuchen oder die Angaben eintippen.", "schritt": schritt, "art": art, "spur": [x for t, x in _spur[-8:]], "ohne_denken": _ohne_denken[0]})
         finally:
             daten = dateien = bilder = text = None
         self.antwort(200, ergebnis)
