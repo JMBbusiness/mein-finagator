@@ -719,7 +719,7 @@
     const lies = async datei => { let d = null, grund = '', r = null;
       try { d = await liesDatei(datei); } catch(e){ return {d: null, grund: DATEI_FEHLER[e] || DATEI_FEHLER.lesen, r: null}; }
       if (!lesenAn()) return {d, grund: 'Das Auslesen ist ausgeschaltet.', r: null};
-      const stopp = new AbortController(), uhr = setTimeout(() => stopp.abort(), 180000);
+      const stopp = new AbortController(), uhr = setTimeout(() => stopp.abort(), 200000);
       try { const antw = await fetch('/api/beleg', {method: 'POST', signal: stopp.signal, headers: {'Content-Type': 'application/json'}, body: JSON.stringify({dateien: [{art: d.typ, daten: d.daten}], name: (ich.vorname + ' ' + ich.nachname).trim()})}), j = await antw.json().catch(() => null);
         if (antw.ok) r = j; else grund = (j && j.fehler) || 'Das Auslesen ist gerade nicht erreichbar.'; }
       catch(e){ grund = e && e.name === 'AbortError' ? 'Das Auslesen hat zu lange gedauert.' : 'Keine Verbindung zum Auslesen.'; }

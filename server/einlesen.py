@@ -86,11 +86,29 @@ def ohne_iban(text):
     """Vollständige Kontonummern verlassen den Dienst nicht: nur die letzten vier Stellen bleiben."""
     return IBAN.sub(lambda m: "IBAN endet auf " + re.sub(r"\s", "", m.group(0))[-4:], text)
 
+def finde_json(text):
+    """Sucht in der Antwort das erste vollständige JSON-Objekt, das wie ein Beleg-Ergebnis aussieht. Überlegungen oder Text davor und danach stören nicht."""
+    leser = json.JSONDecoder(); i = text.find("{")
+    while i >= 0:
+        try:
+            wert, _ = leser.raw_decode(text, i)
+            if isinstance(wert, dict) and ("belege" in wert or "art" in wert or "lesbar" in wert): return wert
+        except ValueError:
+            pass
+        i = text.find("{", i + 1)
+    return None
+
 def saeubern_beleg(text):
     text = re.sub(r"<think>.*?</think>", "", text or "", flags=re.S)
-    m = re.search(r"\{.*\}", text, re.S)
-    roh = json.loads(m.group(0)) if m else None
-    if not isinstance(roh, dict): raise ValueError("keine JSON-Antwort")
+    roh = finde_json(text)
+    if roh is None:
+        # abgeschnittene Antwort: die vollständigen Einzelbelege retten
+        teile = []
+        for m in re.finditer(r"\{[^{}]*\"art\"(?:[^{}]|\{[^{}]*\})*\}", text):
+            try: teile.append(json.loads(m.group(0)))
+            except ValueError: pass
+        if not teile: raise ValueError("keine JSON-Antwort")
+        roh = {"lesbar": True, "belege": teile}
     if roh.get("lesbar") is False: return {"lesbar": False, "belege": []}
     liste = roh.get("belege") if isinstance(roh.get("belege"), list) else [roh]
     return {"lesbar": True, "belege": [ein_beleg(x) for x in liste[:8] if isinstance(x, dict)]}
@@ -143,12 +161,19 @@ def pdf_zu_bildern(daten):
             with open(os.path.join(ordner, name), "rb") as f: bilder.append(("image/jpeg", f.read()))
         return bilder
 
+def paket_lesen(paket, auftrag):
+    # Kommt eine unlesbare Antwort, einmal neu fragen. Eine Zeitüberschreitung wird nicht wiederholt, das würde nur doppelt so lange dauern.
+    try:
+        return saeubern_beleg(frage_ki(paket, auftrag, 3000, 150))
+    except ValueError:
+        return saeubern_beleg(frage_ki(paket, auftrag, 3000, 150))
+
 def lies_belege(bilder, name):
     """Liest bis zu BELEG_SEITEN Seiten in Paketen und fügt die gefundenen Schriftstücke zusammen."""
     auftrag = AUFTRAG_BELEG + "\n\nNutzer: " + (name or "nicht angegeben")
     bilder = bilder[:BELEG_SEITEN]; pakete = [bilder[i:i + JE_ANFRAGE] for i in range(0, len(bilder), JE_ANFRAGE)]
     with ThreadPoolExecutor(max_workers=3) as werk:
-        teile = list(werk.map(lambda p: saeubern_beleg(frage_ki(p, auftrag)), pakete))
+        teile = list(werk.map(lambda p: paket_lesen(p, auftrag), pakete))
     belege, gesehen = [], set()
     for i, t in enumerate(teile):
         for b in t["belege"]:
@@ -158,15 +183,15 @@ def lies_belege(bilder, name):
             if k not in gesehen: gesehen.add(k); belege.append(b)
     return {"lesbar": bool(belege) or any(t["lesbar"] for t in teile), "belege": belege, "seiten": len(bilder)}
 
-def frage_ki(bilder, auftrag=AUFTRAG):
+def frage_ki(bilder, auftrag=AUFTRAG, laenge=8000, warten=120):
     inhalt = [{"type": "text", "text": auftrag}]
     for mime, roh in bilder:
         inhalt.append({"type": "image_url", "image_url": {"url": "data:%s;base64,%s" % (mime, base64.b64encode(roh).decode())}})
-    koerper = json.dumps({"model": MODELL, "temperature": 0, "max_tokens": 8000,
+    koerper = json.dumps({"model": MODELL, "temperature": 0, "max_tokens": laenge,
                           "messages": [{"role": "user", "content": inhalt}]}).encode()
     anfrage = urllib.request.Request(BASIS + "/chat/completions", data=koerper, method="POST",
                                      headers={"Content-Type": "application/json", "Authorization": "Bearer " + TOKEN})
-    with urllib.request.urlopen(anfrage, timeout=120) as antwort:
+    with urllib.request.urlopen(anfrage, timeout=warten) as antwort:
         daten = json.loads(antwort.read())
     nachricht = daten["choices"][0]["message"]
     inhalt = nachricht.get("content")
@@ -258,7 +283,9 @@ class Bedienung(BaseHTTPRequestHandler):
             return self.antwort(502, {"fehler": "Der KI-Dienst hat abgelehnt (Code %d)." % f.code, "schritt": "ki"})
         except Exception as f:
             print("einlesen: Schritt %s, %s (%d Seiten)" % (schritt, type(f).__name__, len(bilder)), file=sys.stderr, flush=True)
-            return self.antwort(502, {"fehler": "Die Erkennung hat nicht funktioniert. Bitte noch einmal versuchen oder die Angaben eintippen.", "schritt": schritt, "art": type(f).__name__})
+            art = type(f).__name__; zeit = isinstance(f, (TimeoutError, urllib.error.URLError)) or "timeout" in art.lower()
+            grund = ("Der KI-Dienst hat nicht rechtzeitig geantwortet." if zeit else "Die Antwort des KI-Dienstes war nicht lesbar." if schritt == "ki" else "Die Datei ließ sich nicht aufbereiten." if schritt == "datei" else "Die Erkennung hat nicht funktioniert.")
+            return self.antwort(502, {"fehler": grund + " Bitte noch einmal versuchen oder die Angaben eintippen.", "schritt": schritt, "art": art})
         finally:
             daten = dateien = bilder = None
         self.antwort(200, ergebnis)
