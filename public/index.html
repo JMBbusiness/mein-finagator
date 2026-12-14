@@ -688,12 +688,15 @@
     knopf.disabled = false;
   }
   // ---- Belege hochladen: lesen lassen, nachfragen, als Schritt ablegen
-  const ARTNAME = {rechnung: 'Rechnung', zahlung: 'Zahlung', eingang: 'Brief erhalten', gericht: 'Vom Gericht', ausgang: 'Mein Brief'};
+  const ARTNAME = {rechnung: 'Rechnung', zahlung: 'Zahlung', eingang: 'Brief erhalten', gericht: 'Vom Gericht', ausgang: 'Mein Brief', nachweis: 'Nachweis'};
+  // Keine Aktenzeichen: Rechnungsnummern und Sendungsnummern von Einschreiben
+  const keinAz = (nr, rechnung) => (rechnung && rgGleich(nr, rechnung)) || /^R[A-Z]\s?[\d\s.]{8,}\s?\d?DE/i.test(nr.trim());
   let schlange = null, tippt = false, schrittAuf = 0, schonDa = [];   // schonDa: Meldungen zu Belegen, die es im Fall bereits gibt
   const lesenAn = () => { try { return localStorage.getItem('fn-auslesen') !== '0'; } catch(e){ return true; } };
   const ausBeleg = r => { const art = ({eigen: 'ausgang', schreiben: 'eingang', unbekannt: 'eingang'})[r.art] || r.art, zahl = art === 'zahlung', aus = art === 'ausgang';
-    return {art, datum: r.datum || '', von: zahl ? r.zahler : aus ? '' : r.absender, an: zahl || aus ? r.empfaenger : '', titel: zahl ? '' : r.betreff, betrag: r.betrag || null, az: (r.aktenzeichen || []).map(a => a.nr).join('; '), rechnung: r.rechnung || '',
-      haupt: art === 'rechnung' ? (r.hauptforderung || r.betrag || null) : (r.hauptforderung || null), frist: zahl ? '' : (r.frist || ''), konto: r.konto || '', zweck: r.zweck || '', bezug: r.bezug || '', bezug_datum: r.bezug_datum || '', azNamen: r.aktenzeichen || [], unsicher: !!r.unsicher, notiz: r.notiz || '', seite: r.seite || 1}; };
+    const zeichen = art === 'nachweis' ? [] : (r.aktenzeichen || []).filter(a => a && a.nr && !keinAz(a.nr, r.rechnung));
+    return {art, datum: r.datum || '', von: zahl ? r.zahler : aus ? '' : r.absender, an: zahl || aus ? r.empfaenger : '', titel: zahl ? '' : r.betreff, betrag: r.betrag || null, az: zeichen.map(a => a.nr).join('; '), rechnung: r.rechnung || '',
+      haupt: art === 'rechnung' ? (r.hauptforderung || r.betrag || null) : (r.hauptforderung || null), frist: zahl ? '' : (r.frist || ''), konto: r.konto || '', zweck: r.zweck || '', bezug: r.bezug || '', bezug_datum: r.bezug_datum || '', azNamen: zeichen, unsicher: !!r.unsicher, notiz: r.notiz || '', seite: r.seite || 1}; };
   const felderAus = x => ({art: x.art, datum: x.datum, titel: x.titel || '', von: x.von || '', an: x.an || '', betrag: x.betrag || null, az: x.az || '', frist: x.frist || '', konto: x.konto || '', zweck: x.zweck || '', rechnung: x.rechnung || '', haupt: x.haupt || null, bezug: x.bezug_datum ? (x.bezug || '') : '', bezug_datum: x.bezug_datum || ''});
   const gegenVon = x => x.art === 'zahlung' || x.art === 'ausgang' ? (x.an || '') : (x.von || '');
   // Derselbe Beleg noch einmal (zum Beispiel einzeln und zusätzlich in einer Sammeldatei): gleiche Art, gleiches Datum, gleicher Betrag, bei Briefen auch dieselbe Nummer
@@ -753,10 +756,11 @@
     if (g && a.d.datei) g.id = a.d.datei;
     const f = a.d.faelle.find(y => y.id === fallId), neu = {}, bet = f.beteiligte.map(b => Object.assign({}, b)), gegen = gegenVon(x); let geaendert = false;
     const eigene = azFall(f), alle = azListe(x.az), fremd = alle.filter(nr => !eigene.some(y => azGleich(y, nr)));
-    // Erste Nummern werden übernommen. Später nur, wenn auf demselben Beleg auch eine bekannte Nummer steht.
-    if (fremd.length && (!eigene.length || fremd.length < alle.length)) fremd.forEach(nr => { const ki = (x.azNamen || []).find(y => azGleich(y.nr, nr)), name = (ki && ki.von) || gegen, kurz = name.toLowerCase().split(' ')[0];
-      const frei = bet.find(b => !b.az && b.name && kurz && (b.name.toLowerCase().includes(kurz) || name.toLowerCase().includes(b.name.toLowerCase().split(' ')[0])));
-      if (frei) frei.az = nr; else bet.push({rolle: rolleZu(name) === 'Sonstige' && x.art === 'eingang' ? 'Inkassobüro' : rolleZu(name), name, az: nr}); geaendert = true; });
+    // Je Stelle (Inkassobüro, Gericht, Gerichtsvollzieher ...) wird nur die erste Nummer übernommen. Kommt von derselben Stelle später eine andere, bleibt sie fremd und wird am Schritt gemeldet.
+    const erstes = t => (t || '').toLowerCase().replace(/[^a-zäöüß0-9 ]/g, ' ').trim().split(/\s+/)[0] || '', gleicheStelle = (b, name, rolle) => (erstes(name).length >= 3 && erstes(name) === erstes(b.name)) || (rolle !== 'Sonstige' && b.rolle === rolle);
+    fremd.forEach(nr => { const ki = (x.azNamen || []).find(y => azGleich(y.nr, nr)), name = (ki && ki.von) || gegen, rolle = rolleZu(name) === 'Sonstige' && x.art === 'eingang' ? 'Inkassobüro' : rolleZu(name);
+      if (bet.some(b => b.az && gleicheStelle(b, name, rolle))) return;
+      const frei = bet.find(b => !b.az && gleicheStelle(b, name, rolle)); if (frei) frei.az = nr; else bet.push({rolle, name, az: nr}); geaendert = true; });
     if (x.art === 'rechnung' && x.von && !bet.some(b => b.name.toLowerCase() === x.von.toLowerCase())){ bet.push({rolle: 'Gläubiger', name: x.von, az: ''}); geaendert = true; }
     if (geaendert) neu.beteiligte = bet;
     if (!f.forderung && (x.haupt || (x.art === 'rechnung' && x.betrag))) neu.forderung = x.haupt || x.betrag;
@@ -885,7 +889,7 @@
       const [f1, iD] = feld('fx-datum', 'Datum auf dem Beleg', 'date', x.datum, '170px'), [f2, iB] = feld('fx-betrag', 'Betrag in €', 'text', centEin(x.betrag), '150px'), [f3, iW] = feld('fx-wer', 'Von wem?', 'text', ''), [f4, iT] = feld('fx-titel', 'Worum geht es?', 'text', x.titel || ''),
         [f5, iN] = feld('fx-az', 'Aktenzeichen auf dem Beleg', 'text', x.az || ''), [f6, iR] = feld('fx-rechnung', 'Rechnungsnummer', 'text', x.rechnung || '', '200px'), [f7, iF] = feld('fx-frist', 'Frist im Brief', 'date', x.frist || '', '170px');
       iB.inputMode = 'decimal'; iW.maxLength = 160; iT.maxLength = 200; iN.maxLength = 200; iR.maxLength = 80; let vorher = sA.value; const werFeld = a => a === 'zahlung' || a === 'ausgang' ? 'an' : 'von'; iW.value = x[werFeld(vorher)] || '';
-      const sicht = () => { const a = sA.value; f3.firstChild.textContent = a === 'zahlung' ? 'An wen gezahlt?' : a === 'ausgang' ? 'An wen?' : 'Von wem?'; f4.hidden = a === 'zahlung'; f7.hidden = a === 'zahlung'; f2.firstChild.textContent = a === 'zahlung' ? 'Gezahlter Betrag in €' : a === 'rechnung' ? 'Rechnungsbetrag in €' : 'Verlangter Betrag in €'; f2.hidden = a === 'ausgang'; };
+      const sicht = () => { const a = sA.value; f3.firstChild.textContent = a === 'zahlung' ? 'An wen gezahlt?' : a === 'ausgang' ? 'An wen?' : 'Von wem?'; f4.hidden = a === 'zahlung'; f7.hidden = a === 'zahlung'; f2.firstChild.textContent = a === 'zahlung' ? 'Gezahlter Betrag in €' : a === 'rechnung' ? 'Rechnungsbetrag in €' : 'Verlangter Betrag in €'; f2.hidden = a === 'ausgang' || a === 'nachweis'; f5.hidden = a === 'nachweis'; f6.hidden = a === 'nachweis'; if (a === 'nachweis') f7.hidden = true; };
       sA.addEventListener('change', sicht); sicht();
       const m = el('p', {klasse: 'status', role: 'status'}), bS = el('button', {type: 'submit', text: 'Speichern'}), bA = el('button', {type: 'button', klasse: 'zweit', text: 'Abbrechen'});
       const fo = el('form', {klasse: 'vform ohne frageform', novalidate: ''}, el('div', {klasse: 'zeile-f'}, fA, f1, f2), el('div', {klasse: 'zeile-f'}, f3, f4), el('div', {klasse: 'zeile-f'}, f5, f6, f7), el('div', {klasse: 'knoepfe rechts'}, m, bA, bS));
@@ -931,10 +935,11 @@
       auf.addEventListener('click', () => { schauB.hidden = !schauB.hidden; auf.setAttribute('aria-expanded', String(!schauB.hidden)); auf.textContent = schauB.hidden ? 'Brief ansehen' : 'Brief schließen'; if (!schauB.hidden && !schauB.firstChild) schauB.append(blattAus(b.text.split('\n\n'))); });
       punkte.push([b.verschickt, zeileS('Mein Brief', 'ich', (b.kurz || b.titel).replace(/^S\d /, ''), de(b.verschickt), 'an ' + b.empfaenger + ' · ' + (b.ergebnis ? 'Antwort: ' + ERG[b.ergebnis] : b.antwort_am ? 'Antwort am ' + de(b.antwort_am) : b.frist < heute ? 'keine Antwort bis ' + de(b.frist) : 'Antwort erbeten bis ' + de(b.frist)), [el('div', {klasse: 'zeile2'}, auf), schauB]), null]); });
     f.eintraege.forEach(e => { const z2 = el('div', {klasse: 'zeile2'}), da = belegZu(e), halter = el('div');
-      const titel = e.art === 'rechnung' ? (e.von || 'Rechnung') : e.art === 'zahlung' ? euro(e.betrag || 0) + ' bezahlt' : (e.titel || 'Brief') + (e.art !== 'ausgang' && e.von ? ' von ' + e.von : '');
+      const titel = e.art === 'rechnung' ? (e.von || 'Rechnung') : e.art === 'nachweis' ? (e.titel || 'Nachweis') + (e.von ? ' · ' + e.von : '') : e.art === 'zahlung' ? euro(e.betrag || 0) + ' bezahlt' : (e.titel || 'Brief') + (e.art !== 'ausgang' && e.von ? ' von ' + e.von : '');
       const text = (e.art === 'rechnung' ? [e.betrag ? euro(e.betrag) : '', e.rechnung ? 'Rechnung ' + e.rechnung : '', e.frist ? 'zahlbar bis ' + de(e.frist) : '']
         : e.art === 'zahlung' ? [e.an ? 'an ' + e.an : '', e.konto, e.zweck ? 'Zweck: ' + e.zweck : '']
         : e.art === 'ausgang' ? [e.an ? 'an ' + e.an : '', e.az ? 'Az. ' + e.az : '', f.eintraege.some(y => (y.art === 'eingang' || y.art === 'gericht') && y.datum > e.datum) ? '' : 'noch keine Antwort']
+        : e.art === 'nachweis' ? []
         : [e.betrag ? 'verlangt ' + euro(e.betrag) : '', e.az ? 'Az. ' + e.az : '', e.frist ? 'Frist ' + de(e.frist) + (e.erledigt ? ' (erledigt)' : '') : '']).filter(Boolean).join(' · ');
       const schauE = el('div', {klasse: 'belegschau'}), bSym = da ? el('button', {type: 'button', klasse: 'belegknopf', 'aria-label': 'Beleg ansehen', title: 'Beleg ansehen', 'aria-expanded': 'false'}) : null, bSehen = da ? el('button', {type: 'button', klasse: 'leise', text: 'Beleg ansehen', 'aria-expanded': 'false'}) : null;
       if (da){ bSym.innerHTML = SYM_BELEG; const um = () => { const auf = !schauE.firstChild; if (auf) belegSchau(schauE, {id: da.id}, 1); else schauE.textContent = ''; bSehen.textContent = auf ? 'Beleg schließen' : 'Beleg ansehen'; bSym.setAttribute('aria-expanded', String(auf)); bSehen.setAttribute('aria-expanded', String(auf)); }; bSym.addEventListener('click', um); bSehen.addEventListener('click', um); z2.append(bSehen); }

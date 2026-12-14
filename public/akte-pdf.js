@@ -7,7 +7,7 @@ window.aktePdf = async function (d) {
   const NAVY = rgb(0, 0.078, 0.247), GOLD = rgb(0.784, 0.588, 0.239), GRAU = rgb(0.36, 0.4, 0.47), LINIE = rgb(0.82, 0.85, 0.9), HELL = rgb(0.955, 0.965, 0.98);
   const de = iso => { if (!iso) return ''; const [j, m, t] = iso.split('-'); return t + '.' + m + '.' + j; };
   const euro = c => (c / 100).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' EUR';
-  const ART = { rechnung: 'Rechnung', eingang: 'Eingang', gericht: 'Eingang (Gericht / GV)', zahlung: 'Zahlung', ausgang: 'Ausgang' };
+  const ART = { nachweis: 'Nachweis', rechnung: 'Rechnung', eingang: 'Eingang', gericht: 'Eingang (Gericht / GV)', zahlung: 'Zahlung', ausgang: 'Ausgang' };
   const ERG = { erledigt: 'erledigt wie verlangt', teilweise: 'teilweise erledigt', abgelehnt: 'abgelehnt', rueckfrage: 'Rückfrage der Gegenseite' };
   const fort = t => { if (d.fortschritt) d.fortschritt(t); };
 
