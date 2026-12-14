@@ -30,6 +30,8 @@ MAIL_ABLAGE = os.environ.get('KONTO_MAIL_ABLAGE', '')   # nur fuer Tests: Mails 
 SICHER = os.environ.get('KONTO_COOKIE_SICHER', '1') == '1'
 
 ZUGANG_MINUTEN = 15
+EINLADUNG_TAGE = 14
+OHNE_MAIL = '@ohne.invalid'   # Platzhalter für Konten, die der Verwalter angelegt und noch nicht eingeladen hat
 SITZUNG_TAGE = 90
 MAX_VERSUCHE = 5
 MAX_ANFRAGEN_JE_KONTO = 3      # je ZUGANG_MINUTEN
@@ -121,6 +123,11 @@ def einrichten():
               name TEXT NOT NULL, typ TEXT NOT NULL, daten BLOB NOT NULL, angelegt INTEGER NOT NULL)''')
             v.execute('INSERT INTO akte_datei_neu(id, fall_id, konto_id, akte_id, name, typ, daten, angelegt) SELECT id, fall_id, konto_id, akte_id, name, typ, daten, angelegt FROM akte_datei')
             v.execute('DROP TABLE akte_datei'); v.execute('ALTER TABLE akte_datei_neu RENAME TO akte_datei')
+        # Betreute Konten: vom Verwalter angelegt, er darf darin arbeiten, bis die Betreuung endet.
+        ks = {z['name'] for z in v.execute('PRAGMA table_info(konten)')}
+        for name in ('betreuer', 'eingeladen'):
+            if name not in ks: v.execute('ALTER TABLE konten ADD COLUMN %s INTEGER NOT NULL DEFAULT 0' % name)
+        if 'als' not in {z['name'] for z in v.execute('PRAGMA table_info(sitzungen)')}: v.execute('ALTER TABLE sitzungen ADD COLUMN als INTEGER NOT NULL DEFAULT 0')
         vorhanden = {z['name'] for z in v.execute('PRAGMA table_info(konten)')}
         for name, art in (('bild', 'BLOB'), ('bild_stand', 'INTEGER NOT NULL DEFAULT 0'), ('check_json', 'TEXT'), ('check_stand', 'INTEGER NOT NULL DEFAULT 0'),
                           ('neu_email', 'TEXT'), ('neu_code_hash', 'TEXT'), ('neu_ablauf', 'INTEGER NOT NULL DEFAULT 0'), ('neu_versuche', 'INTEGER NOT NULL DEFAULT 0'), ('brief_json', 'TEXT'), ('vormerkung', 'INTEGER NOT NULL DEFAULT 0'), ('admin', 'INTEGER NOT NULL DEFAULT 0')):
@@ -139,6 +146,21 @@ def geheimnis():
 
 def h(wert, schluessel):
     return hmac.new(schluessel, wert.encode(), hashlib.sha256).hexdigest()
+
+
+def mail_einladung(konto, link, wer):
+    du = konto['anrede'] == 'du'
+    gruss = ('Hallo %s,' % konto['vorname']) if du else ('Guten Tag %s %s,' % (konto['vorname'], konto['nachname']))
+    zeilen = [gruss, '',
+        ('%s hat für dich ein Konto bei Mein Financial Navigator angelegt. Dort liegen deine Unterlagen und Fälle.' if du
+         else '%s hat für Sie ein Konto bei Mein Financial Navigator angelegt. Dort liegen Ihre Unterlagen und Fälle.') % wer, '',
+        'Zum Konto:', link, '',
+        'Der Link gilt %d Tage und nur einmal. Danach genügt auf der Seite die E-Mail-Adresse: Es kommt ein neuer Link oder Code, ein Passwort gibt es nicht.' % EINLADUNG_TAGE, '',
+        ('Unter „Meine Daten“ siehst du, wer dein Konto mitbetreut, und kannst das jederzeit beenden.' if du
+         else 'Unter „Meine Daten“ sehen Sie, wer Ihr Konto mitbetreut, und können das jederzeit beenden.'),
+        ('Wenn du damit nichts anfangen kannst, ignoriere diese E-Mail bitte.' if du else 'Wenn Sie damit nichts anfangen können, ignorieren Sie diese E-Mail bitte.'), '',
+        'Financial Navigator', SEITE]
+    return ('Dein Konto bei Mein Financial Navigator' if du else 'Ihr Konto bei Mein Financial Navigator'), '\n'.join(zeilen) + '\n'
 
 
 def mail_text(konto, link, code):
@@ -254,6 +276,7 @@ def erinnerer():
 
 
 def sende(an, betreff, text):
+    if an.endswith(OHNE_MAIL): return   # Konto ohne Adresse: nichts zu verschicken
     m = EmailMessage()
     m['From'] = formataddr((MAIL_NAME, MAIL_VON))
     m['To'] = an
@@ -301,6 +324,7 @@ def log(schritt, art=''):
 
 
 class Dienst(BaseHTTPRequestHandler):
+    verwalter = None   # gesetzt, solange ein Verwalter im Konto eines Kunden arbeitet
     server_version = 'konto'
     def log_message(self, *a): pass
 
@@ -330,8 +354,15 @@ class Dienst(BaseHTTPRequestHandler):
     def konto(self, v):
         s = self.sitzung()
         if not s: return None
-        return v.execute('SELECT k.* FROM sitzungen s JOIN konten k ON k.id=s.konto_id WHERE s.hash=? AND s.ablauf>?',
-                         (h(s, GEHEIM), int(time.time()))).fetchone()
+        self.verwalter = None
+        z = v.execute('SELECT s.als, k.* FROM sitzungen s JOIN konten k ON k.id=s.konto_id WHERE s.hash=? AND s.ablauf>?', (h(s, GEHEIM), int(time.time()))).fetchone()
+        if z and z['als'] and z['admin']:
+            # Der Verwalter arbeitet im Konto eines Kunden, den er selbst angelegt hat und dessen Betreuung noch läuft.
+            kunde = v.execute('SELECT * FROM konten WHERE id=? AND betreuer=?', (z['als'], z['id'])).fetchone()
+            if kunde:
+                self.verwalter = z; return kunde
+            v.execute('UPDATE sitzungen SET als=0 WHERE hash=?', (h(s, GEHEIM),))
+        return z
 
     def koerper(self, grenze=4096):
         if 'application/json' not in self.headers.get('Content-Type', ''): return None
@@ -358,7 +389,8 @@ class Dienst(BaseHTTPRequestHandler):
             angaben = json.loads(k['brief_json']) if k['brief_json'] else {}
         except Exception:
             angaben = {}
-        return {'admin': bool(k['admin']), 'briefdaten': angaben, 'vorgemerkt': bool(k['vormerkung']), 'angemeldet': True, 'vorname': k['vorname'], 'nachname': k['nachname'], 'anrede': k['anrede'], 'email': k['email'],
+        vertritt = getattr(self, 'verwalter', None)
+        return {'vertretung': bool(vertritt), 'betreut': bool(k['betreuer']), 'admin': bool(k['admin']) and not vertritt, 'briefdaten': angaben, 'vorgemerkt': bool(k['vormerkung']), 'angemeldet': True, 'vorname': k['vorname'], 'nachname': k['nachname'], 'anrede': k['anrede'], 'email': '' if k['email'].endswith(OHNE_MAIL) else k['email'],
                 'briefpaket': bool(k['briefpaket']), 'mitglied': bool(k['mitglied']), 'bild': k['bild_stand'] if k['bild'] else 0,
                 'check_stand': k['check_stand'] if k['check_json'] else 0,
                 'neu_email': k['neu_email'] if k['neu_email'] and k['neu_ablauf'] > time.time() else ''}
@@ -410,11 +442,13 @@ class Dienst(BaseHTTPRequestHandler):
             if pfad == '/konto/einloesen': return self.einloesen(d)
             eigene = {'/konto/daten': self.daten, '/konto/email': self.email, '/konto/email-code': self.email_code,
                       '/konto/bild': self.bild, '/konto/check': self.check, '/konto/briefdaten': self.briefdaten, '/konto/vormerken': self.vormerken,
-                      '/konto/akte': self.akte, '/konto/akte-datei': self.akte_datei, '/konto/akte-eintrag': self.akte_eintrag, '/konto/ansicht': self.ansicht}
+                      '/konto/akte': self.akte, '/konto/akte-datei': self.akte_datei, '/konto/akte-eintrag': self.akte_eintrag, '/konto/ansicht': self.ansicht, '/konto/kunden': self.kunden, '/konto/betreuung': self.betreuung}
             if pfad not in eigene: return self.antwort(404, {'fehler': 'unbekannt'})
             with db() as v:
                 k = self.konto(v)
                 if not k: return self.antwort(401, {'fehler': 'anmelden'})
+                # In Vertretung bleiben Zugang und Verwalter-Schalter des Kunden unberührt.
+                if self.verwalter and pfad in ('/konto/email', '/konto/email-code', '/konto/ansicht', '/konto/betreuung'): return self.antwort(403, {'fehler': 'vertretung'})
                 eigene[pfad](v, k, d)
         except Exception as e:
             log(pfad, type(e).__name__)
@@ -540,6 +574,55 @@ class Dienst(BaseHTTPRequestHandler):
         if stufe not in ('ohne', 'paket', 'mitglied'): return self.antwort(400, {'fehler': 'angaben'})
         v.execute('UPDATE konten SET briefpaket=?, mitglied=? WHERE id=?', (int(stufe != 'ohne'), int(stufe == 'mitglied'), k['id']))
         self.fertig(v, k)
+
+    def betreuung(self, v, k, d):
+        # Der Kunde selbst beendet die Mitbetreuung seines Kontos.
+        if d.get('ende'): v.execute('UPDATE konten SET betreuer=0 WHERE id=?', (k['id'],))
+        self.fertig(v, k)
+
+    def kunden(self, v, k, d):
+        """Verwalter: Kunden anlegen, in ihrem Konto arbeiten, freischalten, einladen."""
+        aktion, s = d.get('aktion'), h(self.sitzung(), GEHEIM)
+        if self.verwalter:
+            if aktion != 'zurueck': return self.antwort(403, {'fehler': 'vertretung'})
+            v.execute('UPDATE sitzungen SET als=0 WHERE hash=?', (s,)); return self.antwort(200, {'ok': True})
+        if not k['admin']: return self.antwort(403, {'fehler': 'verwalter'})
+        kunde = None
+        if aktion in ('als', 'stufe', 'einladen', 'loeschen'):
+            kunde = v.execute('SELECT * FROM konten WHERE id=? AND betreuer=?', (d.get('kunde') if isinstance(d.get('kunde'), int) else 0, k['id'])).fetchone()
+            if not kunde: return self.antwort(404, {'fehler': 'keins'})
+        if aktion == 'neu':
+            vor = str(d.get('vorname', '')).strip()[:80]; nach = str(d.get('nachname', '')).strip()[:80]; anrede = d.get('anrede') if d.get('anrede') in ('du', 'sie') else 'sie'
+            if not vor or (anrede == 'sie' and not nach): return self.antwort(400, {'fehler': 'angaben'})
+            v.execute('INSERT INTO konten(email, vorname, nachname, anrede, briefpaket, mitglied, betreuer, angelegt) VALUES(?,?,?,?,?,?,?,?)',
+                      ('kunde-%s%s' % (secrets.token_hex(8), OHNE_MAIL), vor, nach, anrede, int(bool(d.get('briefpaket')) or bool(d.get('mitglied'))), int(bool(d.get('mitglied'))), k['id'], int(time.time())))
+        elif aktion == 'als':
+            v.execute('UPDATE sitzungen SET als=? WHERE hash=?', (kunde['id'], s)); return self.antwort(200, {'ok': True})
+        elif aktion == 'stufe':
+            v.execute('UPDATE konten SET briefpaket=?, mitglied=? WHERE id=?', (int(bool(d.get('briefpaket')) or bool(d.get('mitglied'))), int(bool(d.get('mitglied'))), kunde['id']))
+        elif aktion == 'loeschen':
+            v.execute('DELETE FROM konten WHERE id=?', (kunde['id'],))
+        elif aktion == 'einladen':
+            email = str(d.get('email', '')).strip().lower()
+            if not MAIL_RE.match(email) or len(email) > 200 or email.endswith(OHNE_MAIL): return self.antwort(400, {'fehler': 'email'})
+            if v.execute('SELECT 1 FROM konten WHERE email=? AND id<>?', (email, kunde['id'])).fetchone(): return self.antwort(409, {'fehler': 'vergeben'})
+            if not mail_bereit(): return self.antwort(503, {'fehler': 'mail'})
+            token = secrets.token_urlsafe(32); jetzt = int(time.time())
+            v.execute('UPDATE konten SET email=?, eingeladen=? WHERE id=?', (email, jetzt, kunde['id']))
+            v.execute('DELETE FROM zugaenge WHERE konto_id=?', (kunde['id'],))
+            v.execute('INSERT INTO zugaenge(konto_id, token_hash, code_hash, ablauf) VALUES(?,?,?,?)', (kunde['id'], h(token, GEHEIM), h(secrets.token_hex(16), GEHEIM), jetzt + EINLADUNG_TAGE * 86400))
+            betreff, text = mail_einladung(kunde, '%s/#zugang=%s' % (SEITE, token), ('%s %s' % (k['vorname'], k['nachname'])).strip())
+            try:
+                sende(email, betreff, text)
+            except Exception as e:
+                log('einladung', type(e).__name__); return self.antwort(502, {'fehler': 'versand'})
+        elif aktion != 'liste':
+            return self.antwort(400, {'fehler': 'angaben'})
+        liste = [{'id': z['id'], 'vorname': z['vorname'], 'nachname': z['nachname'], 'anrede': z['anrede'], 'email': '' if z['email'].endswith(OHNE_MAIL) else z['email'],
+                  'mitglied': bool(z['mitglied']), 'briefpaket': bool(z['briefpaket']), 'eingeladen': z['eingeladen'], 'angelegt': z['angelegt'],
+                  'faelle': v.execute('SELECT COUNT(*) FROM fall WHERE konto_id=?', (z['id'],)).fetchone()[0]}
+                 for z in v.execute('SELECT * FROM konten WHERE betreuer=? ORDER BY nachname, vorname, id', (k['id'],)).fetchall()]
+        self.antwort(200, {'kunden': liste})
 
     def vormerken(self, v, k, d):
         v.execute('UPDATE konten SET vormerkung=? WHERE id=?', (int(time.time()) if d.get('ja') else 0, k['id']))

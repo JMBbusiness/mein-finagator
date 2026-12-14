@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein Financial Navigator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=8bfc753211">
+<link rel="stylesheet" href="/seite.css?v=d3c124bf75">
 </head>
 <body>
 <main>
@@ -22,6 +22,7 @@
       <a href="#akte">Meine Akte</a>
       <a href="#mitglied">Mitgliedschaft</a>
       <a href="#daten">Meine Daten</a>
+      <a href="#kunden" class="nur-verwalter" hidden>Kunden</a>
       <a href="/hinweise.html">Rechtliche Hinweise</a>
       <button type="button" id="k-ab">Abmelden</button>
     </nav>
@@ -60,8 +61,13 @@
 
 <div id="bereich" hidden>
 <nav class="reiter" aria-label="Bereiche">
-  <a href="#uebersicht">Übersicht</a><a href="#schufa">SCHUFA</a><a href="#inkasso">INKASSO</a><a href="#akte">Meine Akte</a><a href="#mitglied">Mitgliedschaft</a><a href="#daten">Meine Daten</a>
+  <a href="#uebersicht">Übersicht</a><a href="#schufa">SCHUFA</a><a href="#inkasso">INKASSO</a><a href="#akte">Meine Akte</a><a href="#mitglied">Mitgliedschaft</a><a href="#daten">Meine Daten</a><a href="#kunden" class="nur-verwalter" hidden>Kunden</a>
 </nav>
+
+<div class="adminleiste vertretung" id="vertretung" hidden role="group" aria-label="Arbeit im Kundenkonto">
+  <span id="vertretung-text"></span>
+  <button type="button" id="vertretung-ende">Zurück zu meinem Konto</button>
+</div>
 
 <div class="adminleiste" id="admin-leiste" hidden role="group" aria-label="Ansicht für Verwalter">
   <span><b>Ansicht testen.</b> Nur für Verwalter sichtbar.</span>
@@ -152,7 +158,18 @@
   </section>
 </div>
 
+<div class="ansicht" id="v-kunden" hidden>
+  <section id="kunden"><h2 tabindex="-1">Kunden</h2>
+    <div id="kunden-neu"></div>
+    <div class="inhalt"><p class="klein" id="kunden-text">Hier legen Sie Konten für Kunden an, arbeiten in deren Akte und laden sie später per E-Mail ein. Nur für Verwalter sichtbar. Sichtbar sind nur Konten, die Sie selbst angelegt haben.</p><p class="status" id="kunden-meld" role="status"></p></div>
+    <div id="kunden-tabelle"></div>
+  </section>
+</div>
 <div class="ansicht" id="v-daten" hidden>
+  <section id="betreuung" hidden><h2>Mitbetreuung</h2>
+    <div class="inhalt"><p id="betreuung-text"></p></div>
+    <div class="aktionen"><p class="status" id="betreuung-meld" role="status"></p><button type="button" class="zweit" id="betreuung-ende">Mitbetreuung beenden</button></div>
+  </section>
   <section><h2 tabindex="-1">Persönliche Angaben</h2>
     <form id="d-form" novalidate>
       <div class="inhalt">
@@ -219,7 +236,7 @@
 (function(){
   const $ = id => document.getElementById(id);
   const MANN = $('p-bild').innerHTML, SCHLOSS = $('akte-marke').querySelector('svg').outerHTML;
-  const ANSICHTEN = {uebersicht:['uebersicht'], schufa:['check','briefe'], inkasso:['inkasso'], akte:['akte'], mitglied:['mitglied'], daten:['daten']};
+  const ANSICHTEN = {uebersicht:['uebersicht'], schufa:['check','briefe'], inkasso:['inkasso'], akte:['akte'], mitglied:['mitglied'], daten:['daten'], kunden:['kunden']};
   const ALT = {check:'schufa', briefe:'schufa'};
   const FARBEN = {rot:'Rot', gelb:'Gelb', gruen:'Grün', grau:'Grau'};
   const FEHLER = {zuviel:'Zu viele Versuche. Bitte in einer Stunde noch einmal probieren.', email:'Bitte eine gültige E-Mail-Adresse eintragen, zum Beispiel name@beispiel.de.',
@@ -247,9 +264,14 @@
     try { localStorage.setItem('fn-anrede', ich.anrede); } catch(e){}
     $('kopf-marke').textContent = 'Mein Bereich';
     $('admin-leiste').hidden = !ich.admin;
+    document.querySelectorAll('.nur-verwalter').forEach(x => { x.hidden = !ich.admin; });
+    $('vertretung').hidden = !ich.vertretung; $('vertretung-text').innerHTML = ''; $('vertretung-text').append(el('b', {text: 'Kundenkonto: ' + (ich.vorname + ' ' + ich.nachname).trim() + '.'}), ' Alles, was Sie hier eintragen, liegt im Konto dieses Kunden.');
+    $('e-form').closest('section').hidden = !!ich.vertretung;
+    $('betreuung').hidden = !(ich.betreut && !ich.vertretung); $('betreuung-text').textContent = an('Dieses Konto hat Financial Navigator für {dich|Sie} angelegt. Unser Verwalter kann {deine|Ihre} Akte weiter einsehen und bearbeiten, um {dir|Ihnen} zu helfen. {Du kannst|Sie können} das jederzeit beenden. Danach {hast nur noch du|haben nur noch Sie} Zugriff.');
+    zeichneKunden();
     const stufe = ich.mitglied ? 'mitglied' : ich.briefpaket ? 'paket' : 'ohne';
     document.querySelectorAll('#admin-leiste [data-stufe]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.stufe === stufe)));
-    $('ich-wer').textContent = 'Angemeldet: ' + ich.email;
+    $('ich-wer').textContent = ich.vertretung ? 'Kundenkonto: ' + (ich.vorname + ' ' + ich.nachname).trim() : 'Angemeldet: ' + ich.email;
     bildSetzen();
     $('u-gruss').textContent = du ? 'Hallo ' + name : 'Guten Tag ' + name;
     $('u-text').textContent = an('Das ist {dein|Ihr} persönlicher Bereich. Hier {findest du|finden Sie} {deinen|Ihren} SCHUFA-Check mit den Briefen, {deine|Ihre} Akte und {deine|Ihre} Daten.');
@@ -902,9 +924,42 @@
     bEin.addEventListener('click', () => { fallAuf = fallAuf === 'eintrag' ? '' : 'eintrag'; fEin.hidden = fallAuf !== 'eintrag'; pdfBox.hidden = true; bPdf.setAttribute('aria-expanded', 'false'); bEin.setAttribute('aria-expanded', String(fallAuf === 'eintrag')); if (fallAuf === 'eintrag'){ fEin.scrollIntoView({block: 'nearest', behavior: 'smooth'}); sArt.focus({preventScroll: true}); } });
     box.append(inh, el('div', {klasse: 'aktionen'}, meld, bWeg, bZu, bAntw, bPdf, bEin));
   }
+  let kunden = [], kundeNeu = false;
+  function zeichneKunden(){
+    const neu = $('kunden-neu'), tab = $('kunden-tabelle'); neu.textContent = ''; tab.textContent = ''; if (!ich.admin) return;
+    const melde = t => { $('kunden-meld').textContent = t; };
+    const tu = async (daten, text) => { const a = await ruf('kunden', daten); if (!a.ok){ melde(a.d.fehler === 'vergeben' ? 'Mit dieser E-Mail-Adresse gibt es schon ein Konto.' : a.d.fehler === 'email' ? 'Bitte eine gültige E-Mail-Adresse eintragen.' : a.d.fehler === 'versand' || a.d.fehler === 'mail' ? 'Die E-Mail konnte nicht verschickt werden.' : a.d.fehler === 'angaben' ? 'Bitte Vorname und Nachname eintragen.' : fehler(a)); return false; } if (a.d.kunden) kunden = a.d.kunden; zeichneKunden(); melde(text); return true; };
+    // Neuer Kunde
+    const auf = el('button', {type: 'button', id: 'kunden-neu-knopf', text: 'Neuer Kunde', 'aria-expanded': String(kundeNeu)});
+    const sA = el('select', {id: 'kn-anrede'}, el('option', {value: 'sie', text: 'Sie'}), el('option', {value: 'du', text: 'Du'})), fA = el('div', {klasse: 'f'}, el('label', {for: 'kn-anrede', text: 'Anrede'}), sA); fA.style.maxWidth = '90px';
+    const [f1, iV] = feld('kn-vor', 'Vorname', 'text', ''), [f2, iN] = feld('kn-nach', 'Nachname', 'text', ''), hM = el('input', {type: 'checkbox', id: 'kn-mitglied'}), hB = el('input', {type: 'checkbox', id: 'kn-paket'}); hM.checked = true;
+    const form = el('form', {klasse: 'vform', novalidate: ''}, el('span', {klasse: 'etikett', text: 'Neuen Kunden anlegen'}), el('div', {klasse: 'zeile-f'}, fA, f1, f2),
+      el('label', {klasse: 'haken', for: 'kn-mitglied'}, hM, ' Mitgliedschaft kostenfrei freischalten (Akte und beide Briefpakete)'), el('label', {klasse: 'haken', for: 'kn-paket'}, hB, ' Nur das Briefpaket freischalten'),
+      el('p', {klasse: 'klein', text: 'Eine E-Mail-Adresse ist noch nicht nötig. Das Konto gehört zunächst nur zu Ihrer Kundenliste. Mit „Einladen“ bekommt der Kunde später seinen eigenen Zugang.'}), el('div', {klasse: 'knoepfe rechts'}, el('button', {type: 'submit', text: 'Kunden anlegen'})));
+    form.hidden = !kundeNeu; neu.classList.toggle('offen-neu', kundeNeu);
+    auf.addEventListener('click', () => { kundeNeu = !kundeNeu; form.hidden = !kundeNeu; neu.classList.toggle('offen-neu', kundeNeu); auf.setAttribute('aria-expanded', String(kundeNeu)); if (kundeNeu) iV.focus(); });
+    form.addEventListener('submit', async ev => { ev.preventDefault(); const alt = kundeNeu; kundeNeu = false; if (!await tu({aktion: 'neu', anrede: sA.value, vorname: iV.value, nachname: iN.value, mitglied: hM.checked, briefpaket: hB.checked}, 'Der Kunde ist angelegt. Mit „Konto öffnen“ arbeiten Sie in seiner Akte.')){ kundeNeu = alt; } });
+    neu.append(auf, el('div', {klasse: 'inhalt'}, form));
+    if (!kunden.length) return void tab.append(el('p', {klasse: 'klein leer', text: 'Noch kein Kunde angelegt.'}));
+    const t = el('table', {klasse: 'faelle kunden'}, el('thead', {}, el('tr', {}, ...['Kunde', 'Zugang', 'Freigeschaltet', ''].map(x => el('th', {scope: 'col', text: x}))))), tb = el('tbody'); t.append(tb);
+    kunden.forEach(k => { const name = (k.vorname + ' ' + k.nachname).trim(), kn = el('div', {klasse: 'knoepfe rechts'});
+      const b = (text, klasse, klick) => { const x = el('button', {type: 'button', klasse, text}); x.addEventListener('click', () => klick(x)); kn.append(x); return x; };
+      b('Konto öffnen', '', async () => { const a = await ruf('kunden', {aktion: 'als', kunde: k.id}); if (!a.ok) return melde(fehler(a)); fallOffen = 0; location.hash = '#akte'; await lade(); window.scrollTo(0, 0); });
+      const zeileE = el('tr', {klasse: 'einlade', hidden: ''}), [fe, iE] = feld('ke-' + k.id, 'E-Mail-Adresse von ' + name, 'email', k.email), bS = el('button', {type: 'submit', text: k.email ? 'Erneut einladen' : 'Einladung senden'});
+      const fE = el('form', {klasse: 'vform ohne', novalidate: ''}, el('div', {klasse: 'zeile-f'}, fe), el('p', {klasse: 'klein', text: 'Der Kunde bekommt eine E-Mail mit einem Link zu seinem Konto. Der Link gilt 14 Tage. Danach meldet er sich mit dieser Adresse an. Sie behalten den Zugriff, bis er die Mitbetreuung beendet.'}), el('div', {klasse: 'knoepfe rechts'}, bS));
+      fE.addEventListener('submit', async ev => { ev.preventDefault(); bS.disabled = true; if (!await tu({aktion: 'einladen', kunde: k.id, email: iE.value}, 'Die Einladung an ' + iE.value.trim() + ' ist verschickt.')) bS.disabled = false; });
+      zeileE.append(el('td', {colspan: '4'}, fE));
+      b(k.email ? 'Erneut einladen' : 'Einladen', 'zweit', () => { zeileE.hidden = !zeileE.hidden; if (!zeileE.hidden) iE.focus(); });
+      b(k.mitglied ? 'Mitgliedschaft entziehen' : 'Mitgliedschaft freischalten', 'zweit', () => tu({aktion: 'stufe', kunde: k.id, mitglied: !k.mitglied, briefpaket: k.briefpaket}, k.mitglied ? 'Die Mitgliedschaft ist entzogen.' : 'Die Mitgliedschaft ist freigeschaltet.'));
+      let sicher = false; b('Löschen', 'zweit', x => { if (!sicher){ sicher = true; x.textContent = 'Wirklich löschen'; return melde('Das Konto von ' + name + ' wird mit allen Fällen und Belegen endgültig gelöscht. Zum Bestätigen noch einmal antippen.'); } tu({aktion: 'loeschen', kunde: k.id}, 'Das Konto ist gelöscht.'); });
+      tb.append(el('tr', {}, el('td', {}, el('strong', {text: name}), el('small', {text: (k.faelle === 1 ? '1 Fall' : k.faelle + ' Fälle') + ' · angelegt am ' + tag(k.angelegt)})),
+        el('td', {'data-t': 'Zugang'}, k.email || 'noch nicht eingeladen', k.eingeladen ? el('small', {text: 'eingeladen am ' + tag(k.eingeladen)}) : null),
+        el('td', {'data-t': 'Freigeschaltet'}, k.mitglied ? 'Mitgliedschaft' : k.briefpaket ? 'Briefpaket' : 'nichts'), el('td', {}, kn)), zeileE); });
+    tab.append(t);
+  }
   function ansicht(fokus){
     if (!ich) return;
-    let a = location.hash.slice(1); a = ALT[a] || a; if (!ANSICHTEN[a]) a = 'uebersicht';
+    let a = location.hash.slice(1); a = ALT[a] || a; if (!ANSICHTEN[a] || (a === 'kunden' && !ich.admin)) a = 'uebersicht';
     Object.keys(ANSICHTEN).forEach(x => ANSICHTEN[x].forEach(v => { $('v-' + v).hidden = x !== a; }));
     document.querySelectorAll('.reiter a, .ich-menue a').forEach(l => { if (l.getAttribute('href') === '#' + a) l.setAttribute('aria-current', 'page'); else l.removeAttribute('aria-current'); });
     menue(false);
@@ -921,6 +976,7 @@
     }
     const c = await ruf('check'); check = c.ok && c.d.check ? c.d.check : null;
     if (ich.mitglied){ const ak = await ruf('akte'); akte = ak.ok ? ak.d.faelle : []; } else akte = [];
+    if (ich.admin){ const ku = await ruf('kunden', {aktion: 'liste'}); kunden = ku.ok ? ku.d.kunden : []; } else kunden = [];
     fuelle(); ansicht(false);
   }
   // Anmeldung
@@ -942,6 +998,8 @@
   $('k-neu').addEventListener('click', () => { status(''); zeig('k-mail'); $('k-email').focus(); });
   $('k-ab').addEventListener('click', async () => { await ruf('abmelden', {}); history.replaceState(null, '', location.pathname); await lade(); status('Abgemeldet.'); });
   // Menü
+  $('vertretung-ende').addEventListener('click', async () => { await ruf('kunden', {aktion: 'zurueck'}); fallOffen = 0; location.hash = '#kunden'; await lade(); window.scrollTo(0, 0); });
+  $('betreuung-ende').addEventListener('click', async () => { const a = await ruf('betreuung', {ende: true}); if (!a.ok) return void ($('betreuung-meld').textContent = fehler(a)); ich = a.d; fuelle(); });
   $('ich-knopf').addEventListener('click', () => menue($('ich-menue').hidden));
   document.addEventListener('click', ev => { if (!$('ich').contains(ev.target)) menue(false); });
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('ich-menue').hidden){ menue(false); $('ich-knopf').focus(); } });

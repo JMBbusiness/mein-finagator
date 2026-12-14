@@ -307,3 +307,14 @@ table.faelle small.unst{color:var(--gelb);font-weight:600}
 #akte-neu .vform{border-top:0;margin-top:0;padding-top:0}
 .ausgeblendet{margin:8px 16px 12px!important}
 .filter .rechts.klein{margin-right:2px}
+/* Kunden (Verwalter) und Arbeit im Kundenkonto */
+#kunden{position:relative}
+#kunden-neu-knopf{position:absolute;right:12px;top:7px;font-size:12.5px;padding:5px 14px}
+#kunden-neu .inhalt{padding-top:0;padding-bottom:0}
+#kunden-neu.offen-neu .inhalt{padding-top:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+#kunden-neu .vform{border-top:0;margin-top:0;padding-top:0}
+table.kunden td{vertical-align:middle;cursor:default}
+table.kunden .knoepfe button{font-size:12px;padding:4px 10px}
+table.kunden tr.einlade td{background:var(--paper)}
+.adminleiste.vertretung{border-style:solid;border-color:var(--gold);background:var(--gelb-bg)}
+.adminleiste.vertretung button{font-size:12.5px;padding:5px 12px}
