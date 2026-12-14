@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein Financial Navigator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=00d5e7c81f">
+<link rel="stylesheet" href="/seite.css?v=aa635923e8">
 </head>
 <body>
 <main>
@@ -313,6 +313,8 @@
     $('akte-text').hidden = !$('akte-text').textContent;
     $('b-akte-zeiger').hidden = !ich.briefpaket;
     $('i-text').textContent = an('Der INKASSO-Check wird gerade gebaut. Er arbeitet wie der SCHUFA-Check: ein paar Fragen, die Angaben aus dem Inkasso-Schreiben, dann die Einschätzung und die passenden Briefe.');
+    { const n = akte.filter(g => g.bereich === 'inkasso').length, alt = $('i-faelle'); if (alt) alt.remove();
+      if (ich.mitglied){ const p = el('p', {id: 'i-faelle'}, n ? (n === 1 ? 'Ein INKASSO-Fall liegt' : n + ' INKASSO-Fälle liegen') + ' in der Akte. ' : 'INKASSO-Fälle werden schon jetzt in der Akte geführt: Belege hochladen, Schritte ansehen, Briefe schreiben. ', el('a', {href: '#akte', text: 'Zu „Meine Akte“'})); $('i-text').after(p); } }
     $('i-zugang').textContent = ich.mitglied ? an('Als Mitglied {bekommst du|bekommen Sie} das „INKASSO-Briefpaket“ ohne weitere Kosten, sobald der Check fertig ist.')
       : an('Das „INKASSO-Briefpaket“ kostet einzeln 27 €. Als Mitglied {bekommst du|bekommen Sie} es zum „SCHUFA-Briefpaket“ dazu.');
     $('u-inkasso').textContent = ich.mitglied ? 'In Vorbereitung. Das „INKASSO-Briefpaket“ ist in der Mitgliedschaft enthalten.' : 'In Vorbereitung.';
@@ -691,12 +693,27 @@
   const lesenAn = () => { try { return localStorage.getItem('fn-auslesen') !== '0'; } catch(e){ return true; } };
   const ausBeleg = r => { const art = ({eigen: 'ausgang', schreiben: 'eingang', unbekannt: 'eingang'})[r.art] || r.art, zahl = art === 'zahlung', aus = art === 'ausgang';
     return {art, datum: r.datum || '', von: zahl ? r.zahler : aus ? '' : r.absender, an: zahl || aus ? r.empfaenger : '', titel: zahl ? '' : r.betreff, betrag: r.betrag || null, az: (r.aktenzeichen || []).map(a => a.nr).join('; '), rechnung: r.rechnung || '',
-      haupt: art === 'rechnung' ? (r.hauptforderung || r.betrag || null) : (r.hauptforderung || null), frist: zahl ? '' : (r.frist || ''), konto: r.konto || '', zweck: r.zweck || '', bezug: r.bezug || '', bezug_datum: r.bezug_datum || '', azNamen: r.aktenzeichen || [], unsicher: !!r.unsicher, notiz: r.notiz || ''}; };
+      haupt: art === 'rechnung' ? (r.hauptforderung || r.betrag || null) : (r.hauptforderung || null), frist: zahl ? '' : (r.frist || ''), konto: r.konto || '', zweck: r.zweck || '', bezug: r.bezug || '', bezug_datum: r.bezug_datum || '', azNamen: r.aktenzeichen || [], unsicher: !!r.unsicher, notiz: r.notiz || '', seite: r.seite || 1}; };
   const felderAus = x => ({art: x.art, datum: x.datum, titel: x.titel || '', von: x.von || '', an: x.an || '', betrag: x.betrag || null, az: x.az || '', frist: x.frist || '', konto: x.konto || '', zweck: x.zweck || '', rechnung: x.rechnung || '', haupt: x.haupt || null, bezug: x.bezug_datum ? (x.bezug || '') : '', bezug_datum: x.bezug_datum || ''});
   const gegenVon = x => x.art === 'zahlung' || x.art === 'ausgang' ? (x.an || '') : (x.von || '');
+  // Derselbe Beleg noch einmal (zum Beispiel einzeln und zusätzlich in einer Sammeldatei): gleiche Art, gleiches Datum, gleicher Betrag, bei Briefen auch dieselbe Nummer
+  const doppelt = (a, b) => a.art === b.art && !!a.datum && a.datum === b.datum && (a.betrag || 0) === (b.betrag || 0) && (a.art === 'zahlung' || a.art === 'rechnung' || (!azListe(a.az).length && !azListe(b.az).length ? (a.titel || '').slice(0, 12).toLowerCase() === (b.titel || '').slice(0, 12).toLowerCase() : azListe(a.az).some(x => azListe(b.az).some(y => azGleich(x, y)))));
+  const doppelteIn = f => { const weg = []; f.eintraege.forEach((e, i) => { if (f.eintraege.slice(0, i).some(v => !weg.includes(v) && doppelt(v, e))) weg.push(e); }); return weg; };
+  // Beleg im Fenster zeigen: PDF oder Foto, aus dem Hochgeladenen oder aus der Akte
+  function belegSchau(ziel, quelle, seite){
+    ziel.textContent = ''; ziel.append(el('p', {klasse: 'klein', text: 'Der Beleg wird geladen …'}));
+    (async () => { let blob = null;
+      try { if (quelle.daten){ const bin = atob(quelle.daten), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); blob = new Blob([u8], {type: quelle.typ}); }
+        else { const r = await fetch('/konto/akte-datei?id=' + quelle.id, {credentials: 'same-origin', cache: 'no-store'}); if (r.ok) blob = await r.blob(); } } catch(e){}
+      ziel.textContent = ''; if (!blob) return void ziel.append(el('p', {klasse: 'klein', text: 'Der Beleg ließ sich nicht laden.'}));
+      const url = URL.createObjectURL(blob), pdf = blob.type === 'application/pdf';
+      ziel.append(pdf ? el('iframe', {klasse: 'belegbild', src: url + '#page=' + (seite || 1) + '&view=FitH', title: 'Beleg'}) : el('img', {klasse: 'belegbild', src: url, alt: 'Beleg'}),
+        el('a', {klasse: 'leise', href: url, target: '_blank', rel: 'noopener', text: 'Beleg groß in neuem Fenster öffnen'})); })();
+  }
+  const SYM_BELEG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M14 2v5h5M8 13h8M8 17h6" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>';
   async function belegeDazu(dateien, fallId){
     if (!dateien.length) return;
-    if (!schlange || schlange.fall !== fallId) schlange = {fall: fallId, karten: [], liest: 0, fertig: 0};
+    if (!schlange || schlange.fall !== fallId) schlange = {fall: fallId, karten: [], liest: 0, fertig: 0, doppelt: 0};
     const q = schlange; q.liest += dateien.length; zeichneAkte();
     for (const datei of dateien){
       const neu = []; let d = null, grund = '';
@@ -711,7 +728,11 @@
         const x = neu[0].x, a = await ruf('akte', {aktion: 'fall_neu', titel: (x && gegenVon(x)) || 'Neuer Fall', bereich: 'inkasso', gegenueber: x && x.art === 'eingang' ? x.von : ''});
         if (!a.ok){ if (schlange === q) schlange = null; zeichneAkte(); $('akte-meld').textContent = akteFehler(a); return; }
         akte = a.d.faelle; q.fall = a.d.fall; fallOffen = q.fall; akteNeu = false; akteFilter = 'alle'; akteBereich = ''; fallAuf = ''; fallBrief = -1; }
-      q.karten.push(...neu); q.liest--;
+      // Was es im Fall oder in der Warteschlange schon gibt, kommt nicht noch einmal
+      const da = (akte.find(g => g.id === q.fall) || {eintraege: []}).eintraege, frisch = [];
+      neu.forEach(n => { if (n.x && (da.some(e => doppelt(e, n.x)) || q.karten.concat(frisch).some(k => k.x && doppelt(k.x, n.x)))) q.doppelt++; else frisch.push(n); });
+      q.karten.push(...frisch); q.liest--;
+      if (!q.karten.length && !q.liest){ if (schlange === q) schlange = null; fallMeld = q.doppelt ? (q.doppelt === 1 ? 'Ein Beleg war doppelt und wurde weggelassen.' : q.doppelt + ' Belege waren doppelt und wurden weggelassen.') : fallMeld; if (!tippt) zeichneAkte(); return; }
       if (schlange !== q) return;
       if (tippt){ const z = $('schlange-zahl'); if (z) z.textContent = schlangeText(q); } else zeichneAkte();
     }
@@ -874,45 +895,51 @@
     const hL = el('input', {type: 'checkbox', id: 'fb-lesen'}); hL.checked = lesenAn(); hL.addEventListener('change', () => { try { localStorage.setItem('fn-auslesen', hL.checked ? '1' : '0'); } catch(e){} });
     inh.append(el('label', {klasse: 'plus', for: 'fb-datei'}, el('b', {text: '＋ Beleg hinzufügen'}), el('span', {text: 'Foto oder PDF, auch mehrere auf einmal. Die App liest sie und sortiert sie nach Datum ein.'})), wahlB,
       el('label', {klasse: 'haken klein', for: 'fb-lesen'}, hL, ' Belege auslesen lassen. Dazu geht die Datei an unseren Server und von dort an den KI-Dienst der Hetzner Online GmbH in Deutschland. Dort wird sie nur ausgelesen und nicht gespeichert.'));
-    if (q && (q.karten.length || q.liest)){ const k = q.karten[0], karte = el('div', {klasse: 'frage', id: 'frage'}), weiter = a => { q.karten.shift(); q.fertig++; if (!q.karten.length && !q.liest) schlange = null; tippt = false; if (a){ akte = a.d.faelle; } zeichneAkte(); const fr = $('frage'); if (fr) fr.scrollIntoView({block: 'nearest'}); };
+    if (q && (q.karten.length || q.liest)){ const k = q.karten[0], karte = el('div', {klasse: 'frage', id: 'frage'}), weiter = a => { q.karten.shift(); q.fertig++; if (!q.karten.length && !q.liest){ schlange = null; if (q.doppelt) fallMeld = q.doppelt === 1 ? 'Ein Beleg war doppelt und wurde weggelassen.' : q.doppelt + ' Belege waren doppelt und wurden weggelassen.'; } tippt = false; if (a){ akte = a.d.faelle; } zeichneAkte(); const fr = $('frage'); if (fr) fr.scrollIntoView({block: 'nearest'}); };
       const ablegen = async x => { const a = await legeAb(f.id, x, k); if (!a.ok) return akteFehler(a); weiter(a); return ''; };
       const kn2 = el('div', {klasse: 'zwei'}), knopf = (text, klasse, klick) => { const b = el('button', {type: 'button', klasse, text}); b.addEventListener('click', () => klick(b)); kn2.append(b); return b; }, m = el('p', {klasse: 'status', role: 'status'});
-      const aendere = start => { karte.textContent = ''; karte.append(el('small', {klasse: 'zahl-b', id: 'schlange-zahl', text: schlangeText(q)}), el('b', {text: 'Bitte eintragen oder berichtigen'}), el('p', {klasse: 'klein', text: 'Datei: ' + k.name}), formular(start, ablegen, () => zeichneAkte())); };
+      const bild = el('div', {klasse: 'belegschau'}), zeigeBild = () => { if (k && k.gruppe && !bild.firstChild) belegSchau(bild, k.gruppe.datei, k.x ? k.x.seite : 1); };
+      const aendere = start => { karte.textContent = ''; karte.append(el('small', {klasse: 'zahl-b', id: 'schlange-zahl', text: schlangeText(q)}), el('b', {text: 'Bitte eintragen oder berichtigen'}), el('p', {klasse: 'klein', text: 'Datei: ' + k.name + '. Der Beleg steht darunter zum Ablesen.'}), formular(start, ablegen, () => zeichneAkte()), bild); zeigeBild(); };
       karte.append(el('small', {klasse: 'zahl-b', id: 'schlange-zahl', text: schlangeText(q)}));
       if (!k) karte.append(el('b', {text: 'Der Beleg wird gelesen …'}), el('p', {klasse: 'klein', text: 'Das dauert bis zu einer Minute.'}));
       else if (k.kaputt){ karte.append(el('b', {text: 'Diese Datei konnte ich nicht öffnen.'}), el('p', {klasse: 'klein', text: k.name + ': ' + k.grund}), kn2); knopf('Weiter', '', () => weiter(null)); }
-      else if (!k.x){ karte.append(el('b', {text: 'Diesen Beleg konnte ich nicht lesen.'}), el('p', {klasse: 'klein', text: k.name + (k.grund ? ' · ' + k.grund : '')}), el('p', {text: 'Bitte kurz selbst eintragen: Was ist es, von wann, welcher Betrag?'}), kn2);
+      else if (!k.x){ karte.append(el('b', {text: 'Diesen Beleg konnte ich nicht lesen.'}), el('p', {klasse: 'klein', text: k.name + (k.grund ? ' · ' + k.grund : '')}), el('p', {text: 'Bitte kurz selbst eintragen: Was ist es, von wann, welcher Betrag?'}), kn2, bild); zeigeBild();
         knopf('Selbst eintragen', '', () => aendere({art: 'eingang', datum: ''})); knopf('Weglassen', 'zweit', () => weiter(null)); }
       else { const x = k.x, zeile = (a, b) => b ? [el('dt', {text: a}), el('dd', {text: b})] : [], an2 = x.art === 'zahlung' || x.art === 'ausgang';
         karte.append(el('b', {text: 'Das habe ich gelesen. Stimmt das?'}), el('dl', {}, ...zeile('Was ist es?', ARTNAME[x.art]), ...zeile(an2 ? 'An wen?' : 'Von wem?', gegenVon(x)), ...zeile('Worum geht es?', x.titel), ...zeile('Datum', x.datum ? de(x.datum) : 'nicht lesbar'),
           ...zeile(x.art === 'zahlung' ? 'Gezahlt' : x.art === 'rechnung' ? 'Rechnungsbetrag' : 'Verlangt', x.betrag ? euro(x.betrag) : ''), ...zeile('Aktenzeichen', x.az), ...zeile('Rechnungsnummer', x.rechnung), ...zeile('Frist', x.frist ? de(x.frist) : '')),
-          ...(x.unsicher ? [el('p', {klasse: 'klein', text: 'Nicht sicher gelesen: ' + (x.notiz || 'einzelne Angaben') + '. Bitte genau ansehen.'})] : []), el('p', {klasse: 'klein', text: 'Datei: ' + k.name}), kn2, m);
+          ...(x.unsicher ? [el('p', {klasse: 'klein', text: 'Nicht sicher gelesen: ' + (x.notiz || 'einzelne Angaben') + '. Bitte genau ansehen.'})] : []), el('p', {klasse: 'klein', text: 'Datei: ' + k.name}), kn2, m, bild); zeigeBild();
         const fehlt = !x.datum || (x.art === 'zahlung' && !x.betrag);
         if (!fehlt) knopf('Ja, stimmt', '', async b => { b.disabled = true; m.textContent = 'Einen Moment …'; const t = await ablegen(x); if (t){ b.disabled = false; m.textContent = t; } });
         knopf(fehlt ? 'Fehlendes eintragen' : 'Ändern', fehlt ? '' : 'zweit', () => aendere(x)); knopf('Weglassen', 'leise', () => weiter(null)); }
       inh.append(karte); }
     // Die Schritte: alle Belege und Briefe nach Datum, durchnummeriert
     const belegZu = e => f.dateien.find(da => da.id === e.beleg) || f.dateien.find(da => da.eintrag === e.id), punkte = [];
-    const zeileS = (art, klasse, titel, datum, text, rest) => el('div', {}, el('div', {klasse: 'was'}, el('span', {klasse: 'art ' + klasse, text: art}), titel), el('div', {klasse: 'wann', text: datum}), text ? el('div', {klasse: 'zeile', text}) : null, ...rest);
+    const zeileS = (art, klasse, titel, datum, text, rest) => ({art, klasse, inhalt: el('div', {}, el('div', {klasse: 'wann', text: datum}), el('div', {klasse: 'was', text: titel}), text ? el('div', {klasse: 'zeile', text}) : null, ...rest)});
     f.briefe.forEach(b => { const schauB = el('div', {hidden: ''}), auf = el('button', {type: 'button', klasse: 'leise', text: 'Brief ansehen', 'aria-expanded': 'false'});
       auf.addEventListener('click', () => { schauB.hidden = !schauB.hidden; auf.setAttribute('aria-expanded', String(!schauB.hidden)); auf.textContent = schauB.hidden ? 'Brief ansehen' : 'Brief schließen'; if (!schauB.hidden && !schauB.firstChild) schauB.append(blattAus(b.text.split('\n\n'))); });
-      punkte.push([b.verschickt, zeileS('Mein Brief', 'ich', (b.kurz || b.titel).replace(/^S\d /, ''), de(b.verschickt), 'an ' + b.empfaenger + ' · ' + (b.ergebnis ? 'Antwort: ' + ERG[b.ergebnis] : b.antwort_am ? 'Antwort am ' + de(b.antwort_am) : b.frist < heute ? 'keine Antwort bis ' + de(b.frist) : 'Antwort erbeten bis ' + de(b.frist)), [el('div', {klasse: 'zeile2'}, auf), schauB])]); });
+      punkte.push([b.verschickt, zeileS('Mein Brief', 'ich', (b.kurz || b.titel).replace(/^S\d /, ''), de(b.verschickt), 'an ' + b.empfaenger + ' · ' + (b.ergebnis ? 'Antwort: ' + ERG[b.ergebnis] : b.antwort_am ? 'Antwort am ' + de(b.antwort_am) : b.frist < heute ? 'keine Antwort bis ' + de(b.frist) : 'Antwort erbeten bis ' + de(b.frist)), [el('div', {klasse: 'zeile2'}, auf), schauB]), null]); });
     f.eintraege.forEach(e => { const z2 = el('div', {klasse: 'zeile2'}), da = belegZu(e), halter = el('div');
       const titel = e.art === 'rechnung' ? (e.von || 'Rechnung') : e.art === 'zahlung' ? euro(e.betrag || 0) + ' bezahlt' : (e.titel || 'Brief') + (e.art !== 'ausgang' && e.von ? ' von ' + e.von : '');
       const text = (e.art === 'rechnung' ? [e.betrag ? euro(e.betrag) : '', e.rechnung ? 'Rechnung ' + e.rechnung : '', e.frist ? 'zahlbar bis ' + de(e.frist) : '']
         : e.art === 'zahlung' ? [e.an ? 'an ' + e.an : '', e.konto, e.zweck ? 'Zweck: ' + e.zweck : '']
         : e.art === 'ausgang' ? [e.an ? 'an ' + e.an : '', e.az ? 'Az. ' + e.az : '', f.eintraege.some(y => (y.art === 'eingang' || y.art === 'gericht') && y.datum > e.datum) ? '' : 'noch keine Antwort']
         : [e.betrag ? 'verlangt ' + euro(e.betrag) : '', e.az ? 'Az. ' + e.az : '', e.frist ? 'Frist ' + de(e.frist) + (e.erledigt ? ' (erledigt)' : '') : '']).filter(Boolean).join(' · ');
-      if (da) z2.append(el('a', {klasse: 'leise', href: '/konto/akte-datei?id=' + da.id, download: da.name, text: 'Beleg ansehen'}));
+      const schauE = el('div', {klasse: 'belegschau'}), bSym = da ? el('button', {type: 'button', klasse: 'belegknopf', 'aria-label': 'Beleg ansehen', title: 'Beleg ansehen', 'aria-expanded': 'false'}) : null, bSehen = da ? el('button', {type: 'button', klasse: 'leise', text: 'Beleg ansehen', 'aria-expanded': 'false'}) : null;
+      if (da){ bSym.innerHTML = SYM_BELEG; const um = () => { const auf = !schauE.firstChild; if (auf) belegSchau(schauE, {id: da.id}, 1); else schauE.textContent = ''; bSehen.textContent = auf ? 'Beleg schließen' : 'Beleg ansehen'; bSym.setAttribute('aria-expanded', String(auf)); bSehen.setAttribute('aria-expanded', String(auf)); }; bSym.addEventListener('click', um); bSehen.addEventListener('click', um); z2.append(bSehen); }
       const bAe = el('button', {type: 'button', klasse: 'leise', text: 'Ändern'}); z2.append(bAe);
       if ((e.art === 'eingang' || e.art === 'gericht') && e.frist){ const bE = el('button', {type: 'button', klasse: 'leise', text: e.erledigt ? 'Frist wieder offen' : 'Frist erledigt'}); bE.addEventListener('click', () => aendern({aktion: 'eintrag_aendern', eintrag: e.id, erledigt: !e.erledigt}, e.erledigt ? 'Die Frist ist wieder offen.' : 'Die Frist ist erledigt.')); z2.append(bE); }
       const bW = el('button', {type: 'button', klasse: 'leise', text: 'Entfernen'}); let sicherE = false; bW.addEventListener('click', () => { if (!sicherE){ sicherE = true; bW.textContent = 'Wirklich entfernen'; return; } aendern({aktion: 'eintrag_loeschen', eintrag: e.id}, 'Der Schritt ist entfernt.'); }); z2.append(bW);
-      const oeffne = () => { schrittAuf = e.id; halter.textContent = ''; halter.append(formular(e, async y => { const a = await ruf('akte', {aktion: 'eintrag_aendern', eintrag: e.id, felder: felderAus(y)}); if (!a.ok) return akteFehler(a); schrittAuf = 0; fertig(a, 'Der Schritt ist geändert.'); return ''; }, () => { schrittAuf = 0; zeichneAkte(); })); };
+      const oeffne = () => { schrittAuf = e.id; halter.textContent = ''; if (da && !schauE.firstChild) bSehen.click(); halter.append(formular(e, async y => { const a = await ruf('akte', {aktion: 'eintrag_aendern', eintrag: e.id, felder: felderAus(y)}); if (!a.ok) return akteFehler(a); schrittAuf = 0; fertig(a, 'Der Schritt ist geändert.'); return ''; }, () => { schrittAuf = 0; zeichneAkte(); })); };
       bAe.addEventListener('click', oeffne); if (schrittAuf === e.id && !tippt) oeffne();
-      punkte.push([e.datum, zeileS(ARTNAME[e.art], e.art === 'zahlung' ? 'geld' : e.art === 'ausgang' ? 'ich' : e.art === 'gericht' ? 'rot-art' : '', titel, de(e.datum), text, [...(zuSchritt.get(e.id) || []), z2, halter])]); });
+      punkte.push([e.datum, zeileS(ARTNAME[e.art], e.art === 'zahlung' ? 'geld' : e.art === 'ausgang' ? 'ich' : e.art === 'gericht' ? 'rot-art' : '', titel, de(e.datum), text, [...(zuSchritt.get(e.id) || []), z2, halter, schauE]), bSym]); });
     punkte.sort((a, b) => a[0].localeCompare(b[0]));
-    const liste = el('ol', {klasse: 'schritte'}, ...punkte.map((pk, i) => el('li', {}, el('span', {klasse: 'nr', text: String(i + 1)}), pk[1])));
-    liste.append(el('li', {}, el('span', {klasse: 'nr ' + (f.abgeschlossen ? 'gut' : 'kommt'), text: f.abgeschlossen ? '✓' : String(punkte.length + 1)}), el('div', {}, el('div', {klasse: 'was leise-t', text: f.abgeschlossen ? 'Fall abgeschlossen' : 'Als Nächstes: ' + s.schritt + (s.zusatz ? ', ' + s.zusatz : '')}))));
+    const liste = el('ol', {klasse: 'schritte'}, ...punkte.map((pk, i) => el('li', {}, el('div', {klasse: 'links'}, el('span', {klasse: 'nr', text: String(i + 1)}), el('span', {klasse: 'art ' + pk[1].klasse, text: pk[1].art}), pk[2] || null), pk[1].inhalt)));
+    liste.append(el('li', {}, el('div', {klasse: 'links'}, el('span', {klasse: 'nr ' + (f.abgeschlossen ? 'gut' : 'kommt'), text: f.abgeschlossen ? '✓' : String(punkte.length + 1)})), el('div', {}, el('div', {klasse: 'was leise-t', text: f.abgeschlossen ? 'Fall abgeschlossen' : 'Als Nächstes: ' + s.schritt + (s.zusatz ? ', ' + s.zusatz : '')}))));
+    const dp = doppelteIn(f);
+    if (dp.length){ const bD = el('button', {type: 'button', klasse: 'zweit', text: dp.length === 1 ? 'Den doppelten Schritt entfernen' : 'Die ' + dp.length + ' doppelten Schritte entfernen'});
+      bD.addEventListener('click', async () => { bD.disabled = true; let a = null; for (const e of dp){ const r = await ruf('akte', {aktion: 'eintrag_loeschen', eintrag: e.id}); if (r.ok) a = r; } if (a) fertig(a, 'Die doppelten Schritte sind entfernt.'); });
+      inh.append(el('div', {klasse: 'achtung doppelte'}, (dp.length === 1 ? 'Ein Beleg steht' : dp.length + ' Belege stehen') + ' mehrfach in der Liste, weil er in mehreren Dateien vorkam. ', bD)); }
     inh.append(liste, mehr, det);
     // Ablage und Notiz
     const meldD = el('p', {klasse: 'status', role: 'status'}), dl = el('ul', {klasse: 'dateien'});

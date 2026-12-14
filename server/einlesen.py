@@ -52,6 +52,7 @@ In "belege" steht für jedes eigenständige Schriftstück genau ein Eintrag in d
 Regeln:
 - Lies nur ab, was im Dokument steht. Rate nichts. Bewerte nichts und gib keine Empfehlung.
 - Folgeseiten und Anlagen eines Schreibens (zum Beispiel die Forderungsaufstellung) gehören zu diesem Schreiben und bekommen keinen eigenen Eintrag. Ein neuer Eintrag beginnt nur, wo ein neues Schriftstück mit eigenem Kopf, Datum oder Buchung beginnt.
+- Beginnt das erste Bild mitten in einem Schriftstück (kein Briefkopf, kein Datum, nur Fortsetzung, Schlussseite oder Anlage), dann ist es eine Folgeseite eines früheren Schriftstücks: gib dafür keinen Eintrag aus.
 - "seite": die Nummer des Bildes, auf dem das Schriftstück beginnt (das erste Bild ist 1).
 - "art" ist genau einer dieser Werte:
   "rechnung": Rechnung, Liquidation oder Beitragsbescheid des ursprünglichen Gläubigers.
@@ -151,7 +152,9 @@ def lies_belege(bilder, name):
     belege, gesehen = [], set()
     for i, t in enumerate(teile):
         for b in t["belege"]:
-            b["seite"] += i * JE_ANFRAGE; k = (b["art"], b["datum"], b["betrag"], b["betreff"].lower())
+            # Ab dem zweiten Paket: ein Eintrag ohne Datum ist die Fortsetzung eines Schriftstücks aus dem Paket davor, kein neuer Beleg.
+            if i and not b["datum"]: continue
+            b["seite"] += i * JE_ANFRAGE; k = (b["art"], b["datum"], b["betrag"])
             if k not in gesehen: gesehen.add(k); belege.append(b)
     return {"lesbar": bool(belege) or any(t["lesbar"] for t in teile), "belege": belege, "seiten": len(bilder)}
 

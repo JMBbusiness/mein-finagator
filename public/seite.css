@@ -375,3 +375,17 @@ details.einzel[open]>summary,details.mehr-briefe[open]>summary{margin-bottom:10p
 details.einzel>*+*{margin-top:12px}
 .ohne-beleg{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-top:10px}
 .ohne-beleg .f{flex:1 1 220px}
+/* Schritte: Nummer, Art und Beleg-Symbol links, Datum zuerst */
+ol.schritte>li{grid-template-columns:92px 1fr}
+.schritte .links{display:flex;flex-direction:column;align-items:center;gap:5px}
+.schritte .links .art{margin:0;font-size:9.5px;text-align:center;white-space:normal;line-height:1.25}
+.schritte .wann{font-size:14px;font-weight:600;color:var(--head)}
+.schritte .was{font-weight:500}
+.belegknopf{background:transparent;border:1px solid var(--line);color:var(--accent);padding:4px 7px;border-radius:6px;line-height:0}
+.belegknopf:hover,.belegknopf[aria-expanded="true"]{border-color:var(--accent);background:var(--bg)}
+.belegschau{margin-top:10px}
+.belegschau:empty{display:none}
+.belegbild{display:block;width:100%;height:560px;border:1px solid var(--line);border-radius:8px;background:#fff}
+img.belegbild{height:auto;max-height:720px;object-fit:contain}
+.achtung.doppelte{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0}
+@media (max-width:640px){ol.schritte>li{grid-template-columns:70px 1fr}.belegbild{height:420px}}
