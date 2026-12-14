@@ -7,7 +7,7 @@ window.aktePdf = async function (d) {
   const NAVY = rgb(0, 0.078, 0.247), GOLD = rgb(0.784, 0.588, 0.239), GRAU = rgb(0.36, 0.4, 0.47), LINIE = rgb(0.82, 0.85, 0.9), HELL = rgb(0.955, 0.965, 0.98);
   const de = iso => { if (!iso) return ''; const [j, m, t] = iso.split('-'); return t + '.' + m + '.' + j; };
   const euro = c => (c / 100).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' EUR';
-  const ART = { eingang: 'Eingang', gericht: 'Eingang (Gericht / GV)', zahlung: 'Zahlung', ausgang: 'Ausgang' };
+  const ART = { rechnung: 'Rechnung', eingang: 'Eingang', gericht: 'Eingang (Gericht / GV)', zahlung: 'Zahlung', ausgang: 'Ausgang' };
   const ERG = { erledigt: 'erledigt wie verlangt', teilweise: 'teilweise erledigt', abgelehnt: 'abgelehnt', rueckfrage: 'Rückfrage der Gegenseite' };
   const fort = t => { if (d.fortschritt) d.fortschritt(t); };
 
@@ -15,7 +15,7 @@ window.aktePdf = async function (d) {
   const anlagen = [];
   d.faelle.forEach(({ f }) => {
     const teil = f.dateien.map(da => {
-      const e = f.eintraege.find(x => x.id === da.eintrag), b = f.briefe.find(x => x.id === da.brief);
+      const e = f.eintraege.find(x => x.beleg === da.id) || f.eintraege.find(x => x.id === da.eintrag), b = f.briefe.find(x => x.id === da.brief);
       const datum = e ? e.datum : b ? b.verschickt : '';
       const was = e ? (e.art === 'zahlung' ? 'Zahlungsbeleg' + (e.betrag ? ' über ' + euro(e.betrag) : '') : (e.titel || ART[e.art])) + (e.von && e.art !== 'zahlung' ? ', ' + e.von : '') : da.name;
       return { da, f, datum, was };
@@ -29,7 +29,7 @@ window.aktePdf = async function (d) {
       if (a.da.typ === 'application/pdf') { a.pdf = await PDFDocument.load(a.bytes, { ignoreEncryption: true }); a.seiten = a.pdf.getPageCount(); } else a.seiten = 1;
     } catch (e) { a.fehlt = true; a.seiten = 1; a.pdf = null; }
   }
-  const nrZu = (f, eintrag, brief) => anlagen.filter(a => a.f === f && ((eintrag && a.da.eintrag === eintrag) || (brief && a.da.brief === brief))).map(a => a.nr).join(', ');
+  const nrZu = (f, eintrag, brief) => { const e = eintrag ? f.eintraege.find(x => x.id === eintrag) : null; return anlagen.filter(a => a.f === f && ((e && (a.da.id === e.beleg || a.da.eintrag === eintrag)) || (brief && a.da.brief === brief))).map(a => a.nr).join(', '); };
 
   async function baue(ersteAnlagenseite) {
     const doc = await PDFDocument.create();

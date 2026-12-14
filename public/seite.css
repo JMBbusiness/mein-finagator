@@ -332,3 +332,46 @@ textarea{font:inherit;width:100%;padding:8px 10px;border:1px solid var(--feld-ra
 .ticket-text small{color:var(--muted);font-size:11.5px}
 .ticket-text p{margin:2px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .ticket .vform{border-top:0;margin-top:0;padding-top:0}
+/* Akte, einfach: ein Knopf zum Hochladen, eine Nachfrage, nummerierte Schritte */
+.wasjetzt{display:block}
+.wasjetzt>b{display:block;font-size:15.5px;margin-bottom:2px}
+.wasjetzt>p{margin:0 0 2px}
+.wasjetzt .knoepfe{margin-top:8px}
+button.gross,.knopf.gross{display:block;width:100%;font-size:15.5px;padding:12px 14px;border-radius:9px}
+.plus{display:block;border:2px dashed var(--feld-rand);border-radius:10px;padding:16px;text-align:center;background:var(--paper);cursor:pointer}
+.plus:hover{border-color:var(--knopf)}
+.plus b{display:block;font-size:16.5px;color:var(--head)}
+.plus span{display:block;color:var(--muted);font-size:13px;margin-top:3px}
+.plus.liest{cursor:default;border-style:solid}
+.haken.klein{font-size:12px;color:var(--muted);margin-top:-4px}
+.frage{border:2px solid var(--knopf);border-radius:10px;padding:14px 16px;background:var(--paper)}
+.frage>b{display:block;font-size:16px;color:var(--head)}
+.frage .zahl-b{display:block;color:var(--muted);font-size:12px;margin-bottom:4px}
+.frage dl{display:grid;grid-template-columns:130px 1fr;gap:5px 10px;margin:10px 0 8px;font-size:14px}
+.frage dt{color:var(--muted)}.frage dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.frage p{margin:4px 0}
+.zwei{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.zwei button:not(.leise){flex:1 1 150px;font-size:15px;padding:11px}
+.frageform{margin-top:8px}
+ol.schritte{list-style:none;margin:0!important;padding:0!important}
+ol.schritte>li{display:grid;grid-template-columns:38px 1fr;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);align-items:start}
+ol.schritte>li:last-child{border-bottom:0}
+.schritte .nr{width:32px;height:32px;border-radius:50%;background:var(--knopf);color:var(--knopf-ink);font:700 14.5px var(--body);display:grid;place-items:center}
+.schritte .nr.kommt{background:transparent;border:2px dashed var(--feld-rand);color:var(--muted)}
+.schritte .nr.gut{background:var(--gruen);color:#fff}
+.schritte .was{font-weight:600;font-size:15px;color:var(--head);overflow-wrap:anywhere}
+.schritte .was.leise-t{color:var(--muted);padding-top:5px}
+.schritte .wann{color:var(--muted);font-size:12.5px}
+.schritte .zeile{font-size:13.5px;margin-top:1px;overflow-wrap:anywhere}
+.schritte .zeile2{display:flex;gap:12px;flex-wrap:wrap;margin-top:4px}
+.schritte .zeile2 .leise{font-size:12.5px}
+.art{display:inline-block;font:700 10.5px var(--body);letter-spacing:.05em;text-transform:uppercase;padding:1px 7px;border-radius:4px;margin-right:7px;border:1px solid var(--line);color:var(--muted);vertical-align:2px;white-space:nowrap}
+.art.geld{color:var(--gruen);border-color:var(--gruen)}.art.ich{color:var(--gold);border-color:var(--gold)}.art.rot-art{color:var(--rot);border-color:var(--rot)}
+.achtung{margin-top:6px;font-size:13px;background:var(--gelb-bg);border-left:3px solid var(--gelb);padding:6px 9px;border-radius:4px}
+.achtung .knoepfe{display:flex;gap:12px;flex-wrap:wrap;margin-top:3px}
+details.einzel,details.mehr-briefe{border-top:1px solid var(--line);padding-top:10px}
+details.einzel>summary,details.mehr-briefe>summary{cursor:pointer;color:var(--accent);font-size:13.5px}
+details.einzel[open]>summary,details.mehr-briefe[open]>summary{margin-bottom:10px}
+details.einzel>*+*{margin-top:12px}
+.ohne-beleg{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-top:10px}
+.ohne-beleg .f{flex:1 1 220px}

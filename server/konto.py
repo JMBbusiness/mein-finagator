@@ -45,7 +45,7 @@ MAX_VORGAENGE = 100
 MAX_FAELLE = 60
 MAX_DATEIEN = 40     # je Fall
 MAX_EREIGNISSE = 200  # je Fall
-EREIGNIS_ARTEN = ('eingang', 'gericht', 'zahlung', 'ausgang')
+EREIGNIS_ARTEN = ('rechnung', 'eingang', 'gericht', 'zahlung', 'ausgang')
 ROLLEN = ('Gläubiger', 'Inkassobüro', 'Kanzlei', 'Gericht', 'Gerichtsvollzieher', 'Auskunftei', 'Sonstige')
 DATEI_ARTEN = {'application/pdf': b'%PDF', 'image/jpeg': b'\xff\xd8\xff', 'image/png': b'\x89PNG'}
 ERGEBNISSE = ('', 'erledigt', 'teilweise', 'abgelehnt', 'rueckfrage')
@@ -118,6 +118,10 @@ def einrichten():
         es = {z['name'] for z in v.execute('PRAGMA table_info(ereignis)')}
         for name, art in (('rechnung', "TEXT NOT NULL DEFAULT ''"), ('haupt', 'INTEGER'), ('bezug', "TEXT NOT NULL DEFAULT ''"), ('bezug_datum', "TEXT NOT NULL DEFAULT ''")):
             if name not in es: v.execute('ALTER TABLE ereignis ADD COLUMN %s %s' % (name, art))
+        # Ein Beleg kann zu mehreren Einträgen gehören (Rechnung und Zahlung in einer Datei): der Eintrag merkt sich seine Datei.
+        if 'beleg' not in {z['name'] for z in v.execute('PRAGMA table_info(ereignis)')}:
+            v.execute('ALTER TABLE ereignis ADD COLUMN beleg INTEGER NOT NULL DEFAULT 0'); belege_nachtragen = True
+        else: belege_nachtragen = False
         # Ablage: Dateien hängen am Fall, wahlweise an einem Eintrag. Die alte Tabelle hing fest an einem Brief.
         if 'ereignis_id' not in {z['name'] for z in v.execute('PRAGMA table_info(akte_datei)')}:
             v.execute('''CREATE TABLE akte_datei_neu(id INTEGER PRIMARY KEY, fall_id INTEGER NOT NULL DEFAULT 0,
@@ -135,6 +139,7 @@ def einrichten():
           betreff TEXT NOT NULL, freigabe INTEGER NOT NULL DEFAULT 0, offen INTEGER NOT NULL DEFAULT 1, angelegt INTEGER NOT NULL, geaendert INTEGER NOT NULL)''')
         v.execute('''CREATE TABLE IF NOT EXISTS ticket_text(id INTEGER PRIMARY KEY, ticket_id INTEGER NOT NULL REFERENCES ticket(id) ON DELETE CASCADE,
           von TEXT NOT NULL, text TEXT NOT NULL, zeit INTEGER NOT NULL)''')
+        if belege_nachtragen: v.execute('UPDATE ereignis SET beleg = COALESCE((SELECT MIN(id) FROM akte_datei WHERE ereignis_id = ereignis.id), 0)')
         vorhanden = {z['name'] for z in v.execute('PRAGMA table_info(konten)')}
         for name, art in (('bild', 'BLOB'), ('bild_stand', 'INTEGER NOT NULL DEFAULT 0'), ('check_json', 'TEXT'), ('check_stand', 'INTEGER NOT NULL DEFAULT 0'),
                           ('neu_email', 'TEXT'), ('neu_code_hash', 'TEXT'), ('neu_ablauf', 'INTEGER NOT NULL DEFAULT 0'), ('neu_versuche', 'INTEGER NOT NULL DEFAULT 0'), ('brief_json', 'TEXT'), ('vormerkung', 'INTEGER NOT NULL DEFAULT 0'), ('admin', 'INTEGER NOT NULL DEFAULT 0')):
@@ -716,7 +721,7 @@ class Dienst(BaseHTTPRequestHandler):
             briefe.setdefault(z['fall_id'], []).append(dict(z))
         for z in v.execute('SELECT id, fall_id, akte_id, ereignis_id, name, typ, length(daten) AS groesse FROM akte_datei WHERE konto_id=? ORDER BY id', (k['id'],)):
             dateien.setdefault(z['fall_id'], []).append({'id': z['id'], 'name': z['name'], 'typ': z['typ'], 'groesse': z['groesse'], 'brief': z['akte_id'], 'eintrag': z['ereignis_id']})
-        for z in v.execute('SELECT id, fall_id, art, datum, titel, von, an, betrag, az, frist, konto, zweck, erledigt, rechnung, haupt, bezug, bezug_datum FROM ereignis WHERE konto_id=? ORDER BY datum, id', (k['id'],)):
+        for z in v.execute('SELECT id, fall_id, art, datum, titel, von, an, betrag, az, frist, konto, zweck, erledigt, rechnung, haupt, bezug, bezug_datum, beleg FROM ereignis WHERE konto_id=? ORDER BY datum, id', (k['id'],)):
             ereignisse.setdefault(z['fall_id'], []).append(dict(z, erledigt=bool(z['erledigt'])))
         aus = []
         for z in map(dict, v.execute('SELECT id, nr, titel, bereich, gegenueber, notiz, abgeschlossen, beteiligte, forderung, stufe FROM fall WHERE konto_id=? ORDER BY nr, id', (k['id'],))):
@@ -766,10 +771,20 @@ class Dienst(BaseHTTPRequestHandler):
             e = v.execute('SELECT * FROM ereignis WHERE id=? AND konto_id=?', (ganz(d.get('eintrag')), k['id'])).fetchone()
             if not e: return self.antwort(404, {'fehler': 'keins'})
             if aktion == 'eintrag_loeschen':
-                v.execute('DELETE FROM akte_datei WHERE ereignis_id=? AND konto_id=?', (e['id'], k['id']))
                 v.execute('DELETE FROM ereignis WHERE id=?', (e['id'],))
+                # Die Datei geht mit, wenn kein anderer Eintrag mehr auf sie zeigt.
+                v.execute('DELETE FROM akte_datei WHERE konto_id=? AND (id=? OR ereignis_id=?) AND NOT EXISTS (SELECT 1 FROM ereignis WHERE beleg=akte_datei.id)', (k['id'], e['beleg'], e['id']))
             else:
                 if 'erledigt' in d: v.execute('UPDATE ereignis SET erledigt=? WHERE id=?', (int(bool(d['erledigt'])), e['id']))
+                f = d.get('felder')
+                if isinstance(f, dict):
+                    tag = lambda w: w if isinstance(w, str) and ISO_RE.match(w) else ''
+                    art, datum = f.get('art'), tag(f.get('datum'))
+                    if art not in EREIGNIS_ARTEN or not datum or (art == 'zahlung' and not self.cent(f.get('betrag'))): return self.antwort(400, {'fehler': 'angaben'})
+                    t = lambda n, grenze: str(f.get(n, '')).strip()[:grenze]
+                    v.execute('UPDATE ereignis SET art=?, datum=?, titel=?, von=?, an=?, betrag=?, az=?, frist=?, konto=?, zweck=?, rechnung=?, haupt=?, bezug=?, bezug_datum=? WHERE id=?',
+                              (art, datum, t('titel', 200), t('von', 160), t('an', 160), self.cent(f.get('betrag')), t('az', 200), tag(f.get('frist')), t('konto', 80), t('zweck', 300),
+                               t('rechnung', 80), self.cent(f.get('haupt')), t('bezug', 80), tag(f.get('bezug_datum')), e['id']))
                 ziel = None
                 if d.get('neuer_fall'):
                     if v.execute('SELECT COUNT(*) FROM fall WHERE konto_id=?', (k['id'],)).fetchone()[0] >= MAX_FAELLE: return self.antwort(400, {'fehler': 'voll'})
@@ -863,8 +878,11 @@ class Dienst(BaseHTTPRequestHandler):
         if art not in EREIGNIS_ARTEN or not datum: return self.antwort(400, {'fehler': 'angaben'})
         if art == 'zahlung' and not self.cent(d.get('betrag')): return self.antwort(400, {'fehler': 'angaben'})
         if v.execute('SELECT COUNT(*) FROM ereignis WHERE fall_id=? AND konto_id=?', (fall['id'], k['id'])).fetchone()[0] >= MAX_EREIGNISSE: return self.antwort(400, {'fehler': 'voll'})
-        datei = None
-        if d.get('daten'):
+        datei, vorhanden = None, 0
+        if isinstance(d.get('beleg'), int) and d.get('beleg'):
+            z = v.execute('SELECT id FROM akte_datei WHERE id=? AND konto_id=? AND fall_id=?', (d['beleg'], k['id'], fall['id'])).fetchone()
+            vorhanden = z['id'] if z else 0
+        elif d.get('daten'):
             if v.execute('SELECT COUNT(*) FROM akte_datei WHERE fall_id=? AND konto_id=?', (fall['id'], k['id'])).fetchone()[0] >= MAX_DATEIEN: return self.antwort(400, {'fehler': 'voll'})
             datei = self.datei_pruefen(d)
             if not datei: return self.antwort(400, {'fehler': 'datei'})
@@ -873,9 +891,10 @@ class Dienst(BaseHTTPRequestHandler):
                         (k['id'], fall['id'], art, datum, t('titel', 200), t('von', 160), t('an', 160), self.cent(d.get('betrag')), t('az', 200), tag(d.get('frist')),
                          t('konto', 80), t('zweck', 300), t('rechnung', 80), self.cent(d.get('haupt')), t('bezug', 80), tag(d.get('bezug_datum')), int(time.time()))).lastrowid
         if datei:
-            v.execute('INSERT INTO akte_datei(fall_id, konto_id, ereignis_id, name, typ, daten, angelegt) VALUES(?,?,?,?,?,?,?)', (fall['id'], k['id'], eid) + datei + (int(time.time()),))
+            vorhanden = v.execute('INSERT INTO akte_datei(fall_id, konto_id, ereignis_id, name, typ, daten, angelegt) VALUES(?,?,?,?,?,?,?)', (fall['id'], k['id'], eid) + datei + (int(time.time()),)).lastrowid
+        if vorhanden: v.execute('UPDATE ereignis SET beleg=? WHERE id=?', (vorhanden, eid))
         v.execute('UPDATE fall SET abgeschlossen=0 WHERE id=?', (fall['id'],))
-        self.antwort(200, {'faelle': self.faelle(v, k), 'fall': fall['id'], 'eintrag': eid})
+        self.antwort(200, {'faelle': self.faelle(v, k), 'fall': fall['id'], 'eintrag': eid, 'datei': vorhanden})
 
     def bild(self, v, k, d):
         roh = str(d.get('daten', ''))
