@@ -1007,9 +1007,9 @@
     let sicher = false;
     bWeg.addEventListener('click', () => { if (!sicher){ sicher = true; bWeg.textContent = 'Wirklich löschen'; meld.textContent = 'Der Fall mit allen Schritten und Belegen wird endgültig gelöscht. Zum Bestätigen noch einmal antippen.'; return; } fallOffen = 0; if (schlange && schlange.fall === f.id) schlange = null; akteRuf('akte', {aktion: 'loeschen', fall: f.id}, 'Der Fall ist gelöscht.', meld); });
     bZu.addEventListener('click', () => akteRuf('akte', {aktion: 'aendern', fall: f.id, abgeschlossen: !f.abgeschlossen}, f.abgeschlossen ? 'Der Fall ist wieder offen.' : 'Der Fall ist abgeschlossen.', meld));
-    det.append(el('div', {klasse: 'knoepfe rechts'}, bWeg, bZu, bAntw));
+    if (bAntw) det.append(el('div', {klasse: 'knoepfe rechts'}, bAntw));
     if (fallAuf === 'bet' || fallForm) det.setAttribute('open', '');
-    box.append(inh, el('div', {klasse: 'aktionen'}, meld, bPdf));
+    box.append(inh, el('div', {klasse: 'aktionen'}, meld, bWeg, bZu, bPdf));
   }
   let kunden = [], kundeNeu = false, anfragen = [], meineTickets = [];
   const zeit = t => new Date(t * 1000).toLocaleString('de-DE', {day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'});
