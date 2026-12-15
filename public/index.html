@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein Financial Navigator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=b9dec952c4">
+<link rel="stylesheet" href="/seite.css?v=b150120229">
 </head>
 <body>
 <main>
@@ -942,9 +942,16 @@
     // nach mehreren Schritten: Akte neu setzen, Meldung am Fall zeigen
     const fertig = (a, text) => { akte = a.d.faelle; fallMeld = text; fuelle(); };
     const aendern = async (daten, text) => { const a = await ruf('akte', daten); if (!a.ok) return void (meld.textContent = akteFehler(a)); if (a.d.fall) fallOffen = a.d.fall; fertig(a, text); };
-    inh.append(el('div', {klasse: 'fallkopf'}, el('div', {}, el('h3', {id: 'fall-titel', tabindex: '-1'}, el('span', {klasse: 'fallnr', text: 'Fall ' + f.nr}), f.titel),
-      el('p', {}, el('span', {klasse: 'bereich' + (f.bereich === 'inkasso' ? ' ink' : ''), text: BEREICH[f.bereich] || f.bereich}), ' ' + [f.gegenueber && f.gegenueber !== f.titel ? (f.bereich === 'inkasso' ? 'Gegenseite: ' : 'an ') + f.gegenueber : '', f.forderung ? 'Forderung ' + euro(f.forderung) : '', start ? 'seit ' + de(start) : 'noch ohne Belege'].filter(Boolean).join(' · '))),
-      el('span', {klasse: 'pille ' + s.farbe, text: s.kurz})));
+    // Der Name steht schon in der Zeile der Liste darüber; hier nur Eckdaten und das Umbenennen
+    { const zeile = el('p', {klasse: 'fallzeile'}), fest = () => { zeile.textContent = '';
+        const bN = el('button', {type: 'button', klasse: 'leise', id: 'fall-name-knopf', text: 'Namen der Akte ändern'}); bN.addEventListener('click', offen);
+        zeile.append(el('span', {text: [f.forderung ? 'Forderung ' + euro(f.forderung) : '', start ? 'seit ' + de(start) : 'noch ohne Belege'].filter(Boolean).join(' · ')}), bN); },
+      offen = () => { tippt = true; zeile.textContent = '';
+        const ein = el('input', {type: 'text', id: 'fall-name', maxlength: '120', value: f.titel, 'aria-label': 'Name der Akte'}), bS = el('button', {type: 'button', text: 'Speichern'}), bA = el('button', {type: 'button', klasse: 'zweit', text: 'Abbrechen'});
+        const sichern = () => { const t = ein.value.trim(); if (!t) return void (meld.textContent = 'Bitte einen Namen eintragen.'); if (t === f.titel){ tippt = false; return fest(); } bS.disabled = true; aendern({aktion: 'aendern', fall: f.id, titel: t}, 'Der Name der Akte ist geändert.'); };
+        bS.addEventListener('click', sichern); ein.addEventListener('keydown', ev => { if (ev.key === 'Enter'){ ev.preventDefault(); sichern(); } if (ev.key === 'Escape'){ tippt = false; fest(); } }); bA.addEventListener('click', () => { tippt = false; fest(); });
+        zeile.append(ein, bS, bA); ein.focus(); ein.select(); };
+      fest(); inh.append(el('h3', {id: 'fall-titel', tabindex: '-1', klasse: 'nur-leser', text: 'Fall ' + f.nr + ': ' + f.titel}), zeile); }
     // Nächster Schritt: Folgebriefe, oder bei Gericht und Vollstreckung der Verweis auf anwaltlichen Rat
     const folge = s.anwalt ? [] : folgebriefe(f), kn = el('div', {klasse: 'knoepfe'}), mehrKn = el('div', {klasse: 'knoepfe'}), folgeKn = [], schau = el('div', {klasse: 'folge', hidden: ''});
     const mehr = el('details', {klasse: 'mehr-briefe'}, el('summary', {text: f.bereich === 'inkasso' ? 'Brief an die Gegenseite schreiben' : 'Weitere Briefe'}), mehrKn), det = el('details', {klasse: 'einzel'}, el('summary', {text: 'Einzelheiten: Beteiligte, Nummern, Beträge, Belege'}));
