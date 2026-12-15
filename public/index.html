@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein Financial Navigator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=264a5f54cb">
+<link rel="stylesheet" href="/seite.css?v=62e5f4f63c">
 </head>
 <body>
 <main>
@@ -17,7 +17,7 @@
     <nav class="ich-menue" id="ich-menue" aria-label="Mein Bereich" hidden>
       <div class="wer" id="ich-wer"></div>
       <a href="#uebersicht">Übersicht</a>
-      <a href="#schufa">SCHUFA</a>
+      <a href="#schufa">SCHUFA &amp; Co.</a>
       <a href="#inkasso">INKASSO</a>
       <a href="#akte">Meine Akte</a>
       <a href="#wissen">Wissen</a>
@@ -66,7 +66,7 @@
 
 <div id="bereich" hidden>
 <nav class="reiter" aria-label="Bereiche">
-  <a href="#uebersicht">Übersicht</a><a href="#schufa">SCHUFA</a><a href="#inkasso">INKASSO</a><a href="#akte" data-m>Meine Akte</a><a href="#wissen" data-m>Wissen</a><a href="#mitglied">Mitgliedschaft</a><a href="#daten">Meine Daten</a><a href="#support">Support</a><a href="#kunden" class="nur-verwalter" hidden>Kunden</a>
+  <a href="#uebersicht">Übersicht</a><a href="#schufa">SCHUFA &amp; Co.</a><a href="#inkasso">INKASSO</a><a href="#akte" data-m>Meine Akte</a><a href="#wissen" data-m>Wissen</a><a href="#mitglied">Mitgliedschaft</a><a href="#daten">Meine Daten</a><a href="#support">Support</a><a href="#kunden" class="nur-verwalter" hidden>Kunden</a>
 </nav>
 
 <div class="adminleiste vertretung" id="vertretung" hidden role="group" aria-label="Arbeit im Kundenkonto">
@@ -82,7 +82,7 @@
 <div class="ansicht" id="v-uebersicht">
   <section class="gruss"><h2 id="u-gruss" tabindex="-1"></h2><div class="inhalt"><p id="u-text"></p></div></section>
   <div class="karten">
-    <section class="karte"><h2>SCHUFA</h2><div class="inhalt"><p id="u-check"></p><p id="u-briefe"></p></div><div class="aktionen"><a class="knopf" href="#schufa">Öffnen</a></div></section>
+    <section class="karte"><h2>SCHUFA &amp; Co.</h2><div class="inhalt"><p id="u-check"></p><p id="u-briefe"></p></div><div class="aktionen"><a class="knopf" href="#schufa">Öffnen</a></div></section>
     <section class="karte"><h2>INKASSO</h2><div class="inhalt"><p id="u-inkasso"></p></div><div class="aktionen"><a class="knopf zweit" href="#inkasso">Öffnen</a></div></section>
     <section class="karte"><h2>Meine Akte</h2><div class="inhalt"><p id="u-akte"></p></div><div class="aktionen"><a class="knopf" href="#akte">Öffnen</a></div></section>
     <section class="karte"><h2>Wissen</h2><div class="inhalt"><p id="u-wissen"></p></div><div class="aktionen"><a class="knopf" href="#wissen">Öffnen</a></div></section>
@@ -94,6 +94,10 @@
   <section><h2 tabindex="-1">Mein SCHUFA-Check</h2>
     <div class="inhalt"><p id="c-text"></p><div class="kacheln" id="c-kacheln"></div><ul class="eintraege" id="c-liste"></ul></div>
     <div class="aktionen"><p class="status" id="c-status" role="status"></p><button type="button" class="zweit" id="c-loeschen" hidden>Gespeicherten Check löschen</button><a class="knopf" href="/schufahelp/" id="c-oeffnen">Check öffnen</a></div>
+  </section>
+  <section id="auskunfteien"><h2>SCHUFA &amp; Co.: die Auskunfteien</h2>
+    <div class="inhalt"><p id="ak-text"></p><ul class="auskunfteien" id="ak-liste"></ul><div class="folge" id="ak-brief" hidden></div>
+    <p class="klein">Die Auskunft ist einmal im Jahr kostenlos (Art. 15 DSGVO). Sie heißt bei der SCHUFA „Datenkopie“, bei den anderen „Selbstauskunft“. Kostenpflichtige Angebote wie eine „Bonitätsauskunft“ sind dafür nicht nötig. Anschriften Stand Dezember 2026, bitte vor dem Absenden auf der Seite der Auskunftei prüfen. Der SCHUFA-Check liest bisher nur die Datenkopie der SCHUFA.</p></div>
   </section>
 </div>
 
@@ -421,6 +425,7 @@
     $('a-strasse').value = bd.strasse || ''; $('a-plz').value = bd.plz || ''; $('a-ort').value = bd.ort || ''; $('a-geb').value = bd.geburtsdatum || '';
     $('a-gort').value = bd.geburtsort || ''; $('a-kopie').value = bd.kopie || '';
     // Check
+    zeichneAuskunfteien();
     const cl = $('c-liste'); cl.textContent = ''; $('c-kacheln').textContent = ''; $('c-loeschen').hidden = !check;
     if (!check){
       $('c-text').textContent = an('Es ist noch kein Check gespeichert. Solange {du angemeldet bist|Sie angemeldet sind}, wird der Check beim Bearbeiten automatisch hier gespeichert.');
@@ -447,6 +452,9 @@
             const id = a.d.fall, a2 = await ruf('akte', {aktion: 'aendern', fall: id, notiz: ('Aus dem SCHUFA-Check vom ' + tag(ich.check_stand) + ': ' + (r.zeile || wer)).slice(0, 2000)}); if (a2.ok) a = a2;
             akte = a.d.faelle; fallOffen = id; fallAuf = ''; fallBrief = -1; fallMeld = 'Der INKASSO-Fall ist angelegt. Als Erstes die Forderungsaufstellung verlangen oder vorhandene Schreiben eintragen.'; fuelle(); location.hash = '#akte'; });
           li.append(el('div', {klasse: 'zeile weiter'}, b, el('span', {klasse: 'klein', text: ich.mitglied ? an('Forderung klären: Nachweise verlangen, Zahlungen und Schreiben ablegen, Vergleich vorschlagen.') : an('In der Mitgliedschaft enthalten: Forderung in der Akte klären, Nachweise verlangen, Vergleich vorschlagen.')}), st)); }
+        if ((check.eintraege[i] || {}).typ !== 'offen'){ const dazu = ich.mitglied ? fallZu(r.partner) : null;
+          if (dazu){ const b = el('button', {type: 'button', klasse: 'zweit', text: 'Fall ' + dazu.nr + ' öffnen'}); b.addEventListener('click', () => { fallOffen = dazu.id; fallAuf = ''; location.hash = '#akte'; });
+            li.append(el('div', {klasse: 'zeile weiter'}, b, el('span', {klasse: 'klein', text: an('Zu dieser Stelle gibt es einen INKASSO-Fall in {deiner|Ihrer} Akte. Dort liegt der Brief an die Auskunftei mit den Belegen als Anlagen.')}))); } }
         cl.append(li);
       });
     }
@@ -631,6 +639,28 @@
   const el = (tag, attr, ...kinder) => { const e = document.createElement(tag); for (const k in (attr || {})){ if (k === 'text') e.textContent = attr[k]; else if (k === 'klasse') e.className = attr[k]; else e.setAttribute(k, attr[k]); } e.append(...kinder.filter(x => x !== null && x !== undefined)); return e; };
   const feld = (id, titel, typ, wert, breite) => { const i = el('input', {type: typ, id}); i.value = wert || ''; const f = el('div', {klasse: 'f'}, el('label', {for: id, text: titel}), i); if (breite) f.style.maxWidth = breite; return [f, i]; };
   async function akteRuf(pfad, daten, meldung, wo){ const a = await ruf(pfad, daten); if (!a.ok){ (wo || $('akte-meld')).textContent = a.d.fehler === 'datei' ? 'Die Datei konnte nicht abgelegt werden. Möglich sind PDF, JPG und PNG bis 8 MB.' : a.d.fehler === 'voll' ? 'Mehr geht hier nicht: Die Grenze für diesen Bereich ist erreicht.' : fehler(a); return false; } akte = a.d.faelle; fuelle(); $('akte-meld').textContent = meldung; return true; }
+  let akOffen = '';
+  function zeichneAuskunfteien(){
+    const bd = ich.briefdaten || {}, name = (ich.vorname + ' ' + ich.nachname).trim(), liste = $('ak-liste'), box = $('ak-brief'); liste.textContent = '';
+    $('ak-text').textContent = an('Neben der SCHUFA speichern auch andere Auskunfteien Daten über {dich|Sie}. Wer wissen will, was wo steht, fragt bei jeder einzeln nach. Hier {findest du|finden Sie} die Anschriften und den fertigen Brief.');
+    const dt = d => d.toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric'});
+    const brief = a => [[name, bd.strasse || '[Straße und Hausnummer]', (bd.plz && bd.ort) ? bd.plz + ' ' + bd.ort : '[Postleitzahl und Ort]'].join('\n'), a.name + '\n' + a.zeilen, (bd.ort || '[Ort]') + ', ' + dt(new Date()),
+      'Auskunft nach Art. 15 DSGVO (kostenlose ' + a.wort + ')', 'Sehr geehrte Damen und Herren,',
+      'ich bitte um Auskunft nach Art. 15 DSGVO über alle Daten, die Sie zu meiner Person gespeichert haben, einschließlich ihrer Herkunft, der Empfänger, an die Sie Daten weitergegeben haben, und der zu mir gespeicherten Wahrscheinlichkeitswerte (Scores) mit ihrer Bedeutung. Bitte schicken Sie mir dazu eine kostenlose Kopie der Daten (Art. 15 Abs. 3 DSGVO).',
+      'Zur Identifikation: ' + name + ', geboren am ' + (bd.geburtsdatum ? de(bd.geburtsdatum) : '[Geburtsdatum]') + (bd.geburtsort ? ' in ' + bd.geburtsort : '') + ', wohnhaft ' + (bd.strasse && bd.plz && bd.ort ? bd.strasse + ', ' + bd.plz + ' ' + bd.ort : '[Anschrift]') + '. Frühere Anschriften der letzten fünf Jahre: [bitte ergänzen oder streichen].',
+      'Die Auskunft ist innerhalb eines Monats zu erteilen (Art. 12 Abs. 3 DSGVO). Bitte senden Sie sie an meine oben genannte Anschrift.', 'Mit freundlichen Grüßen', '\n' + name];
+    const zeige = () => { const a = AUSKUNFTEIEN.find(x => x.k === akOffen); box.textContent = ''; box.hidden = !a; if (!a) return;
+      const t = brief(a), m = el('p', {klasse: 'status', role: 'status'}), b1 = el('button', {type: 'button', klasse: 'zweit', text: 'Text kopieren'}), b2 = el('button', {type: 'button', text: 'Drucken'});
+      b1.addEventListener('click', async () => { try { await navigator.clipboard.writeText(t.join('\n\n')); m.textContent = 'Der Text ist kopiert.'; } catch(e){ m.textContent = 'Kopieren hat nicht funktioniert. Bitte den Text markieren und von Hand kopieren.'; } });
+      b2.addEventListener('click', () => { $('druckblatt').innerHTML = blattAus(t).innerHTML; document.body.classList.add('druck'); window.print(); });
+      box.append(el('span', {klasse: 'etikett', text: 'Brief an ' + a.name}), (bd.strasse && bd.geburtsdatum) ? null : el('p', {klasse: 'klein warnzeile'}, 'Für den Brief fehlen noch Anschrift oder Geburtsdatum. ', el('a', {href: '#daten', text: 'Unter „Meine Daten“ ergänzen'}), '.'), blattAus(t), el('div', {klasse: 'knoepfe rechts'}, m, b1, b2)); };
+    AUSKUNFTEIEN.forEach(a => { const b = el('button', {type: 'button', klasse: 'zweit', text: 'Brief für die ' + a.wort, 'aria-expanded': String(akOffen === a.k)});
+      b.addEventListener('click', () => { akOffen = akOffen === a.k ? '' : a.k; zeichneAuskunfteien(); if (akOffen) box.scrollIntoView({block: 'nearest', behavior: 'smooth'}); });
+      liste.append(el('li', {}, el('div', {}, el('b', {text: a.name}), el('span', {klasse: 'klein', text: a.zeilen.replace(/\n/g, ' · ') + (a.zusatz ? ' · ' + a.zusatz : '')}), a.netz ? el('a', {klasse: 'klein', href: a.netz, target: '_blank', rel: 'noopener', text: 'Online beantragen'}) : null), b)); });
+    zeige(); }
+  // Eintrag im gespeicherten SCHUFA-Check, der zu den Beteiligten eines Falls passt
+  const checkZu = f => { if (!check) return null; const ws = [f.gegenueber, ...f.beteiligte.map(b => b.name)].map(wort1).filter(Boolean); const i = (check.ergebnis || []).findIndex(r => ws.includes(wort1(r.partner))); return i < 0 ? null : check.ergebnis[i]; };
+  const fallZu = partner => { const w = wort1(partner); return w ? akte.find(g => g.bereich === 'inkasso' && [g.gegenueber, ...g.beteiligte.map(b => b.name)].map(wort1).includes(w)) : null; };
   function inkassoBriefe(f, wege){
     const bd = ich.briefdaten || {}, name = (ich.vorname + ' ' + ich.nachname).trim(), v = f.briefe[f.briefe.length - 1];
     const absender = [name, bd.strasse || '[Straße und Hausnummer]', (bd.plz && bd.ort) ? bd.plz + ' ' + bd.ort : '[Postleitzahl und Ort]'].concat(ich.mitglied ? ['Mitglied im Financial Navigator'] : []).join('\n');
@@ -644,6 +674,20 @@
       'Diesen Vorschlag mache ich ohne Anerkennung einer Rechtspflicht. Kommt der Vergleich nicht zustande, lässt sich aus diesem Schreiben nichts herleiten. An den Vorschlag halte ich mich bis zum ' + bis + ' gebunden.'];
     const warn = 'Ein Zahlungsangebot kann als Anerkenntnis der Forderung gewertet werden und die Verjährung neu beginnen lassen. Bei alten oder bestrittenen Forderungen vorher anwaltlich klären lassen. Wie hoch ein Angebot sein sollte, können und dürfen wir nicht beurteilen.';
     const fF = {id: 'forderung', titel: 'Geforderter Betrag in €', wert: centEin(betrag)}, fG = {id: 'grund', titel: 'Begründung in eigenen Worten', wert: '', breit: true};
+    const imCheck = checkZu(f), zahlungen = f.eintraege.filter(e => e.art === 'zahlung').sort((a, b) => a.datum.localeCompare(b.datum)), ende = wege ? wege.lg : null;
+    const anlagen = [...zahlungen.map(e => 'Zahlungsbeleg vom ' + de(e.datum) + ' über ' + euro(e.betrag || 0)), ende ? 'Mitteilung vom ' + de(ende.datum) + ' über das Ende der Vollstreckung' : null, ...f.eintraege.filter(e => e.art === 'ausgang').slice(-3).map(e => 'mein Schreiben vom ' + de(e.datum))].filter(Boolean);
+    const akBrief = {kurz: 'Brief an die Auskunftei', knopf: 'Brief an die Auskunftei', toene: 'bestimmt',
+      hinweis: (imCheck ? 'Im gespeicherten SCHUFA-Check vom ' + tag(ich.check_stand) + ' steht ein Eintrag von „' + imCheck.partner + '“' + (imCheck.art ? ' (' + imCheck.art + ')' : '') + '. ' : check ? 'Im gespeicherten SCHUFA-Check steht kein Eintrag dieser Stelle. ' : an('Es ist noch kein SCHUFA-Check gespeichert. Am besten zuerst die kostenlose Auskunft anfordern und nachsehen, ob dort überhaupt etwas steht. ')) + 'Auskunfteien dürfen auch erledigte Forderungen eine Zeit lang weiter speichern. Ob der Eintrag berichtigt oder gelöscht werden muss, können und dürfen wir nicht beurteilen.',
+      felder: [{id: 'stelle', titel: 'An welche Auskunftei?', wert: 'schufa', optionen: AUSKUNFTEIEN.map(a => [a.k, a.name])}, {id: 'lage', titel: 'Die Forderung …', wert: 'bezahlt', optionen: [['bezahlt', 'ist bezahlt'], ['bestritten', 'habe ich bestritten'], ['falsch', 'besteht nicht oder nicht in dieser Höhe']]}],
+      bausteine: [{id: 'b_sperre', titel: 'Einschränkung der Verarbeitung bis zur Klärung verlangen (Art. 18 DSGVO)', an: true}, {id: 'b_wer', titel: 'Fragen, wer wann gemeldet hat und wer den Eintrag erhalten hat (Art. 15 DSGVO)', an: true}, {id: 'b_anlagen', titel: 'Belege aus der Akte als Anlagen nennen', an: true}],
+      teile: w => { const a = AUSKUNFTEIEN.find(x => x.k === w.stelle) || AUSKUNFTEIEN[0], wer = gegen.name || f.gegenueber || '[Unternehmen]', fordere = w.ton === 'sachlich' ? 'Ich bitte Sie' : w.ton === 'scharf' ? 'Ich fordere Sie auf' : 'Ich fordere Sie auf';
+        return [absender, a.name + '\n' + a.zeilen, (bd.ort || '[Ort]') + ', ' + dt(heute), 'Berichtigung und Löschung eines Eintrags' + (gegen.az ? ' – ' + wer + ', Zeichen ' + azListe(gegen.az)[0] : ' – ' + wer), 'Sehr geehrte Damen und Herren,',
+          'zu meiner Person ist bei Ihnen eine Forderung gespeichert oder gemeldet worden, die von ' + wer + ' stammt' + (f.gegenueber && wort1(f.titel) !== wort1(wer) && f.titel ? ' (' + f.titel + ')' : '') + '. Geboren bin ich am ' + (bd.geburtsdatum ? de(bd.geburtsdatum) : '[Geburtsdatum]') + '.',
+          (w.lage === 'bezahlt' ? 'Diese Forderung ist bezahlt.' : w.lage === 'bestritten' ? 'Diese Forderung habe ich gegenüber ' + wer + ' bestritten.' : 'Diese Forderung besteht nicht oder nicht in der gemeldeten Höhe.') + (zahlungen.length ? ' Gezahlt habe ich ' + zahlungen.map(e => 'am ' + de(e.datum) + ' ' + euro(e.betrag || 0)).join(', ') + '.' : '') + (ende ? ' Den Vollstreckungsauftrag hat die Gegenseite nach der mir vorliegenden Mitteilung vom ' + de(ende.datum) + ' zurückgenommen.' : ''),
+          fordere + ', den Eintrag zu berichtigen oder zu löschen (Art. 16, Art. 17 Abs. 1 DSGVO) und alle Empfänger, denen Sie ihn mitgeteilt haben, darüber zu unterrichten (Art. 19 DSGVO).' + (w.b_sperre ? ' Bis zur Klärung verlange ich die Einschränkung der Verarbeitung (Art. 18 Abs. 1 Buchst. a DSGVO): Der Eintrag darf in dieser Zeit weder beauskunftet noch in einen Score eingerechnet werden.' : ''),
+          w.b_wer ? (w.ton === 'sachlich' ? 'Bitte teilen Sie mir außerdem mit' : 'Teilen Sie mir außerdem mit') + ', wer den Eintrag wann und mit welchem Inhalt gemeldet hat und an wen Sie ihn weitergegeben haben (Art. 15 Abs. 1 DSGVO).' : null,
+          'Ich erwarte Ihre Antwort innerhalb eines Monats (Art. 12 Abs. 3 DSGVO).' + (w.ton === 'scharf' ? ' Andernfalls wende ich mich an die zuständige Datenschutz-Aufsichtsbehörde (Art. 77 DSGVO) und lasse mich anwaltlich beraten. Schadensersatz nach Art. 82 DSGVO behalte ich mir vor.' : w.ton === 'bestimmt' ? ' Andernfalls wende ich mich an die zuständige Datenschutz-Aufsichtsbehörde (Art. 77 DSGVO).' : ''),
+          w.b_anlagen && anlagen.length ? 'Anlagen (in Kopie):\n' + anlagen.map(x => '– ' + x).join('\n') : null, 'Mit freundlichen Grüßen', '\n' + name].filter(Boolean); }};
     if (wege){ const zahl = f.eintraege.filter(e => e.art === 'zahlung').reduce((x, e) => x + (e.betrag || 0), 0), lg = wege.lg;
       const orient = 'Zur Orientierung aus der Akte: eingetragene Zahlungen ' + euro(zahl) + (f.forderung ? ', Hauptforderung ' + euro(f.forderung) : '') + '.';
       // Eigene Schreiben an diese Stelle, auf die laut Akte nichts kam, und Zahlungen vor der ersten Gerichtspost: beides steht als Tatsache im Brief
@@ -685,7 +729,7 @@
         {kurz: 'Beschwerde bei der Aufsicht', knopf: 'Beschwerde schreiben', hinweis: 'Für Inkassounternehmen ist das Bundesamt für Justiz die Aufsicht. Geht es um eine Anwaltskanzlei, ist die Rechtsanwaltskammer zuständig; dann die Anschrift nach dem Kopieren ändern. Die Beschwerde ersetzt keinen anwaltlichen Rat und bringt kein Geld zurück.',
           felder: [{id: 'grund', titel: an('Was ist aus {deiner|Ihrer} Sicht falsch gelaufen? In eigenen Worten'), wert: '', breit: true}], teile: w => [absender, 'Bundesamt für Justiz\nAufsicht über Rechtsdienstleister\n53094 Bonn', (bd.ort || '[Ort]') + ', ' + dt(heute), 'Beschwerde über ' + (gegen.name || f.gegenueber || '[Unternehmen]') + (gegen.az ? ', dortiges Zeichen ' + azListe(gegen.az)[0] : ''), 'Sehr geehrte Damen und Herren,',
             'hiermit beschwere ich mich über das Vorgehen von ' + (gegen.name || f.gegenueber || '[Unternehmen]') + ' in einer Forderungssache gegen mich.', (w.grund.trim() || '[Begründung]'),
-            'Die Unterlagen füge ich in Kopie bei. Ich bitte Sie, den Vorgang zu prüfen und mir das Ergebnis mitzuteilen.', 'Mit freundlichen Grüßen', '\n' + name]}]; }
+            'Die Unterlagen füge ich in Kopie bei. Ich bitte Sie, den Vorgang zu prüfen und mir das Ergebnis mitzuteilen.', 'Mit freundlichen Grüßen', '\n' + name]}, akBrief]; }
     const aus = [];
     const le = letzterEigener(f);
     if (le && le.ueber) aus.push({kurz: 'Erinnerung', knopf: 'Erinnerung schreiben', toene: 'bestimmt', teile: w => blatt((w.ton === 'scharf' ? 'Letzte Erinnerung' : 'Erinnerung') + ' an mein Schreiben vom ' + de(le.d), [
@@ -706,6 +750,7 @@
       'Sie machen gegen mich eine Forderung in Höhe von ' + eur(w.forderung) + ' geltend. Den gesamten Betrag kann ich nicht aufbringen. ' + (w.grund.trim() || '[Begründung]'),
       'Um die Sache abzuschließen, schlage ich Ihnen folgenden Vergleich vor: Ich zahle insgesamt ' + eur(w.summe) + ' in monatlichen Raten von ' + eur(w.rate) + ', die erste Rate am ' + tagDe(w.beginn) + ', die weiteren jeweils einen Monat später. Mit der letzten Rate sind alle Ansprüche aus dieser Sache einschließlich Zinsen und Kosten abgegolten.',
       'Solange ich die Raten zahle, berechnen Sie keine weiteren Zinsen und Kosten und leiten keine gerichtlichen Schritte ein. Bitte stimmen Sie dem Vorschlag schriftlich zu.'].concat(schluss))});
+    aus.push(akBrief);
     return aus;
   }
   function folgebriefe(f){
@@ -783,6 +828,12 @@
   const felderAus = x => ({art: x.art, datum: x.datum, titel: x.titel || '', von: x.von || '', an: x.an || '', betrag: x.betrag || null, az: x.az || '', frist: x.frist || '', konto: x.konto || '', zweck: x.zweck || '', rechnung: x.rechnung || '', haupt: x.haupt || null, bezug: x.bezug_datum ? (x.bezug || '') : '', bezug_datum: x.bezug_datum || ''});
   const gegenVon = x => x.art === 'zahlung' || x.art === 'ausgang' ? (x.an || '') : (x.von || '');
   // Derselbe Beleg noch einmal (zum Beispiel einzeln und zusätzlich in einer Sammeldatei): gleiche Art, gleiches Datum, gleicher Betrag, bei Briefen auch dieselbe Nummer
+  // Die vier großen Auskunfteien für Verbraucher. Anschriften laut Verbraucherzentralen und den Informationsblättern der Auskunfteien, Stand Dezember 2026.
+  const AUSKUNFTEIEN = [
+    {k: 'schufa', name: 'SCHUFA Holding AG', zeilen: 'Privatkunden ServiceCenter\nPostfach 10 34 41\n50474 Köln', wort: 'Datenkopie', netz: 'https://www.meineschufa.de/de/datenkopie'},
+    {k: 'crif', name: 'CRIF GmbH', zeilen: 'Team Selbstauskunft\nFriesenweg 4, Haus 13\n22763 Hamburg', wort: 'Selbstauskunft'},
+    {k: 'boniversum', name: 'Creditreform Boniversum GmbH', zeilen: 'Consumer Service\nHammfelddamm 13\n41460 Neuss', wort: 'Selbstauskunft', zusatz: 'Gehört seit 2025 zu Experian.'},
+    {k: 'infoscore', name: 'infoscore Consumer Data GmbH', zeilen: 'Abteilung Datenschutz\nRheinstraße 99\n76532 Baden-Baden', wort: 'Selbstauskunft', zusatz: 'Gehört zu Experian.', netz: 'https://www.experian.de/selbstauskunft'}];
   const wort1 = t => ((t || '').toLowerCase().match(/[a-zäöüß]{3,}/) || [''])[0], gegenGleich = (a, b) => { const x = wort1(gegenVon(a)), y = wort1(gegenVon(b)); return !x || !y || x === y; };
   const doppelt = (a, b) => a.art === b.art && !!a.datum && a.datum === b.datum && (a.betrag || 0) === (b.betrag || 0) && gegenGleich(a, b) && (a.art === 'zahlung' || a.art === 'rechnung' || (!azListe(a.az).length && !azListe(b.az).length ? (a.titel || '').slice(0, 12).toLowerCase() === (b.titel || '').slice(0, 12).toLowerCase() : azListe(a.az).some(x => azListe(b.az).some(y => azGleich(x, y)))));
   const doppelteIn = f => { const weg = []; f.eintraege.forEach((e, i) => { if (f.eintraege.slice(0, i).some(v => !weg.includes(v) && doppelt(v, e))) weg.push(e); }); return weg; };
@@ -1012,7 +1063,9 @@
     const zeige = i => { fallBrief = fallBrief === i ? -1 : i; folgeKn.forEach((b, j) => b.setAttribute('aria-expanded', String(j === fallBrief))); schau.textContent = ''; schau.hidden = fallBrief < 0; if (fallBrief < 0) return;
       let fb = folge[fallBrief]; const werte = {}, eingaben = el('div', {klasse: 'zeile-f'}); (fb.felder || []).forEach(x => { werte[x.id] = x.wert || ''; }); werte.ton = fb.toene || ''; (fb.bausteine || []).forEach(x => { werte[x.id] = !!x.an; });
       const quelle = fb.teile, text = () => typeof quelle === 'function' ? quelle(werte) : quelle; let bl = blattAus(text());
-      (fb.felder || []).forEach(x => { const [fx, ix] = feld('fo-' + x.id, x.titel, x.typ || 'text', x.wert, x.breit ? '' : '190px'); if (x.breit){ fx.style.maxWidth = 'none'; fx.style.flexBasis = '100%'; ix.maxLength = 600; } else if (!x.typ) ix.inputMode = 'decimal';
+      (fb.felder || []).forEach(x => { if (x.optionen){ const sel = el('select', {id: 'fo-' + x.id}, ...x.optionen.map(([k, t]) => el('option', {value: k, text: t}))); sel.value = x.wert;
+          sel.addEventListener('change', () => { werte[x.id] = sel.value; const neu = blattAus(text()); bl.replaceWith(neu); bl = neu; m.textContent = ''; }); const fs = el('div', {klasse: 'f'}, el('label', {for: 'fo-' + x.id, text: x.titel}), sel); fs.style.maxWidth = '300px'; eingaben.append(fs); return; }
+        const [fx, ix] = feld('fo-' + x.id, x.titel, x.typ || 'text', x.wert, x.breit ? '' : '190px'); if (x.breit){ fx.style.maxWidth = 'none'; fx.style.flexBasis = '100%'; ix.maxLength = 600; } else if (!x.typ) ix.inputMode = 'decimal';
         ix.addEventListener('input', () => { werte[x.id] = ix.value; const neu = blattAus(text()); bl.replaceWith(neu); bl = neu; m.textContent = ''; }); eingaben.append(fx); });
       fb = Object.assign({}, fb); Object.defineProperty(fb, 'teile', {get: text});
       const m = el('p', {klasse: 'status', role: 'status'});
@@ -1187,7 +1240,7 @@
       kn.replaceWith(el('ol', {klasse: 'wege', id: 'wege'},
         weg('Aufforderung zur Rückzahlung mit Frist', an('Rückzahlung bis zu einem festen Tag verlangen, sonst Übergabe an einen Rechtsanwalt. Betrag, Frist und Ton {wählst du|wählen Sie} selbst.'), folgeKn[0]),
         weg('Beschwerde bei der Aufsicht', 'Für Inkassounternehmen ist das Bundesamt für Justiz zuständig.', folgeKn[1]),
-        weg('Bei SCHUFA und Co. selbst nachsehen', an('Die kostenlose Datenkopie zeigt, ob die Forderung dort gemeldet ist. Im SCHUFA-Check {siehst du|sehen Sie}, was dort steht und welche Briefe an die Auskunftei dazu bereitliegen.'), kp('Zum SCHUFA-Check', () => { location.hash = '#schufa'; })),
+        weg('Bei SCHUFA und Co. selbst nachsehen', an('Die kostenlose Datenkopie zeigt, ob die Forderung dort gemeldet ist. Im SCHUFA-Check {siehst du|sehen Sie}, was dort steht und welche Briefe an die Auskunftei dazu bereitliegen.'), el('span', {klasse: 'knoepfe'}, kp('Zum SCHUFA-Check', () => { location.hash = '#schufa'; }), folgeKn[2])),
         weg('Anwalt oder Schuldnerberatung', an('Die ganze Akte als PDF mitgeben. Wer wenig Geld hat, kann beim Amtsgericht einen Beratungshilfeschein beantragen.'), kp('Akte als PDF', () => { if (fallAuf !== 'pdf') bPdf.click(); else pdfBox.scrollIntoView({block: 'nearest', behavior: 'smooth'}); })),
         weg('Abwarten oder abschließen', an('Nichts weiter tun. Kommt noch Post, unten hochladen. Ist für {dich|Sie} alles erledigt, den Fall abschließen.'), kp('Fall abschließen', () => bZu.click()))), bZurueck); }
     if (s.anwalt){ const b = el('button', {type: 'button', klasse: 'gross', text: 'Akte als PDF erstellen'}); b.addEventListener('click', () => { if (fallAuf !== 'pdf') bPdf.click(); else pdfBox.scrollIntoView({block: 'nearest', behavior: 'smooth'}); }); kn.append(b); }
@@ -1280,6 +1333,7 @@
     Object.keys(ANSICHTEN).forEach(x => ANSICHTEN[x].forEach(v => { $('v-' + v).hidden = x !== a; }));
     document.querySelectorAll('.reiter a, .ich-menue a').forEach(l => { if (l.getAttribute('href') === '#' + a) l.setAttribute('aria-current', 'page'); else l.removeAttribute('aria-current'); });
     menue(false);
+    if (a === 'akte' && !tippt) zeichneAkte();   // ein von außen gewählter Fall (aus dem Check, aus den Wegen) klappt beim Wechsel auf
     if (fokus){ const h = $('v-' + ANSICHTEN[a][0]).querySelector('h2'); if (h) h.focus({preventScroll:true}); window.scrollTo(0, 0); }
   }
   function menue(auf){ $('ich-menue').hidden = !auf; $('ich-knopf').setAttribute('aria-expanded', String(auf)); }
