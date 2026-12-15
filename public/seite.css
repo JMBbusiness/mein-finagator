@@ -420,3 +420,10 @@ table.wirkung td:first-child{white-space:normal}
 .u-frei{font-weight:600;color:var(--gruen)}
 @media (max-width:640px){.wissen{grid-template-columns:1fr}}
 .w-suche{max-width:420px}
+.anhang input[type=file]{font:inherit;font-size:.9rem;max-width:100%}
+.anhang small{display:block;margin-top:.25rem}
+form.vform .anhang{margin:.4rem 0}
+form.vform .anhang small{display:inline}
+ul.anhaenge{list-style:none;margin:.35rem 0 0;padding:0}
+ul.anhaenge li{margin:.15rem 0}
+ul.anhaenge li::before{content:"📎 "}

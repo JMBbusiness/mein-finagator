@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein Financial Navigator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=7470bb9b34">
+<link rel="stylesheet" href="/seite.css?v=30516e62e8">
 </head>
 <body>
 <main>
@@ -183,6 +183,7 @@
       <form id="s-form" novalidate>
         <div class="f"><label for="s-betreff">Worum geht es?</label><input type="text" id="s-betreff" maxlength="160"></div>
         <div class="f"><label for="s-text">Was funktioniert nicht oder ist unklar?</label><textarea id="s-text" rows="5" maxlength="4000"></textarea></div>
+        <div class="f anhang"><label for="s-datei">Datei oder Bildschirmfoto anhängen (freiwillig)</label><input type="file" id="s-datei" multiple accept="image/jpeg,image/png,application/pdf,.pdf,.jpg,.jpeg,.png"><small class="klein">Bis zu 3 Dateien: Foto, Bildschirmfoto oder PDF.</small></div>
         <label class="haken" for="s-frei"><input type="checkbox" id="s-frei"> <span id="s-frei-text"></span></label>
         <div class="knoepfe rechts"><p class="status" id="s-meld" role="status"></p><button type="submit">Anfrage senden</button></div>
       </form>
@@ -1120,11 +1121,19 @@
   let kunden = [], kundeNeu = false, anfragen = [], meineTickets = [], wirkung = [];
   const zeit = t => new Date(t * 1000).toLocaleString('de-DE', {day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'});
   // Eine Anfrage mit Verlauf und Antwortfeld, für Kunde und Verwalter gleich aufgebaut
+  // Anhänge einer Support-Nachricht aus einem Dateifeld lesen: höchstens drei, Foto oder PDF
+  async function liesAnhaenge(feld){ const wahl = [...feld.files]; if (wahl.length > 3) throw 'Bitte höchstens 3 Dateien anhängen.'; const aus = [];
+    for (const f of wahl){ let d; try { d = await liesDatei(f); } catch(e){ throw f.name + ': ' + (e === 'gross' ? 'Die PDF ist größer als 8 MB.' : 'Möglich sind Fotos (JPG, PNG) und PDF.'); }
+      if (!['application/pdf', 'image/jpeg', 'image/png'].includes(d.typ)) throw f.name + ': Möglich sind Fotos (JPG, PNG) und PDF.'; aus.push(d); }
+    return aus; }
   function ticketKarte(t, alsSupport, sende, extra){
-    const texte = el('div', {klasse: 'ticket-texte'}, ...t.texte.map(x => el('div', {klasse: 'ticket-text ' + x.von}, el('small', {text: (x.von === 'support' ? 'Support' : alsSupport ? t.name : an('{Du|Sie}')) + ' · ' + zeit(x.zeit)}), el('p', {text: x.text}))));
+    const texte = el('div', {klasse: 'ticket-texte'}, ...t.texte.map(x => el('div', {klasse: 'ticket-text ' + x.von}, el('small', {text: (x.von === 'support' ? 'Support' : alsSupport ? t.name : an('{Du|Sie}')) + ' · ' + zeit(x.zeit)}), x.text ? el('p', {text: x.text}) : null,
+      (x.dateien || []).length ? el('ul', {klasse: 'anhaenge'}, ...x.dateien.map(a => el('li', {}, el('a', {href: '/konto/support-datei?id=' + a.id, target: '_blank', rel: 'noopener', text: a.name}), el('span', {klasse: 'klein', text: ' · ' + (a.typ === 'application/pdf' ? 'PDF' : 'Bild') + ', ' + Math.max(1, Math.round(a.groesse / 1024)) + ' KB'})))) : null)));
     const ta = el('textarea', {rows: '3', maxlength: '4000', 'aria-label': 'Antwort'}), m = el('p', {klasse: 'status', role: 'status'}), b = el('button', {type: 'submit', klasse: 'zweit', text: 'Antwort senden'});
-    const f = el('form', {klasse: 'vform ohne', novalidate: ''}, ta, el('div', {klasse: 'knoepfe rechts'}, m, ...(extra || []), b));
-    f.addEventListener('submit', async ev => { ev.preventDefault(); if (!ta.value.trim()) return void (m.textContent = 'Bitte einen Text eintragen.'); b.disabled = true; if (!await sende(ta.value, m)) b.disabled = false; });
+    const dat = el('input', {type: 'file', multiple: '', accept: 'image/jpeg,image/png,application/pdf,.pdf,.jpg,.jpeg,.png', 'aria-label': 'Datei oder Bildschirmfoto anhängen'});
+    const f = el('form', {klasse: 'vform ohne', novalidate: ''}, ta, el('div', {klasse: 'anhang'}, el('small', {klasse: 'klein', text: 'Datei oder Bildschirmfoto anhängen: '}), dat), el('div', {klasse: 'knoepfe rechts'}, m, ...(extra || []), b));
+    f.addEventListener('submit', async ev => { ev.preventDefault(); let dateien; try { dateien = await liesAnhaenge(dat); } catch(e){ return void (m.textContent = String(e)); }
+      if (!ta.value.trim() && !dateien.length) return void (m.textContent = 'Bitte einen Text eintragen oder eine Datei anhängen.'); b.disabled = true; m.textContent = dateien.length ? 'Wird hochgeladen …' : ''; if (!await sende(ta.value, m, dateien)) b.disabled = false; });
     const d = el('details', {klasse: 'ticket' + (t.offen ? ' offen-t' : '')}, el('summary', {}, el('strong', {text: t.betreff}), el('span', {klasse: 'pille ' + (t.offen ? 'gelb' : 'gruen'), text: t.offen ? 'offen' : 'erledigt'}),
       el('small', {text: (alsSupport ? t.name + ' · ' : '') + 'zuletzt ' + zeit(t.geaendert) + (alsSupport && t.freigabe ? ' · Konto freigeschaltet' : '')})), texte, f);
     if (t.offen) d.setAttribute('open', ''); return d;
@@ -1137,7 +1146,7 @@
     if (ich.freigabe_bis){ const b = el('button', {type: 'button', klasse: 'leise', text: 'Freigabe beenden'}); b.addEventListener('click', async () => { const a = await ruf('support', {aktion: 'freigabe_ende'}); if (a.ok){ ich.freigabe_bis = 0; meineTickets = a.d.tickets; zeichneSupport(); $('s-meld').textContent = 'Die Freigabe ist beendet.'; } });
       fg.append(an('{Dein|Ihr} Konto ist bis zum ' + tag(ich.freigabe_bis) + ' für den Support freigeschaltet. '), b); }
     const liste = $('s-liste'); liste.textContent = '';
-    meineTickets.forEach(t => liste.append(ticketKarte(t, false, async (text, m) => { const a = await ruf('support', {aktion: 'antwort', ticket: t.id, text}); if (!a.ok){ m.textContent = fehler(a); return false; } meineTickets = a.d.tickets; zeichneSupport(); return true; })));
+    meineTickets.forEach(t => liste.append(ticketKarte(t, false, async (text, m, dateien) => { const a = await ruf('support', {aktion: 'antwort', ticket: t.id, text, dateien}); if (!a.ok){ m.textContent = a.d.fehler === 'datei' ? 'Eine Datei ließ sich nicht annehmen. Möglich sind Fotos und PDF bis 8 MB.' : fehler(a); return false; } meineTickets = a.d.tickets; zeichneSupport(); return true; })));
   }
   function zeichneKunden(){
     const neu = $('kunden-neu'), tab = $('kunden-tabelle'); neu.textContent = ''; tab.textContent = ''; if (!ich.admin) return;
@@ -1147,7 +1156,7 @@
     const al = $('anfragen-liste'); al.textContent = ''; if (!anfragen.length) al.append(el('p', {klasse: 'klein leer', text: 'Keine Support-Anfragen.'}));
     anfragen.forEach(t => { const bK = el('button', {type: 'button', klasse: 'zweit', text: 'Konto öffnen'}), bE = el('button', {type: 'button', klasse: 'zweit', text: t.offen ? 'Erledigt' : 'Wieder öffnen'}), ku = kunden.find(x => x.id === t.kunde);
       bK.addEventListener('click', () => oeffne(t.kunde)); bE.addEventListener('click', () => tu({aktion: 'ticket_status', ticket: t.id, offen: !t.offen}, t.offen ? 'Die Anfrage ist erledigt. Eine Freigabe des Kontos endet damit.' : 'Die Anfrage ist wieder offen.'));
-      al.append(ticketKarte(t, true, async (text, m) => { const ok = await tu({aktion: 'ticket_antwort', ticket: t.id, text}, 'Die Antwort ist verschickt.'); if (!ok) m.textContent = $('kunden-meld').textContent; return ok; }, [ku && (ku.eigen || ku.freigabe_bis) ? bK : null, bE].filter(Boolean))); });
+      al.append(ticketKarte(t, true, async (text, m, dateien) => { const ok = await tu({aktion: 'ticket_antwort', ticket: t.id, text, dateien}, 'Die Antwort ist verschickt.'); if (!ok) m.textContent = $('kunden-meld').textContent; return ok; }, [ku && (ku.eigen || ku.freigabe_bis) ? bK : null, bE].filter(Boolean))); });
     { const wt = $('wirkung-tabelle'); wt.textContent = '';
       if (!wirkung.length) wt.append(el('p', {klasse: 'klein leer', text: 'Noch kein Brief in einer Akte.'}));
       else { const t = el('table', {klasse: 'faelle kunden wirkung'}, el('thead', {}, el('tr', {}, ...['Brief', 'Verschickt', 'Erledigt', 'Teilweise', 'Abgelehnt', 'Rückfrage', 'Keine Antwort', 'Läuft noch', 'Antwort nach'].map(x => el('th', {scope: 'col', text: x}))))), tb = el('tbody'); t.append(tb);
@@ -1228,9 +1237,11 @@
   // Menü
   $('s-form').addEventListener('submit', async ev => { ev.preventDefault(); const m = $('s-meld');
     if (!$('s-betreff').value.trim() || !$('s-text').value.trim()) return void (m.textContent = 'Bitte beide Felder ausfüllen.');
-    const a = await ruf('support', {aktion: 'neu', betreff: $('s-betreff').value, text: $('s-text').value, freigabe: $('s-frei').checked});
-    if (!a.ok) return void (m.textContent = a.d.fehler === 'voll' ? 'Es sind schon fünf Anfragen offen. Bitte dort weiterschreiben.' : fehler(a));
-    meineTickets = a.d.tickets; ich.freigabe_bis = a.d.freigabe_bis; $('s-betreff').value = ''; $('s-text').value = ''; $('s-frei').checked = false; zeichneSupport(); m.textContent = 'Die Anfrage ist beim Support. Die Antwort steht hier, und es kommt ein Hinweis per E-Mail.'; });
+    let dateien; try { dateien = await liesAnhaenge($('s-datei')); } catch(e){ return void (m.textContent = String(e)); }
+    const knopf = ev.target.querySelector('button[type=submit]'); knopf.disabled = true; m.textContent = dateien.length ? 'Wird hochgeladen …' : '';
+    const a = await ruf('support', {aktion: 'neu', betreff: $('s-betreff').value, text: $('s-text').value, freigabe: $('s-frei').checked, dateien}); knopf.disabled = false;
+    if (!a.ok) return void (m.textContent = a.d.fehler === 'voll' ? 'Es sind schon fünf Anfragen offen. Bitte dort weiterschreiben.' : a.d.fehler === 'datei' ? 'Eine Datei ließ sich nicht annehmen. Möglich sind Fotos und PDF bis 8 MB.' : fehler(a));
+    meineTickets = a.d.tickets; ich.freigabe_bis = a.d.freigabe_bis; $('s-betreff').value = ''; $('s-text').value = ''; $('s-datei').value = ''; $('s-frei').checked = false; zeichneSupport(); m.textContent = 'Die Anfrage ist beim Support. Die Antwort steht hier, und es kommt ein Hinweis per E-Mail.'; });
   $('vertretung-ende').addEventListener('click', async () => { await ruf('kunden', {aktion: 'zurueck'}); fallOffen = 0; location.hash = '#kunden'; await lade(); window.scrollTo(0, 0); });
   $('betreuung-ende').addEventListener('click', async () => { const a = await ruf('betreuung', {ende: true}); if (!a.ok) return void ($('betreuung-meld').textContent = fehler(a)); ich = a.d; fuelle(); });
   $('ich-knopf').addEventListener('click', () => menue($('ich-menue').hidden));

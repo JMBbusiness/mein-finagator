@@ -44,6 +44,8 @@ MAX_DATEI = 8 * 1024 * 1024
 MAX_VORGAENGE = 100
 MAX_FAELLE = 60
 MAX_DATEIEN = 40     # je Fall
+MAX_ANHANG = 3       # Dateien je Support-Nachricht
+MAX_ANHANG_TICKET = 15
 MAX_EREIGNISSE = 200  # je Fall
 EREIGNIS_ARTEN = ('rechnung', 'eingang', 'gericht', 'zahlung', 'ausgang', 'nachweis')
 ROLLEN = ('Gläubiger', 'Inkassobüro', 'Kanzlei', 'Gericht', 'Gerichtsvollzieher', 'Auskunftei', 'Sonstige')
@@ -139,6 +141,8 @@ def einrichten():
           betreff TEXT NOT NULL, freigabe INTEGER NOT NULL DEFAULT 0, offen INTEGER NOT NULL DEFAULT 1, angelegt INTEGER NOT NULL, geaendert INTEGER NOT NULL)''')
         v.execute('''CREATE TABLE IF NOT EXISTS ticket_text(id INTEGER PRIMARY KEY, ticket_id INTEGER NOT NULL REFERENCES ticket(id) ON DELETE CASCADE,
           von TEXT NOT NULL, text TEXT NOT NULL, zeit INTEGER NOT NULL)''')
+        v.execute('''CREATE TABLE IF NOT EXISTS ticket_datei(id INTEGER PRIMARY KEY, ticket_id INTEGER NOT NULL REFERENCES ticket(id) ON DELETE CASCADE,
+          text_id INTEGER NOT NULL, name TEXT NOT NULL, typ TEXT NOT NULL, daten BLOB NOT NULL, angelegt INTEGER NOT NULL)''')
         if belege_nachtragen: v.execute('UPDATE ereignis SET beleg = COALESCE((SELECT MIN(id) FROM akte_datei WHERE ereignis_id = ereignis.id), 0)')
         vorhanden = {z['name'] for z in v.execute('PRAGMA table_info(konten)')}
         for name, art in (('bild', 'BLOB'), ('bild_stand', 'INTEGER NOT NULL DEFAULT 0'), ('check_json', 'TEXT'), ('check_stand', 'INTEGER NOT NULL DEFAULT 0'),
@@ -418,7 +422,7 @@ class Dienst(BaseHTTPRequestHandler):
 
     def do_GET(self):
         pfad = self.path.split('?')[0]
-        if pfad not in ('/konto/ich', '/konto/bild', '/konto/check', '/konto/akte', '/konto/akte-datei', '/konto/wissen'):
+        if pfad not in ('/konto/ich', '/konto/bild', '/konto/check', '/konto/akte', '/konto/akte-datei', '/konto/wissen', '/konto/support-datei'):
             return self.antwort(404, {'fehler': 'unbekannt'})
         with db() as v:
             k = self.konto(v)
@@ -427,6 +431,18 @@ class Dienst(BaseHTTPRequestHandler):
             return self.antwort(200, self.profil(k))
         if not k: return self.antwort(401, {'fehler': 'anmelden'})
         if pfad == '/konto/wissen': return self.antwort(200, {'themen': wissen(bool(k['mitglied']))})
+        if pfad == '/konto/support-datei':
+            # Anhang einer Support-Anfrage: für das Konto, dem die Anfrage gehört, und für den Verwalter
+            m = re.search(r'[?&]id=(\d+)', self.path)
+            with db() as v:
+                z = v.execute('SELECT d.*, t.konto_id FROM ticket_datei d JOIN ticket t ON t.id=d.ticket_id WHERE d.id=?', (int(m.group(1)) if m else 0,)).fetchone()
+            if not z or not (z['konto_id'] == k['id'] or (k['admin'] and not self.verwalter)): return self.antwort(404, {'fehler': 'keins'})
+            daten = bytes(z['daten']); sicher = re.sub(r'[^A-Za-z0-9._ -]', '_', z['name'])[:80] or 'datei'
+            self.send_response(200)
+            self.send_header('Content-Type', z['typ']); self.send_header('Content-Length', str(len(daten)))
+            self.send_header('Content-Disposition', 'inline; filename="%s"' % sicher)
+            self.send_header('Cache-Control', 'private, no-store'); self.send_header('X-Content-Type-Options', 'nosniff')
+            self.end_headers(); self.wfile.write(daten); return
         if pfad in ('/konto/akte', '/konto/akte-datei'):
             if not k['mitglied']: return self.antwort(403, {'fehler': 'mitglied'})
             with db() as v:
@@ -457,7 +473,7 @@ class Dienst(BaseHTTPRequestHandler):
                 if s:
                     with db() as v: v.execute('DELETE FROM sitzungen WHERE hash=?', (h(s, GEHEIM),))
                 return self.antwort(200, {'ok': True}, self.cookie('', 0))
-            grenze = {'/konto/bild': MAX_BILD * 2, '/konto/check': MAX_CHECK, '/konto/akte': 64 * 1024, '/konto/akte-datei': MAX_DATEI * 2, '/konto/akte-eintrag': MAX_DATEI * 2, '/konto/support': 16 * 1024, '/konto/kunden': 16 * 1024}.get(pfad, 4096)
+            grenze = {'/konto/bild': MAX_BILD * 2, '/konto/check': MAX_CHECK, '/konto/akte': 64 * 1024, '/konto/akte-datei': MAX_DATEI * 2, '/konto/akte-eintrag': MAX_DATEI * 2, '/konto/support': MAX_DATEI * 5, '/konto/kunden': MAX_DATEI * 5}.get(pfad, 4096)
             d = self.koerper(grenze)
             if d is None: return self.antwort(400, {'fehler': 'anfrage'})
             if pfad == '/konto/anfordern': return self.anfordern(d)
@@ -608,8 +624,22 @@ class Dienst(BaseHTTPRequestHandler):
         for t in v.execute('SELECT t.*, k.vorname, k.nachname, k.freigabe_bis FROM ticket t JOIN konten k ON k.id=t.konto_id WHERE %s ORDER BY t.offen DESC, t.geaendert DESC LIMIT 200' % wo, werte).fetchall():
             aus.append({'id': t['id'], 'kunde': t['konto_id'], 'name': ('%s %s' % (t['vorname'], t['nachname'])).strip(), 'betreff': t['betreff'], 'freigabe': bool(t['freigabe']) and t['freigabe_bis'] > time.time(),
                         'offen': bool(t['offen']), 'angelegt': t['angelegt'], 'geaendert': t['geaendert'],
-                        'texte': [{'von': x['von'], 'text': x['text'], 'zeit': x['zeit']} for x in v.execute('SELECT von, text, zeit FROM ticket_text WHERE ticket_id=? ORDER BY id', (t['id'],))]})
+                        'texte': [{'von': x['von'], 'text': x['text'], 'zeit': x['zeit'], 'dateien': [{'id': a['id'], 'name': a['name'], 'typ': a['typ'], 'groesse': a['n']} for a in v.execute('SELECT id, name, typ, LENGTH(daten) AS n FROM ticket_datei WHERE text_id=? ORDER BY id', (x['id'],))]}
+                                  for x in v.execute('SELECT id, von, text, zeit FROM ticket_text WHERE ticket_id=? ORDER BY id', (t['id'],)).fetchall()]})
         return aus
+
+    def anhaenge(self, d):
+        """Prüft die mitgeschickten Dateien einer Support-Nachricht. None: eine Datei passt nicht."""
+        roh = d.get('dateien') or []
+        if not isinstance(roh, list) or len(roh) > MAX_ANHANG: return None
+        aus = [self.datei_pruefen(x) if isinstance(x, dict) else None for x in roh]
+        return None if None in aus else aus
+
+    @staticmethod
+    def anhaenge_ablegen(v, tid, text_id, dateien, jetzt):
+        frei = MAX_ANHANG_TICKET - v.execute('SELECT COUNT(*) FROM ticket_datei WHERE ticket_id=?', (tid,)).fetchone()[0]
+        for name, typ, daten in dateien[:max(0, frei)]:
+            v.execute('INSERT INTO ticket_datei(ticket_id, text_id, name, typ, daten, angelegt) VALUES(?,?,?,?,?,?)', (tid, text_id, name, typ, daten, jetzt))
 
     def support(self, v, k, d):
         """Der Kunde schreibt dem Support und kann dafür sein Konto freischalten."""
@@ -617,17 +647,21 @@ class Dienst(BaseHTTPRequestHandler):
         if aktion == 'neu':
             betreff, text = str(d.get('betreff', '')).strip()[:160], str(d.get('text', '')).strip()[:4000]
             if not betreff or not text: return self.antwort(400, {'fehler': 'angaben'})
+            dateien = self.anhaenge(d)
+            if dateien is None: return self.antwort(400, {'fehler': 'datei'})
             if v.execute('SELECT COUNT(*) FROM ticket WHERE konto_id=? AND offen=1', (k['id'],)).fetchone()[0] >= MAX_TICKETS_OFFEN: return self.antwort(400, {'fehler': 'voll'})
             frei = bool(d.get('freigabe'))
             tid = v.execute('INSERT INTO ticket(konto_id, betreff, freigabe, angelegt, geaendert) VALUES(?,?,?,?,?)', (k['id'], betreff, int(frei), jetzt, jetzt)).lastrowid
-            v.execute('INSERT INTO ticket_text(ticket_id, von, text, zeit) VALUES(?,?,?,?)', (tid, 'kunde', text, jetzt))
+            self.anhaenge_ablegen(v, tid, v.execute('INSERT INTO ticket_text(ticket_id, von, text, zeit) VALUES(?,?,?,?)', (tid, 'kunde', text, jetzt)).lastrowid, dateien, jetzt)
             if frei: v.execute('UPDATE konten SET freigabe_bis=? WHERE id=?', (jetzt + FREIGABE_TAGE * 86400, k['id']))
             self.support_melden(v, None)
         elif aktion == 'antwort':
             t = v.execute('SELECT * FROM ticket WHERE id=? AND konto_id=?', (d.get('ticket') if isinstance(d.get('ticket'), int) else 0, k['id'])).fetchone()
             text = str(d.get('text', '')).strip()[:4000]
-            if not t or not text: return self.antwort(400, {'fehler': 'angaben'})
-            v.execute('INSERT INTO ticket_text(ticket_id, von, text, zeit) VALUES(?,?,?,?)', (t['id'], 'kunde', text, jetzt))
+            dateien = self.anhaenge(d)
+            if dateien is None: return self.antwort(400, {'fehler': 'datei'})
+            if not t or not (text or dateien): return self.antwort(400, {'fehler': 'angaben'})
+            self.anhaenge_ablegen(v, t['id'], v.execute('INSERT INTO ticket_text(ticket_id, von, text, zeit) VALUES(?,?,?,?)', (t['id'], 'kunde', text, jetzt)).lastrowid, dateien, jetzt)
             v.execute('UPDATE ticket SET offen=1, geaendert=? WHERE id=?', (jetzt, t['id']))
             self.support_melden(v, None)
         elif aktion == 'freigabe_ende':
@@ -714,8 +748,10 @@ class Dienst(BaseHTTPRequestHandler):
             if not t: return self.antwort(404, {'fehler': 'keins'})
             if aktion == 'ticket_antwort':
                 text = str(d.get('text', '')).strip()[:4000]
-                if not text: return self.antwort(400, {'fehler': 'angaben'})
-                v.execute('INSERT INTO ticket_text(ticket_id, von, text, zeit) VALUES(?,?,?,?)', (t['id'], 'support', text, jetzt))
+                dateien = self.anhaenge(d)
+                if dateien is None: return self.antwort(400, {'fehler': 'datei'})
+                if not (text or dateien): return self.antwort(400, {'fehler': 'angaben'})
+                self.anhaenge_ablegen(v, t['id'], v.execute('INSERT INTO ticket_text(ticket_id, von, text, zeit) VALUES(?,?,?,?)', (t['id'], 'support', text, jetzt)).lastrowid, dateien, jetzt)
                 v.execute('UPDATE ticket SET geaendert=? WHERE id=?', (jetzt, t['id']))
                 self.support_melden(v, v.execute('SELECT * FROM konten WHERE id=?', (t['konto_id'],)).fetchone())
             else:
