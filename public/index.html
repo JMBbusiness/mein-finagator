@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein Financial Navigator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=4cdc409473">
+<link rel="stylesheet" href="/seite.css?v=7470bb9b34">
 </head>
 <body>
 <main>
@@ -149,7 +149,10 @@
 
 <div class="ansicht" id="v-wissen" hidden>
   <section><h2 tabindex="-1">Wissensdatenbank <span class="marke-m" id="w-marke"></span></h2>
-    <div class="inhalt"><p id="w-text"></p><div class="wissen" id="w-inhalt"></div>
+    <div class="inhalt"><p id="w-text"></p>
+      <div class="f w-suche" id="w-suche"><label for="w-such">Urteile durchsuchen</label><input id="w-such" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" placeholder="Stichwort, Gericht oder Aktenzeichen"></div>
+      <p class="status" id="w-treffer" role="status"></p>
+      <div class="wissen" id="w-inhalt"></div>
       <p class="klein">Die Zusammenfassungen sind allgemeine Informationen. Sie sind keine Rechtsberatung und keine Prüfung des Einzelfalls. <a href="/hinweise.html">Rechtliche Hinweise</a></p></div>
     <div class="aktionen" id="w-aktionen"><p class="status">97 € im Jahr, zusammen mit der Akte.</p><a class="knopf" href="#mitglied">Wissen freischalten</a></div>
   </section>
@@ -278,7 +281,7 @@
     ungueltig:'Der Code oder Link ist falsch oder abgelaufen. Bitte einen neuen anfordern.', versand:'Die E-Mail konnte nicht verschickt werden. Bitte später noch einmal probieren.',
     mail:'Der Versand ist noch nicht eingerichtet.', gleich:'Das ist schon die aktuelle Adresse.', angaben:'Bitte Vorname und Anrede angeben, bei Sie auch den Nachnamen.',
     bild:'Das Bild konnte nicht übernommen werden. Bitte ein anderes versuchen.', anmelden:'Die Anmeldung ist abgelaufen. Bitte neu anmelden.'};
-  let ich = null, check = null, adresse = '', gewaehlt = 0, akte = [], fallOffen = 0, akteFilter = 'alle', akteBereich = '', fallForm = false, fallBrief = -1, fallAuf = '', fallMeld = '', akteNeu = false, wissen = [], wThema = '';
+  let ich = null, check = null, adresse = '', gewaehlt = 0, akte = [], fallOffen = 0, akteFilter = 'alle', akteBereich = '', fallForm = false, fallBrief = -1, fallAuf = '', fallMeld = '', akteNeu = false, wissen = [], wThema = '', wSuche = '';
   const offenV = new Set();
   const ruf = (pfad, daten) => fetch('/konto/' + pfad, daten === undefined ? {cache:'no-store', credentials:'same-origin'} :
     {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify(daten)})
@@ -846,23 +849,35 @@
     $('u-wissen').textContent = gesamt ? (gesamt === 1 ? 'Ein Urteil' : gesamt + ' Urteile') + ', einfach erklärt.' + (ich.mitglied ? '' : ' In der Mitgliedschaft enthalten.') : 'Urteile, einfach erklärt. Wird gerade aufgebaut.' + (ich.mitglied ? '' : ' In der Mitgliedschaft enthalten.');
     $('w-text').textContent = an('Urteile zu SCHUFA und INKASSO, nach Themen sortiert und kurz in einfacher Sprache erklärt.' + (ich.mitglied ? '' : ' Zwei Urteile je Thema {liest du|lesen Sie} frei, alle weiteren gehören zur Mitgliedschaft.'));
     const box = $('w-inhalt'); box.textContent = '';
-    if (!wissen.length){ box.append(el('p', {klasse: 'hinweis', text: 'Die Wissensdatenbank wird gerade aufgebaut. Die Urteile erscheinen hier, sobald sie geprüft sind.'})); return; }
+    if (!wissen.length){ $('w-suche').hidden = true; $('w-treffer').textContent = ''; box.append(el('p', {klasse: 'hinweis', text: 'Die Wissensdatenbank wird gerade aufgebaut. Die Urteile erscheinen hier, sobald sie geprüft sind.'})); return; }
+    $('w-suche').hidden = false;
     if (!wissen.some(t => t.id === wThema)) wThema = wissen[0].id;
+    const worte = wSuche.toLowerCase().split(/\s+/).filter(w => w.length > 1), sucht = worte.length > 0;
     const thema = wissen.find(t => t.id === wThema), links = el('div', {klasse: 'w-themen', role: 'group', 'aria-label': 'Themen'}), rechts = el('div', {klasse: 'w-liste'});
-    wissen.forEach(t => { const k = el('button', {type: 'button', 'aria-pressed': String(t.id === wThema)}, el('span', {text: t.name}), t.urteile.length ? el('span', {klasse: 'w-zahl', text: String(t.urteile.length)}) : null);
-      k.addEventListener('click', () => { wThema = t.id; zeichneWissen(); }); links.append(k); });
-    rechts.append(el('h3', {klasse: 'vs-titel', text: thema.name}));
-    if (!thema.urteile.length) rechts.append(el('p', {klasse: 'hinweis', text: 'Die Urteile zu diesem Thema werden gerade geprüft und eingepflegt.'}));
-    thema.urteile.forEach(u => {
-      const kopf = el('div', {klasse: 'u-kopf'}, el('span', {text: [u.gericht, de(u.datum), u.az].filter(Boolean).join(' · ')}), u.frei && !ich.mitglied ? el('span', {klasse: 'u-frei', text: 'Frei lesbar'}) : null);
+    wissen.forEach(t => { const k = el('button', {type: 'button', 'aria-pressed': String(!sucht && t.id === wThema)}, el('span', {text: t.name}), t.urteile.length ? el('span', {klasse: 'w-zahl', text: String(t.urteile.length)}) : null);
+      k.addEventListener('click', () => { wThema = t.id; wSuche = ''; $('w-such').value = ''; zeichneWissen(); }); links.append(k); });
+    const karte = (u, wo) => {
+      const kopf = el('div', {klasse: 'u-kopf'}, el('span', {text: [wo, u.gericht, de(u.datum), u.az].filter(Boolean).join(' · ')}), u.frei && !ich.mitglied ? el('span', {klasse: 'u-frei', text: 'Frei lesbar'}) : null);
       const a = el('article', {klasse: 'urteil' + (u.frei ? '' : ' zu')}, kopf, el('h4', {text: u.titel}));
       if (u.frei){ a.append(el('p', {}, el('b', {text: 'Kurz erklärt: '}), u.kurz || ''));
         if (u.passt) a.append(el('p', {klasse: 'klein', text: 'Passt zu: ' + u.passt}));
         if (u.quelle) a.append(el('p', {klasse: 'klein'}, el('a', {href: u.quelle, target: '_blank', rel: 'noopener noreferrer', text: 'Zum Urteil im Wortlaut'}))); }
       else { const z = el('p', {klasse: 'klein u-zu'}); z.innerHTML = SCHLOSS + ' '; z.append('Die Erklärung gehört zur Mitgliedschaft.'); a.append(z); }
-      rechts.append(a); });
-    const zu = thema.urteile.filter(u => !u.frei).length;
-    if (zu) rechts.append(el('p', {klasse: 'klein', text: (zu === 1 ? 'Ein weiteres Urteil' : zu + ' weitere Urteile') + ' zu diesem Thema ' + (zu === 1 ? 'ist' : 'sind') + ' für Mitglieder erklärt.'}));
+      return a; };
+    let gezeigt = [];
+    if (sucht){
+      wissen.forEach(t => t.urteile.forEach(u => { const text = [t.name, u.gericht, de(u.datum), u.az, u.titel, u.kurz, u.passt].filter(Boolean).join(' ').toLowerCase();
+        if (worte.every(w => text.includes(w))) gezeigt.push([u, t.name]); }));
+      rechts.append(el('h3', {klasse: 'vs-titel', text: 'Suche: ' + wSuche.trim()}));
+      $('w-treffer').textContent = !gesamt ? 'Noch sind keine Urteile eingepflegt.' : !gezeigt.length ? 'Kein Treffer. Bitte ein anderes Stichwort probieren.' : (gezeigt.length === 1 ? 'Ein Treffer' : gezeigt.length + ' Treffer') + ' in allen Themen.';
+    } else {
+      gezeigt = thema.urteile.map(u => [u, '']); $('w-treffer').textContent = '';
+      rechts.append(el('h3', {klasse: 'vs-titel', text: thema.name}));
+      if (!thema.urteile.length) rechts.append(el('p', {klasse: 'hinweis', text: 'Die Urteile zu diesem Thema werden gerade geprüft und eingepflegt.'}));
+    }
+    gezeigt.forEach(([u, wo]) => rechts.append(karte(u, wo)));
+    const zu = gezeigt.filter(([u]) => !u.frei).length;
+    if (zu) rechts.append(el('p', {klasse: 'klein', text: sucht ? (zu === 1 ? 'Ein Treffer ist' : zu + ' Treffer sind') + ' für Mitglieder erklärt. Durchsucht werden bei gesperrten Urteilen nur Gericht, Aktenzeichen und Titel.' : (zu === 1 ? 'Ein weiteres Urteil' : zu + ' weitere Urteile') + ' zu diesem Thema ' + (zu === 1 ? 'ist' : 'sind') + ' für Mitglieder erklärt.'}));
     box.append(links, rechts);
   }
   function zeichneAkte(){
@@ -1242,6 +1257,7 @@
     const a = await ruf('ansicht', {stufe: b.dataset.stufe}); if (!a.ok) return;
     await lade();
   }));
+  $('w-such').addEventListener('input', () => { wSuche = $('w-such').value; zeichneWissen(); });
   $('akte-knopf').addEventListener('click', () => { if (!ich.mitglied) location.hash = '#mitglied'; });
   const merke = ja => async () => { const a = await ruf('vormerken', {ja}); if (!a.ok) return void ($('m-status').textContent = fehler(a)); ich = a.d; fuelle();
     $('m-status').textContent = ja ? an('Vorgemerkt. Sobald der Verein besteht, {bekommst du|bekommen Sie} das Angebot per E-Mail.') : 'Die Vormerkung ist zurückgenommen.'; };
