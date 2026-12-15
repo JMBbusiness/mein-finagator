@@ -1,0 +1,10 @@
+{
+  "themen": [
+    {"id": "loeschfristen", "name": "Löschfristen", "urteile": []},
+    {"id": "erledigte-forderungen", "name": "Erledigte Forderungen", "urteile": []},
+    {"id": "score", "name": "Score", "urteile": []},
+    {"id": "restschuldbefreiung", "name": "Restschuldbefreiung", "urteile": []},
+    {"id": "inkassokosten", "name": "Inkassokosten und Mahngebühren", "urteile": []},
+    {"id": "unbekannter-vertragspartner", "name": "Unbekannter Vertragspartner", "urteile": []}
+  ]
+}

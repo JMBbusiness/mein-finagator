@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein Financial Navigator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=393100297f">
+<link rel="stylesheet" href="/seite.css?v=4cdc409473">
 </head>
 <body>
 <main>
@@ -20,6 +20,7 @@
       <a href="#schufa">SCHUFA</a>
       <a href="#inkasso">INKASSO</a>
       <a href="#akte">Meine Akte</a>
+      <a href="#wissen">Wissen</a>
       <a href="#mitglied">Mitgliedschaft</a>
       <a href="#daten">Meine Daten</a>
       <a href="#support">Support</a>
@@ -62,7 +63,7 @@
 
 <div id="bereich" hidden>
 <nav class="reiter" aria-label="Bereiche">
-  <a href="#uebersicht">Übersicht</a><a href="#schufa">SCHUFA</a><a href="#inkasso">INKASSO</a><a href="#akte">Meine Akte</a><a href="#mitglied">Mitgliedschaft</a><a href="#daten">Meine Daten</a><a href="#support">Support</a><a href="#kunden" class="nur-verwalter" hidden>Kunden</a>
+  <a href="#uebersicht">Übersicht</a><a href="#schufa">SCHUFA</a><a href="#inkasso">INKASSO</a><a href="#akte" data-m>Meine Akte</a><a href="#wissen" data-m>Wissen</a><a href="#mitglied">Mitgliedschaft</a><a href="#daten">Meine Daten</a><a href="#support">Support</a><a href="#kunden" class="nur-verwalter" hidden>Kunden</a>
 </nav>
 
 <div class="adminleiste vertretung" id="vertretung" hidden role="group" aria-label="Arbeit im Kundenkonto">
@@ -81,6 +82,7 @@
     <section class="karte"><h2>SCHUFA</h2><div class="inhalt"><p id="u-check"></p><p id="u-briefe"></p></div><div class="aktionen"><a class="knopf" href="#schufa">Öffnen</a></div></section>
     <section class="karte"><h2>INKASSO</h2><div class="inhalt"><p id="u-inkasso"></p></div><div class="aktionen"><a class="knopf zweit" href="#inkasso">Öffnen</a></div></section>
     <section class="karte"><h2>Meine Akte</h2><div class="inhalt"><p id="u-akte"></p></div><div class="aktionen"><a class="knopf" href="#akte">Öffnen</a></div></section>
+    <section class="karte"><h2>Wissen</h2><div class="inhalt"><p id="u-wissen"></p></div><div class="aktionen"><a class="knopf" href="#wissen">Öffnen</a></div></section>
     <section class="karte"><h2>Mitgliedschaft</h2><div class="inhalt"><p id="u-mitglied"></p></div><div class="aktionen"><a class="knopf" href="#mitglied" id="u-mitglied-knopf">Vorteile ansehen</a></div></section>
   </div>
 </div>
@@ -125,6 +127,8 @@
   <section id="akte"><h2 tabindex="-1" id="akte-titel">Meine Akte <span class="marke-m" id="akte-marke"><svg viewBox="0 0 24 24" aria-hidden="true" width="13" height="13"><path d="M7 10V8a5 5 0 0 1 10 0v2h1.2c.4 0 .8.4.8.8v8.400000000000002c0 .4-.4.8-.8.8H5.8a.8.8 0 0 1-.8-.8v-8.400000000000002c0-.4.4-.8.8-.8zm2.200000000000002 0h5.6V8a2.800000000000002 2.800000000000002 0 0 0-5.6 0z" fill="currentColor"/></svg> In der Mitgliedschaft enthalten</span></h2>
     <div id="akte-neu" hidden></div>
     <div class="inhalt"><p id="akte-text"></p>
+      <div id="akte-vorschau" hidden></div>
+      <details id="akte-mehr"><summary>Alles, was die Akte kann</summary>
       <ul id="akte-vorteile" class="vorteile">
         <li><b>Versand festhalten.</b> Zu jedem Brief Datum und Versandart, der Brieftext bleibt so abgelegt, wie er hinausging.</li>
         <li><b>Fristen im Blick.</b> Die Antwortfrist läuft mit, eine Ampel zeigt: läuft, endet bald, abgelaufen.</li>
@@ -133,14 +137,22 @@
         <li><b>Die ganze Akte als PDF.</b> Mit Verlauf, Zahlungsübersicht und allen Belegen als Anlagen, zum Beispiel für die Anwältin oder den Anwalt.</li>
         <li><b>Der passende Folgebrief.</b> Bleibt die Antwort aus oder kommt eine Ablehnung, liegt die Erinnerung, die Nachfrage oder die Beschwerde fertig ausgefüllt bereit.</li>
         <li><b>Das andere Briefpaket dazu.</b> Zum gekauften „<b>SCHUFA-Briefpaket</b>“ kommt das „<b>INKASSO-Briefpaket</b>“, und umgekehrt. Beide liegen in derselben Akte.</li>
-      </ul>
+      </ul></details>
       <p class="status" id="akte-meld" role="status"></p>
       <div class="filter" id="akte-filter" hidden></div></div>
     <div id="akte-tabelle"></div>
-    <div class="aktionen" id="akte-aktionen"><p class="status" id="akte-status" role="status"></p><button type="button" id="akte-knopf">Mehr zur Mitgliedschaft</button></div>
+    <div class="aktionen" id="akte-aktionen"><p class="status" id="akte-status" role="status"></p><button type="button" id="akte-knopf">Akte freischalten</button></div>
   </section>
   <section id="fall" hidden aria-labelledby="fall-titel"></section>
   <p class="klein" id="akte-fuss" hidden>Die Hinweise zu den nächsten Schritten sind allgemein und keine Prüfung des Einzelfalls. Die Hinweise auf Unstimmigkeiten vergleichen nur die eingetragenen Angaben und bewerten nichts. Die Folgebriefe und die Schreiben an die Gegenseite sind Entwürfe und noch nicht anwaltlich geprüft. Hochladen lassen sich PDF bis 8 MB sowie Fotos (JPG, PNG), die dabei verkleinert werden.</p>
+</div>
+
+<div class="ansicht" id="v-wissen" hidden>
+  <section><h2 tabindex="-1">Wissensdatenbank <span class="marke-m" id="w-marke"></span></h2>
+    <div class="inhalt"><p id="w-text"></p><div class="wissen" id="w-inhalt"></div>
+      <p class="klein">Die Zusammenfassungen sind allgemeine Informationen. Sie sind keine Rechtsberatung und keine Prüfung des Einzelfalls. <a href="/hinweise.html">Rechtliche Hinweise</a></p></div>
+    <div class="aktionen" id="w-aktionen"><p class="status">97 € im Jahr, zusammen mit der Akte.</p><a class="knopf" href="#mitglied">Wissen freischalten</a></div>
+  </section>
 </div>
 
 <div class="ansicht" id="v-mitglied" hidden>
@@ -150,6 +162,7 @@
         <li><b>Rückenwind im Brief.</b> <span id="m-v1"></span></li>
         <li><b>Die Akte.</b> <span id="m-v2"></span></li>
         <li><b>Folgebriefe und nächste Schritte.</b> <span id="m-v3"></span></li>
+        <li><b>Die Wissensdatenbank.</b> <span id="m-v5"></span></li>
         <li><b>Das andere Briefpaket dazu.</b> <span id="m-v4"></span></li>
       </ul>
       <div class="preiszeile" id="m-preis"><p class="klein">Zusätzlich zum Briefpaket für 27 €. Das zweite Briefpaket ist im Beitrag enthalten.</p><p class="preis">97 € <span>im Jahr</span></p></div>
@@ -258,14 +271,14 @@
 (function(){
   const $ = id => document.getElementById(id);
   const MANN = $('p-bild').innerHTML, SCHLOSS = $('akte-marke').querySelector('svg').outerHTML;
-  const ANSICHTEN = {uebersicht:['uebersicht'], schufa:['check','briefe'], inkasso:['inkasso'], akte:['akte'], mitglied:['mitglied'], daten:['daten'], support:['support'], kunden:['kunden']};
+  const ANSICHTEN = {uebersicht:['uebersicht'], schufa:['check','briefe'], inkasso:['inkasso'], akte:['akte'], wissen:['wissen'], mitglied:['mitglied'], daten:['daten'], support:['support'], kunden:['kunden']};
   const ALT = {check:'schufa', briefe:'schufa'};
   const FARBEN = {rot:'Rot', gelb:'Gelb', gruen:'Grün', grau:'Grau'};
   const FEHLER = {zuviel:'Zu viele Versuche. Bitte in einer Stunde noch einmal probieren.', email:'Bitte eine gültige E-Mail-Adresse eintragen, zum Beispiel name@beispiel.de.',
     ungueltig:'Der Code oder Link ist falsch oder abgelaufen. Bitte einen neuen anfordern.', versand:'Die E-Mail konnte nicht verschickt werden. Bitte später noch einmal probieren.',
     mail:'Der Versand ist noch nicht eingerichtet.', gleich:'Das ist schon die aktuelle Adresse.', angaben:'Bitte Vorname und Anrede angeben, bei Sie auch den Nachnamen.',
     bild:'Das Bild konnte nicht übernommen werden. Bitte ein anderes versuchen.', anmelden:'Die Anmeldung ist abgelaufen. Bitte neu anmelden.'};
-  let ich = null, check = null, adresse = '', gewaehlt = 0, akte = [], fallOffen = 0, akteFilter = 'alle', akteBereich = '', fallForm = false, fallBrief = -1, fallAuf = '', fallMeld = '', akteNeu = false;
+  let ich = null, check = null, adresse = '', gewaehlt = 0, akte = [], fallOffen = 0, akteFilter = 'alle', akteBereich = '', fallForm = false, fallBrief = -1, fallAuf = '', fallMeld = '', akteNeu = false, wissen = [], wThema = '';
   const offenV = new Set();
   const ruf = (pfad, daten) => fetch('/konto/' + pfad, daten === undefined ? {cache:'no-store', credentials:'same-origin'} :
     {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify(daten)})
@@ -308,10 +321,11 @@
     $('m-v2').textContent = an('Zu jedem Brief {hältst du|halten Sie} fest, wann er verschickt wurde, {behältst|behalten} die Antwortfrist im Blick und {legst|legen} Schreiben, Zahlungen und Belege ab. Die Akte findet Widersprüche in den Unterlagen, bevor sie teuer werden, und geht als PDF an die Anwältin oder den Anwalt.' + (ich.mitglied ? ' Sie steht unter „Briefe & Akte“.' : ''));
     $('m-v3').textContent = an('Bleibt die Antwort aus oder kommt eine Ablehnung, liegt der passende Folgebrief fertig ausgefüllt bereit, dazu ein Hinweis, was als Nächstes üblich ist.');
     $('m-v4').innerHTML = 'Wer das „<b>SCHUFA-Briefpaket</b>“ gekauft hat, bekommt als Mitglied das „<b>INKASSO-Briefpaket</b>“ dazu, und umgekehrt. Beide liegen in derselben Akte. Der INKASSO-Check ist in Vorbereitung.';
+    $('m-v5').textContent = 'Urteile zu SCHUFA und INKASSO, nach Themen sortiert und in einfacher Sprache erklärt. Sie wird gerade aufgebaut.';
     $('m-grenze').innerHTML = an('Die Briefe {schreibst und verschickst du|schreiben und verschicken Sie} weiterhin selbst. Aus rechtlichen Gründen können und dürfen wir keine Rechtsberatung leisten, {deinen|Ihren} Einzelfall nicht prüfen und {dich|Sie} nicht vertreten.') + ' <a href="/hinweise.html">Rechtliche Hinweise</a>';
     $('m-gruendung').hidden = ich.mitglied; $('m-aktionen').hidden = ich.mitglied; $('m-preis').hidden = ich.mitglied;
     $('m-knopf').hidden = ich.vorgemerkt; $('m-zurueck').hidden = !ich.vorgemerkt;
-    $('akte-marke').hidden = ich.mitglied; $('akte-vorteile').hidden = ich.mitglied; $('akte-aktionen').hidden = ich.mitglied; $('akte-fuss').hidden = !ich.mitglied;
+    $('akte-marke').hidden = ich.mitglied; $('akte-mehr').hidden = ich.mitglied; $('akte-aktionen').hidden = ich.mitglied; $('akte-fuss').hidden = !ich.mitglied;
     $('akte-text').textContent = !ich.mitglied ? an('In der Akte {führst du deine|führen Sie Ihre} Fälle nach dem Versand weiter. Sie gehört zur Mitgliedschaft. Mit ihr kommt auch das „INKASSO-Briefpaket“ dazu.')
       : akte.length ? '' : an('Noch ist kein Fall in der Akte. Unter SCHUFA bei einem Brief „In die Akte legen“ wählen, sobald {du ihn verschickt hast|Sie ihn verschickt haben}. Oder oben rechts „Neuer Fall“ wählen und den ersten Beleg hochladen, zum Beispiel ein Inkasso-Schreiben.');
     $('akte-text').hidden = !$('akte-text').textContent;
@@ -324,11 +338,14 @@
     $('u-inkasso').textContent = ich.mitglied ? 'In Vorbereitung. Das „INKASSO-Briefpaket“ ist in der Mitgliedschaft enthalten.' : 'In Vorbereitung.';
     { const ueber = akte.filter(f => stand(f).kurz === 'Frist abgelaufen').length, tun = akte.filter(f => stand(f).gruppe === 'handeln').length;
       $('u-akte').textContent = !ich.mitglied ? 'Fälle, Fristen und Folgebriefe. In der Mitgliedschaft enthalten.' : !akte.length ? 'Noch kein Fall.' : (akte.length === 1 ? 'Ein Fall' : akte.length + ' Fälle') + (tun ? ', ' + tun + (tun === 1 ? ' braucht' : ' brauchen') + ' einen nächsten Schritt' + (ueber ? ' (' + ueber + ' Frist abgelaufen)' : '') + '.' : ', nichts zu tun.'); }
+    document.querySelectorAll('.reiter a[data-m]').forEach(a => { const alt = a.querySelector('.rs'); if (alt) alt.remove();
+      if (!ich.mitglied) a.insertAdjacentHTML('beforeend', '<span class="rs">' + SCHLOSS + '<span class="nur-vorleser"> (in der Mitgliedschaft enthalten)</span></span>'); });
     zeichneAkte();
     // Briefpaket
     $('b-knopf').textContent = ''; $('b-knopf').hidden = true; $('b-hinweis').textContent = ''; $('b-hinweis').hidden = true; $('b-briefe').textContent = '';
     const knopf = (text, ziel) => { const a = document.createElement('a'); a.className = 'knopf'; a.href = ziel; a.textContent = text; $('b-knopf').append(a); $('b-knopf').hidden = false; };
     const fertige = ich.briefpaket && check ? briefe() : [];
+    zeichneVorschau(fertige); zeichneWissen();
     $('kp-form').hidden = !fertige.length; $('b-entwurf').hidden = !fertige.length;
     $('u-briefe').textContent = ich.briefpaket ? (fertige.length ? (fertige.length===1 ? 'Briefpaket gekauft, ein Brief liegt bereit.' : 'Briefpaket gekauft, ' + fertige.length + ' Briefe liegen bereit.') : 'Briefpaket gekauft. Für die Briefe fehlt noch der Check.') : 'Noch kein Briefpaket gekauft.';
     if (!ich.briefpaket){
@@ -803,6 +820,51 @@
     if (Object.keys(neu).length){ const b = await ruf('akte', Object.assign({aktion: 'aendern', fall: fallId}, neu)); if (b.ok) a = b; }
     return a;
   }
+  // Nichtmitglieder sehen die Akte schon: der eigene Brief als Fall 1, die nächsten Schritte mit Schloss.
+  function zeichneVorschau(fertige){
+    const v = $('akte-vorschau'); v.textContent = ''; v.hidden = ich.mitglied; if (ich.mitglied) return;
+    const b = fertige[0], n = fertige.length;
+    $('akte-text').textContent = an(b ? 'So sieht {deine|Ihre} Akte aus. ' + (n === 1 ? '{Dein|Ihr} Brief ist schon als Fall vorbereitet.' : '{Deine|Ihre} ' + n + ' Briefe sind schon als Fälle vorbereitet.') + ' Weiterführen {kannst du|können Sie} sie mit der Mitgliedschaft.'
+      : 'So sieht die Akte aus: Jeder Brief wird zu einem Fall, Schritt für Schritt nach Datum. Die Akte gehört zur Mitgliedschaft.');
+    $('akte-text').hidden = false;
+    const zu = (nr, was, zeile) => { const w = el('div', {klasse: 'was leise-t'}); w.innerHTML = SCHLOSS + ' '; w.append(was, el('span', {klasse: 'nur-vorleser', text: ' (in der Mitgliedschaft enthalten)'}));
+      return el('li', {}, el('div', {klasse: 'links'}, el('span', {klasse: 'nr kommt', text: String(nr)})), el('div', {}, w, el('div', {klasse: 'zeile', text: an(zeile)}))); };
+    const eins = el('li', {}, el('div', {klasse: 'links'}, el('span', {klasse: 'nr', text: '1'})), el('div', {}, el('div', {klasse: 'was', text: b ? b.titel : 'Brief an die SCHUFA'}),
+      b ? el('div', {klasse: 'zeile'}, an('Liegt in {deinem|Ihrem} „SCHUFA-Briefpaket“ bereit. '), el('a', {href: '#schufa', text: 'Zum Brief'})) : el('div', {klasse: 'zeile', text: 'Der erste Brief aus dem „SCHUFA-Briefpaket“.'})));
+    v.append(el('h3', {klasse: 'vs-titel', text: (b ? '' : 'Beispiel: ') + 'Fall 1 · SCHUFA'}),
+      el('ol', {klasse: 'schritte'}, eins,
+        zu(2, 'Versand festhalten, die Frist läuft mit', 'Mit Erinnerung per E-Mail, bevor die Frist abläuft.'),
+        zu(3, 'Antwort hochladen', 'Die Akte liest das Schreiben und fragt nur kurz nach: „Stimmt das?“'),
+        zu(4, 'Folgebrief, wenn keine Antwort kommt', 'Der passende nächste Brief liegt fertig ausgefüllt bereit.')),
+      n > 1 ? el('p', {klasse: 'klein', text: n === 2 ? 'Aus dem zweiten Brief wird Fall 2.' : 'Aus den weiteren Briefen werden Fall 2 bis ' + n + '.'}) : null,
+      el('div', {klasse: 'hinweis-kasten'}, el('b', {text: 'Was jetzt? '}), an('Schritt 1 {machst du|machen Sie} selbst. Ab Schritt 2 geht es mit der Mitgliedschaft weiter, für 97 € im Jahr.')));
+  }
+  // Wissensdatenbank: Themen links, Urteile rechts. Für Nichtmitglieder liefert der Server nur zwei Erklärungen je Thema.
+  function zeichneWissen(){
+    $('w-marke').innerHTML = SCHLOSS + ' In der Mitgliedschaft enthalten'; $('w-marke').hidden = ich.mitglied; $('w-aktionen').hidden = ich.mitglied;
+    const gesamt = wissen.reduce((z, t) => z + t.urteile.length, 0);
+    $('u-wissen').textContent = gesamt ? (gesamt === 1 ? 'Ein Urteil' : gesamt + ' Urteile') + ', einfach erklärt.' + (ich.mitglied ? '' : ' In der Mitgliedschaft enthalten.') : 'Urteile, einfach erklärt. Wird gerade aufgebaut.' + (ich.mitglied ? '' : ' In der Mitgliedschaft enthalten.');
+    $('w-text').textContent = an('Urteile zu SCHUFA und INKASSO, nach Themen sortiert und kurz in einfacher Sprache erklärt.' + (ich.mitglied ? '' : ' Zwei Urteile je Thema {liest du|lesen Sie} frei, alle weiteren gehören zur Mitgliedschaft.'));
+    const box = $('w-inhalt'); box.textContent = '';
+    if (!wissen.length){ box.append(el('p', {klasse: 'hinweis', text: 'Die Wissensdatenbank wird gerade aufgebaut. Die Urteile erscheinen hier, sobald sie geprüft sind.'})); return; }
+    if (!wissen.some(t => t.id === wThema)) wThema = wissen[0].id;
+    const thema = wissen.find(t => t.id === wThema), links = el('div', {klasse: 'w-themen', role: 'group', 'aria-label': 'Themen'}), rechts = el('div', {klasse: 'w-liste'});
+    wissen.forEach(t => { const k = el('button', {type: 'button', 'aria-pressed': String(t.id === wThema)}, el('span', {text: t.name}), t.urteile.length ? el('span', {klasse: 'w-zahl', text: String(t.urteile.length)}) : null);
+      k.addEventListener('click', () => { wThema = t.id; zeichneWissen(); }); links.append(k); });
+    rechts.append(el('h3', {klasse: 'vs-titel', text: thema.name}));
+    if (!thema.urteile.length) rechts.append(el('p', {klasse: 'hinweis', text: 'Die Urteile zu diesem Thema werden gerade geprüft und eingepflegt.'}));
+    thema.urteile.forEach(u => {
+      const kopf = el('div', {klasse: 'u-kopf'}, el('span', {text: [u.gericht, de(u.datum), u.az].filter(Boolean).join(' · ')}), u.frei && !ich.mitglied ? el('span', {klasse: 'u-frei', text: 'Frei lesbar'}) : null);
+      const a = el('article', {klasse: 'urteil' + (u.frei ? '' : ' zu')}, kopf, el('h4', {text: u.titel}));
+      if (u.frei){ a.append(el('p', {}, el('b', {text: 'Kurz erklärt: '}), u.kurz || ''));
+        if (u.passt) a.append(el('p', {klasse: 'klein', text: 'Passt zu: ' + u.passt}));
+        if (u.quelle) a.append(el('p', {klasse: 'klein'}, el('a', {href: u.quelle, target: '_blank', rel: 'noopener noreferrer', text: 'Zum Urteil im Wortlaut'}))); }
+      else { const z = el('p', {klasse: 'klein u-zu'}); z.innerHTML = SCHLOSS + ' '; z.append('Die Erklärung gehört zur Mitgliedschaft.'); a.append(z); }
+      rechts.append(a); });
+    const zu = thema.urteile.filter(u => !u.frei).length;
+    if (zu) rechts.append(el('p', {klasse: 'klein', text: (zu === 1 ? 'Ein weiteres Urteil' : zu + ' weitere Urteile') + ' zu diesem Thema ' + (zu === 1 ? 'ist' : 'sind') + ' für Mitglieder erklärt.'}));
+    box.append(links, rechts);
+  }
   function zeichneAkte(){
     const an_ = ich.mitglied && akte.length > 0;
     $('akte-zahlen').hidden = !an_; $('akte-filter').hidden = !an_; $('akte-tabelle').textContent = ''; $('fall').hidden = true; $('fall').textContent = ''; $('akte-neu').textContent = ''; $('akte-neu').hidden = !ich.mitglied;
@@ -1124,6 +1186,7 @@
       return zeig(a.ok && a.d.bereit ? 'k-mail' : 'k-aus');
     }
     const c = await ruf('check'); check = c.ok && c.d.check ? c.d.check : null;
+    { const w = await ruf('wissen'); wissen = w.ok && Array.isArray(w.d.themen) ? w.d.themen : []; }
     if (ich.mitglied){ const ak = await ruf('akte'); akte = ak.ok ? ak.d.faelle : []; if (akte.length === 1 && !fallOffen) fallOffen = akte[0].id; } else akte = [];
     if (ich.admin){ const ku = await ruf('kunden', {aktion: 'liste'}); kunden = ku.ok ? ku.d.kunden : []; anfragen = ku.ok ? ku.d.tickets : []; wirkung = ku.ok ? (ku.d.wirkung || []) : []; } else { kunden = []; anfragen = []; wirkung = []; }
     if (!ich.vertretung){ const su = await ruf('support', {aktion: 'liste'}); meineTickets = su.ok ? su.d.tickets : []; if (su.ok) ich.freigabe_bis = su.d.freigabe_bis; } else meineTickets = [];

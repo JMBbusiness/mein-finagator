@@ -395,3 +395,27 @@ img.belegbild{height:auto;max-height:720px;object-fit:contain}
 table.wirkung td,table.wirkung th{white-space:nowrap}
 table.wirkung td:first-child{white-space:normal}
 #wirkung-tabelle{overflow-x:auto}
+
+.nur-vorleser{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.reiter a .rs{margin-left:5px;display:inline-block;vertical-align:-2px;color:var(--muted)}
+#akte-vorschau{border:1px solid var(--line);border-top:3px solid var(--gold);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+#akte-vorschau .hinweis-kasten{margin:0}
+#akte-vorschau .was.leise-t{padding-top:0}
+#akte-vorschau .was.leise-t svg,.u-zu svg{vertical-align:-2px}
+.vs-titel{font:600 14.5px var(--body);color:var(--head);margin:0}
+#akte-mehr summary{cursor:pointer;font:600 13px var(--body);color:var(--accent)}
+#akte-mehr ul{margin-top:10px}
+.wissen{display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px;align-items:start}
+.w-themen{display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);border-radius:8px;padding:4px}
+.w-themen button{display:flex;justify-content:space-between;gap:8px;text-align:left;font:500 13px var(--body);padding:9px 10px;background:transparent;color:var(--ink);border:0;border-radius:6px}
+.w-themen button:hover{filter:none;background:var(--fuss)}
+.w-themen button[aria-pressed="true"]{background:var(--fuss);color:var(--head);font-weight:600;box-shadow:inset 3px 0 0 var(--gold)}
+.w-themen .w-zahl{color:var(--muted);font-weight:500}
+.w-liste{display:flex;flex-direction:column;gap:10px;min-width:0}
+.urteil{border:1px solid var(--line);border-top:3px solid var(--gold);border-radius:8px;padding:11px 14px;display:flex;flex-direction:column;gap:5px}
+.urteil.zu{border:1px dashed var(--feld-rand);background:var(--fuss)}
+.urteil h4{font:600 14.5px var(--body);color:var(--head);margin:0}
+.urteil p{margin:0;font-size:13.5px}
+.u-kopf{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.u-frei{font-weight:600;color:var(--gruen)}
+@media (max-width:640px){.wissen{grid-template-columns:1fr}}

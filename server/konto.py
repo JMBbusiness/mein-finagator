@@ -418,7 +418,7 @@ class Dienst(BaseHTTPRequestHandler):
 
     def do_GET(self):
         pfad = self.path.split('?')[0]
-        if pfad not in ('/konto/ich', '/konto/bild', '/konto/check', '/konto/akte', '/konto/akte-datei'):
+        if pfad not in ('/konto/ich', '/konto/bild', '/konto/check', '/konto/akte', '/konto/akte-datei', '/konto/wissen'):
             return self.antwort(404, {'fehler': 'unbekannt'})
         with db() as v:
             k = self.konto(v)
@@ -426,6 +426,7 @@ class Dienst(BaseHTTPRequestHandler):
             if not k: return self.antwort(200, {'angemeldet': False, 'bereit': mail_bereit()})
             return self.antwort(200, self.profil(k))
         if not k: return self.antwort(401, {'fehler': 'anmelden'})
+        if pfad == '/konto/wissen': return self.antwort(200, {'themen': wissen(bool(k['mitglied']))})
         if pfad in ('/konto/akte', '/konto/akte-datei'):
             if not k['mitglied']: return self.antwort(403, {'fehler': 'mitglied'})
             with db() as v:
@@ -940,6 +941,37 @@ class Dienst(BaseHTTPRequestHandler):
         jetzt = int(time.time())
         v.execute('UPDATE konten SET check_json=?, check_stand=? WHERE id=?', (json.dumps(c, ensure_ascii=False), jetzt, k['id']))
         self.antwort(200, {'ok': True, 'stand': jetzt})
+
+
+WISSEN_FREI = 2   # so viele Erklärungen je Thema lesen auch Nichtmitglieder
+
+def wissen(mitglied):
+    """Die Wissensdatenbank: Themen mit Urteilen. Gelesen wird wissen.json aus dem Datenordner des Servers,
+    ersatzweise die Fassung neben diesem Programm. Nichtmitglieder bekommen je Thema nur die ersten
+    Erklärungen; von den übrigen Urteilen nur Gericht, Datum, Aktenzeichen und Titel."""
+    daten = None
+    for ort in (os.path.join(DATEN, 'wissen.json'), os.path.join(os.path.dirname(os.path.abspath(__file__)), 'wissen.json')):
+        try:
+            with open(ort, encoding='utf-8') as f: daten = json.load(f)
+            break
+        except Exception:
+            continue
+    text = lambda w, n: str(w or '').strip()[:n]
+    aus = []
+    for t in (daten.get('themen') if isinstance(daten, dict) else None) or []:
+        if not isinstance(t, dict) or not text(t.get('id'), 40) or not text(t.get('name'), 80): continue
+        urteile = []
+        for u in t.get('urteile') or []:
+            if not isinstance(u, dict) or not text(u.get('titel'), 300): continue
+            frei = mitglied or len(urteile) < WISSEN_FREI
+            datum = text(u.get('datum'), 10)
+            e = {'gericht': text(u.get('gericht'), 80), 'datum': datum if ISO_RE.match(datum) else '', 'az': text(u.get('az'), 60), 'titel': text(u.get('titel'), 300), 'frei': frei}
+            if frei:
+                quelle = text(u.get('quelle'), 400)
+                e.update(kurz=text(u.get('kurz'), 1200), passt=text(u.get('passt'), 200), quelle=quelle if quelle.startswith('https://') else '')
+            urteile.append(e)
+        aus.append({'id': text(t.get('id'), 40), 'name': text(t.get('name'), 80), 'urteile': urteile})
+    return aus
 
 
 def verwaltung(arg):
