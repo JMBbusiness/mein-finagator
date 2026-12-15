@@ -5,8 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein Financial Navigator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=674059d814">
-<script>try{if(localStorage.getItem("fn-drin"))document.documentElement.classList.add("drin")}catch(e){}</script>
+<link rel="stylesheet" href="/seite.css?v=f790928922">
 </head>
 <body>
 <main>
@@ -305,7 +304,7 @@
   function fuelle(){
     const du = ich.anrede === 'du', name = du ? ich.vorname : ich.vorname + ' ' + ich.nachname;
     try { localStorage.setItem('fn-anrede', ich.anrede); } catch(e){}
-    $('kopf-marke').textContent = 'Mein Bereich'; try { localStorage.setItem('fn-drin', '1'); } catch(e){} document.documentElement.classList.add('drin');
+    $('kopf-marke').textContent = 'Financial Navigator'; try { localStorage.removeItem('fn-drin'); } catch(e){}
     $('admin-leiste').hidden = !ich.admin;
     document.querySelectorAll('.nur-verwalter').forEach(x => { x.hidden = !ich.admin; });
     $('vertretung').hidden = !ich.vertretung; $('vertretung-text').innerHTML = ''; $('vertretung-text').append(el('b', {text: 'Kundenkonto: ' + (ich.vorname + ' ' + ich.nachname).trim() + '.'}), ' Alles, was Sie hier eintragen, liegt im Konto dieses Kunden.');
@@ -1210,7 +1209,7 @@
     ich = a.ok && a.d.angemeldet ? a.d : null;
     $('offen').hidden = !!ich; $('bereich').hidden = !ich; $('ich').hidden = !ich;
     if (!ich){
-      $('kopf-marke').textContent = 'Financial Navigator'; try { localStorage.removeItem('fn-drin'); } catch(e){} document.documentElement.classList.remove('drin');
+      $('kopf-marke').textContent = 'Financial Navigator';
       return zeig(a.ok && a.d.bereit ? 'k-mail' : 'k-aus');
     }
     const c = await ruf('check'); check = c.ok && c.d.check ? c.d.check : null;
