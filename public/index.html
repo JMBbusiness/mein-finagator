@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein Financial Navigator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=de48cf56a7">
+<link rel="stylesheet" href="/seite.css?v=d4d92cce7f">
 </head>
 <body>
 <main>
@@ -585,7 +585,7 @@
   const plusTage = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   // Der letzte eigene Brief im Fall und ob seither etwas zurückkam
   function letzterEigener(f){
-    const eig = [...f.briefe.map(b => ({d: b.verschickt, t: (b.kurz || b.titel).replace(/^S\d /, ''), frist: b.frist, fertig: !!(b.antwort_am || b.ergebnis)})), ...f.eintraege.filter(e => e.art === 'ausgang').map(e => ({d: e.datum, t: e.titel || 'Brief', frist: e.frist, fertig: false}))].sort((a, b) => a.d.localeCompare(b.d));
+    const eig = [...f.briefe.map(b => ({d: b.verschickt, t: (b.kurz || b.titel).replace(/^S\d /, '').replace(/ · (sachlich|bestimmt|scharf)$/, ''), frist: b.frist, fertig: !!(b.antwort_am || b.ergebnis)})), ...f.eintraege.filter(e => e.art === 'ausgang').map(e => ({d: e.datum, t: e.titel || 'Brief', frist: e.frist, fertig: false}))].sort((a, b) => a.d.localeCompare(b.d));
     const l = eig[eig.length - 1]; if (!l) return null;
     l.frist = l.frist || plusTage(l.d, 14); l.antwort = l.fertig || f.eintraege.some(e => (e.art === 'eingang' || e.art === 'gericht') && e.datum > l.d); l.seit = tage(l.d, isoHeute()); l.ueber = !l.antwort && l.frist < isoHeute(); return l;
   }
@@ -650,12 +650,23 @@
       const gw = wort1(gegen.name || f.gegenueber), eigene = [...f.briefe.map(x => x.verschickt), ...f.eintraege.filter(e => e.art === 'ausgang' && (!e.an || !gw || wort1(e.an) === gw)).map(e => e.datum)].filter(Boolean).sort(), kam = f.eintraege.some(e => e.art === 'eingang' && eigene.length && e.datum > eigene[0]);
       const erste = f.eintraege.filter(e => e.art === 'gericht').map(e => e.datum).sort()[0], vorher = f.eintraege.filter(e => e.art === 'zahlung' && erste && e.datum < erste).reduce((x, e) => x + (e.betrag || 0), 0);
       const reihe = d => d.length === 1 ? de(d[0]) : d.slice(0, -1).map(de).join(', ') + ' und ' + de(d[d.length - 1]);
-      return [{kurz: 'Letzte Aufforderung zur Rückzahlung', knopf: 'Brief schreiben', hinweis: an('Ob und in welcher Höhe ein Anspruch auf Rückzahlung besteht, können und dürfen wir nicht beurteilen. Gibt es einen Vollstreckungsbescheid, ist das eine Frage für eine Anwältin oder einen Anwalt. Den Betrag {trägst du|tragen Sie} selbst ein, und {prüfe|prüfen Sie} bitte, ob jeder Satz auf {deinen|Ihren} Fall zutrifft. ') + orient,
-        felder: [{id: 'betrag', titel: 'Betrag, den ich zurückverlange, in €', wert: ''}, {id: 'frist', titel: 'Frist bis', typ: 'date', wert: plusTage(isoHeute(), 14)}], teile: w => blatt('Letzte Aufforderung zur Rückzahlung vor Übergabe an einen Rechtsanwalt', [
-          (zahl ? 'in dieser Sache habe ich insgesamt ' + euro(zahl) + ' gezahlt. Die Zahlungsnachweise liegen Ihnen vor.' : 'in dieser Sache habe ich gezahlt. Die Zahlungsnachweise liegen Ihnen vor.') + (vorher ? (vorher === zahl ? ' Dieser Betrag war' : ' Davon waren ' + euro(vorher)) + ' bereits gezahlt, bevor Sie gerichtliche Schritte eingeleitet haben. Trotzdem haben Sie die Zwangsvollstreckung gegen mich betrieben.' : '') + (lg ? ' Den Vollstreckungsauftrag haben Sie nach der mir vorliegenden Mitteilung vom ' + de(lg.datum) + ' inzwischen zurückgenommen.' : ''),
-          eigene.length && !kam ? (eigene.length === 1 ? 'Mein Schreiben vom ' + reihe(eigene) + ' haben Sie nicht beantwortet.' : 'Meine Schreiben vom ' + reihe(eigene) + ' haben Sie nicht beantwortet.') + ' Ich schreibe Ihnen deshalb zum letzten Mal.' : 'Ich schreibe Ihnen in dieser Sache zum letzten Mal.',
-          'Ich habe mehr gezahlt, als ich schulde. Ich fordere Sie letztmalig auf, mir ' + eur(w.betrag) + ' bis spätestens ' + tagDe(w.frist) + ' (Eingang auf meinem Konto) zurückzuzahlen. Meine Bankverbindung: [IBAN und Kontoinhaber bitte von Hand ergänzen].',
-          'Bis zum selben Tag erwarte ich außerdem:\n1. Ihre schriftliche Bestätigung, dass aus dieser Sache keine Forderungen mehr gegen mich bestehen,\n2. eine vollständige Aufstellung aller Zahlungen, die Sie verbucht haben,\n3. die Herausgabe der vollstreckbaren Ausfertigung des Titels, soweit einer vorliegt,\n4. die Meldung der Erledigung an alle Auskunfteien, denen Sie die Forderung gemeldet haben.',
+      const vorgeschichte = t => (zahl ? 'in dieser Sache habe ich insgesamt ' + euro(zahl) + ' gezahlt. Die Zahlungsnachweise liegen Ihnen vor.' : 'in dieser Sache habe ich gezahlt. Die Zahlungsnachweise liegen Ihnen vor.')
+        + (vorher && t !== 'sachlich' ? (vorher === zahl ? ' Dieser Betrag war' : ' Davon waren ' + euro(vorher)) + ' bereits gezahlt, bevor Sie gerichtliche Schritte eingeleitet haben.' + (t === 'scharf' ? ' Trotzdem haben Sie die Zwangsvollstreckung gegen mich betrieben.' : '') : '')
+        + (lg ? (t === 'sachlich' ? ' Der Vollstreckungsauftrag ist nach der mir vorliegenden Mitteilung vom ' + de(lg.datum) + ' beendet.' : ' Den Vollstreckungsauftrag haben Sie nach der mir vorliegenden Mitteilung vom ' + de(lg.datum) + ' inzwischen zurückgenommen.') : '');
+      const ohneAntwort = eigene.length && !kam ? (eigene.length === 1 ? 'Mein Schreiben vom ' + reihe(eigene) + ' haben Sie nicht beantwortet.' : 'Meine Schreiben vom ' + reihe(eigene) + ' haben Sie nicht beantwortet.') : '';
+      const punkte = '1. Ihre schriftliche Bestätigung, dass aus dieser Sache keine Forderungen mehr gegen mich bestehen,\n2. eine vollständige Aufstellung aller Zahlungen, die Sie verbucht haben,\n3. die Herausgabe der vollstreckbaren Ausfertigung des Titels, soweit einer vorliegt,\n4. die Meldung der Erledigung an alle Auskunfteien, denen Sie die Forderung gemeldet haben.';
+      const konto = ' Meine Bankverbindung: [IBAN und Kontoinhaber bitte von Hand ergänzen].';
+      return [{kurz: 'Aufforderung zur Rückzahlung', knopf: 'Brief schreiben', toene: 'scharf', hinweis: an('Ob und in welcher Höhe ein Anspruch auf Rückzahlung besteht, können und dürfen wir nicht beurteilen. Gibt es einen Vollstreckungsbescheid, ist das eine Frage für eine Anwältin oder einen Anwalt. Den Betrag {trägst du|tragen Sie} selbst ein, und {prüfe|prüfen Sie} bitte, ob jeder Satz auf {deinen|Ihren} Fall zutrifft. ') + orient,
+        felder: [{id: 'betrag', titel: 'Betrag, den ich zurückverlange, in €', wert: ''}, {id: 'frist', titel: 'Frist bis', typ: 'date', wert: plusTage(isoHeute(), 14)}], teile: w => w.ton === 'sachlich' ? blatt('Rückzahlung und Bestätigung der Erledigung', [
+          vorgeschichte('sachlich'), 'Nach meiner Auffassung habe ich mehr gezahlt, als ich schulde. Ich bitte Sie, mir ' + eur(w.betrag) + ' bis zum ' + tagDe(w.frist) + ' zurückzuzahlen.' + konto,
+          'Außerdem bitte ich Sie um:\n' + punkte, 'Sollte bis zum ' + tagDe(w.frist) + ' weder die Zahlung noch Ihre Antwort bei mir eingehen, werde ich anwaltliche Hilfe in Anspruch nehmen.'])
+        : w.ton === 'bestimmt' ? blatt('Aufforderung zur Rückzahlung', [
+          vorgeschichte('bestimmt'), ohneAntwort || null, 'Ich habe mehr gezahlt, als ich schulde. Ich fordere Sie auf, mir ' + eur(w.betrag) + ' bis zum ' + tagDe(w.frist) + ' zurückzuzahlen.' + konto,
+          'Bis zum selben Tag erwarte ich außerdem:\n' + punkte, 'Geht der Betrag nicht fristgerecht ein, übergebe ich die Sache einem Rechtsanwalt. Die dadurch entstehenden Kosten werde ich Ihnen gegenüber geltend machen.'].filter(Boolean))
+        : blatt('Letzte Aufforderung zur Rückzahlung vor Übergabe an einen Rechtsanwalt', [
+          vorgeschichte('scharf'), (ohneAntwort ? ohneAntwort + ' Ich schreibe Ihnen deshalb zum letzten Mal.' : 'Ich schreibe Ihnen in dieser Sache zum letzten Mal.'),
+          'Ich habe mehr gezahlt, als ich schulde. Ich fordere Sie letztmalig auf, mir ' + eur(w.betrag) + ' bis spätestens ' + tagDe(w.frist) + ' (Eingang auf meinem Konto) zurückzuzahlen.' + konto,
+          'Bis zum selben Tag erwarte ich außerdem:\n' + punkte,
           'Geht der Betrag nicht fristgerecht ein, übergebe ich die Sache ohne weitere Ankündigung einem Rechtsanwalt. Die dadurch entstehenden Kosten werde ich Ihnen gegenüber geltend machen. Zinsen und weitere Ansprüche behalte ich mir ausdrücklich vor. Eine Beschwerde bei der zuständigen Aufsichtsbehörde behalte ich mir ebenfalls vor.',
           'Eine weitere Mahnung erhalten Sie nicht.'])},
         {kurz: 'Beschwerde bei der Aufsicht', knopf: 'Beschwerde schreiben', hinweis: 'Für Inkassounternehmen ist das Bundesamt für Justiz die Aufsicht. Geht es um eine Anwaltskanzlei, ist die Rechtsanwaltskammer zuständig; dann die Anschrift nach dem Kopieren ändern. Die Beschwerde ersetzt keinen anwaltlichen Rat und bringt kein Geld zurück.',
@@ -664,12 +675,15 @@
             'Die Unterlagen füge ich in Kopie bei. Ich bitte Sie, den Vorgang zu prüfen und mir das Ergebnis mitzuteilen.', 'Mit freundlichen Grüßen', '\n' + name]}]; }
     const aus = [];
     const le = letzterEigener(f);
-    if (le && le.ueber) aus.push({kurz: 'Erinnerung', knopf: 'Erinnerung schreiben', teile: () => blatt('Erinnerung an mein Schreiben vom ' + de(le.d), [
-      'auf mein Schreiben vom ' + de(le.d) + ' („' + le.t + '“) habe ich bis heute keine Antwort erhalten. Eine Kopie füge ich bei.', 'Ich bitte um Ihre Antwort bis zum ' + bis + '.'])});
-    aus.push({kurz: 'Forderungsaufstellung und Nachweise verlangen', knopf: 'Nachweise verlangen', teile: () => blatt('Forderungsaufstellung und Nachweise', [
-      'Sie machen gegen mich eine Forderung geltend' + (gef ? ', zuletzt ' + euro(gef.betrag) + ' laut Schreiben vom ' + de(gef.datum) : '') + '. Damit ich die Forderung prüfen kann, bitte ich um folgende Angaben und Unterlagen:',
+    if (le && le.ueber) aus.push({kurz: 'Erinnerung', knopf: 'Erinnerung schreiben', toene: 'bestimmt', teile: w => blatt((w.ton === 'scharf' ? 'Letzte Erinnerung' : 'Erinnerung') + ' an mein Schreiben vom ' + de(le.d), [
+      'auf mein Schreiben vom ' + de(le.d) + ' („' + le.t + '“) habe ich bis heute keine Antwort erhalten. Eine Kopie füge ich bei.',
+      w.ton === 'sachlich' ? 'Ich bitte um Ihre Antwort bis zum ' + bis + '.' : w.ton === 'bestimmt' ? 'Ich fordere Sie auf, mir bis zum ' + bis + ' zu antworten.'
+        : 'Ich fordere Sie letztmalig auf, mir bis spätestens ' + bis + ' zu antworten. Bleibt auch dieses Schreiben unbeantwortet, wende ich mich an die zuständige Aufsichtsbehörde und lasse mich anwaltlich beraten. Eine weitere Erinnerung erhalten Sie nicht.'])});
+    aus.push({kurz: 'Forderungsaufstellung und Nachweise verlangen', knopf: 'Nachweise verlangen', toene: 'bestimmt', teile: w => blatt('Forderungsaufstellung und Nachweise', [
+      'Sie machen gegen mich eine Forderung geltend' + (gef ? ', zuletzt ' + euro(gef.betrag) + ' laut Schreiben vom ' + de(gef.datum) : '') + '. ' + (w.ton === 'sachlich' ? 'Damit ich die Forderung prüfen kann, bitte ich um folgende Angaben und Unterlagen:' : 'Ich kann die Forderung nicht nachvollziehen. Ich fordere Sie auf, mir folgende Angaben und Unterlagen vorzulegen:'),
       '1. Name und Anschrift des ursprünglichen Gläubigers und des heutigen Inhabers der Forderung,\n2. Grund der Forderung mit Datum des Vertrags oder der Rechnung,\n3. eine Aufstellung der Forderung, getrennt nach Hauptforderung, Zinsen (mit Zinssatz und Zeitraum) und Kosten,\n4. eine Übersicht aller bisher verbuchten Zahlungen,\n5. einen Nachweis Ihrer Beauftragung oder der Abtretung der Forderung.',
-      'Ich bitte um Ihre Antwort bis zum ' + bis + '. Dieses Schreiben ist kein Anerkenntnis der Forderung.'])});
+      w.ton === 'sachlich' ? 'Ich bitte um Ihre Antwort bis zum ' + bis + '. Dieses Schreiben ist kein Anerkenntnis der Forderung.' : w.ton === 'bestimmt' ? 'Ich erwarte Ihre Antwort bis zum ' + bis + '. Dieses Schreiben ist kein Anerkenntnis der Forderung.'
+        : 'Ich erwarte Ihre vollständige Antwort bis spätestens ' + bis + '. Dieses Schreiben ist kein Anerkenntnis der Forderung. Legen Sie die Unterlagen nicht vor, wende ich mich an die zuständige Aufsichtsbehörde und lasse mich anwaltlich beraten.'])});
     aus.push({kurz: 'Vergleich mit einer Einmalzahlung', knopf: 'Vergleich: Einmalzahlung', hinweis: warn, felder: [fF, {id: 'summe', titel: 'Angebotene Einmalzahlung in €', wert: ''}, fG], teile: w => blatt('Vorschlag für einen Vergleich', [
       'Sie machen gegen mich eine Forderung in Höhe von ' + eur(w.forderung) + ' geltend. Den gesamten Betrag kann ich nicht aufbringen. ' + (w.grund.trim() || '[Begründung]'),
       'Um die Sache abzuschließen, schlage ich Ihnen folgenden Vergleich vor: Ich zahle einmalig ' + eur(w.summe) + '. Mit dieser Zahlung sind alle Ansprüche aus dieser Sache einschließlich Zinsen und Kosten abgegolten.',
@@ -982,7 +996,7 @@
     const mehr = el('details', {klasse: 'mehr-briefe'}, el('summary', {text: f.bereich === 'inkasso' ? 'Brief an die Gegenseite schreiben' : 'Weitere Briefe'}), mehrKn), det = el('details', {klasse: 'einzel'}, el('summary', {text: 'Einzelheiten: Beteiligte, Nummern, Beträge, Belege'}));
     inh.append(el('div', {klasse: 'naechster wasjetzt ' + s.farbe}, el('b', {text: 'Was jetzt?'}), el('p', {text: s.tipp}), kn), schau);
     const zeige = i => { fallBrief = fallBrief === i ? -1 : i; folgeKn.forEach((b, j) => b.setAttribute('aria-expanded', String(j === fallBrief))); schau.textContent = ''; schau.hidden = fallBrief < 0; if (fallBrief < 0) return;
-      let fb = folge[fallBrief]; const werte = {}, eingaben = el('div', {klasse: 'zeile-f'}); (fb.felder || []).forEach(x => { werte[x.id] = x.wert || ''; });
+      let fb = folge[fallBrief]; const werte = {}, eingaben = el('div', {klasse: 'zeile-f'}); (fb.felder || []).forEach(x => { werte[x.id] = x.wert || ''; }); werte.ton = fb.toene || '';
       const quelle = fb.teile, text = () => typeof quelle === 'function' ? quelle(werte) : quelle; let bl = blattAus(text());
       (fb.felder || []).forEach(x => { const [fx, ix] = feld('fo-' + x.id, x.titel, x.typ || 'text', x.wert, x.breit ? '' : '190px'); if (x.breit){ fx.style.maxWidth = 'none'; fx.style.flexBasis = '100%'; ix.maxLength = 600; } else if (!x.typ) ix.inputMode = 'decimal';
         ix.addEventListener('input', () => { werte[x.id] = ix.value; const neu = blattAus(text()); bl.replaceWith(neu); bl = neu; m.textContent = ''; }); eingaben.append(fx); });
@@ -991,8 +1005,11 @@
       const b1 = el('button', {type: 'button', klasse: 'zweit', text: 'Text kopieren'}), b2 = el('button', {type: 'button', klasse: 'zweit', text: 'Drucken'}), b3 = el('button', {type: 'button', text: 'Heute verschickt: zum Fall legen'});
       b1.addEventListener('click', async () => { try { await navigator.clipboard.writeText(fb.teile.join('\n\n')); m.textContent = 'Der Text ist kopiert.'; } catch(e){ m.textContent = 'Kopieren hat nicht funktioniert. Bitte den Text markieren und von Hand kopieren.'; } });
       b2.addEventListener('click', () => { $('druckblatt').innerHTML = blattAus(fb.teile).innerHTML; document.body.classList.add('druck'); window.print(); });
-      b3.addEventListener('click', () => { if (/\[(Betrag|Datum|Begründung)\]/.test(fb.teile.join(' '))) return void (m.textContent = 'Bitte zuerst die Felder ausfüllen.'); fallBrief = -1; akteRuf('akte', {aktion: 'neu', fall: f.id, titel: fb.kurz, kurz: fb.kurz, empfaenger: fb.teile[1].split('\n')[0], text: fb.teile.join('\n\n'), verschickt: isoHeute(), art: 'Brief', frist: werte.frist || ''}, 'Der Brief ist zum Fall gelegt, die neue Frist läuft.', m); });
-      schau.append(el('span', {klasse: 'etikett', text: fb.kurz}), fb.hinweis ? el('p', {klasse: 'klein warnzeile', text: fb.hinweis}) : null, (fb.felder || []).length ? eingaben : null);
+      b3.addEventListener('click', () => { if (/\[(Betrag|Datum|Begründung)\]/.test(fb.teile.join(' '))) return void (m.textContent = 'Bitte zuerst die Felder ausfüllen.'); fallBrief = -1; akteRuf('akte', {aktion: 'neu', fall: f.id, titel: fb.kurz, kurz: fb.kurz + (werte.ton ? ' · ' + werte.ton : ''), empfaenger: fb.teile[1].split('\n')[0], text: fb.teile.join('\n\n'), verschickt: isoHeute(), art: 'Brief', frist: werte.frist || ''}, 'Der Brief ist zum Fall gelegt, die neue Frist läuft.', m); });
+      const tonW = fb.toene ? el('div', {klasse: 'ton'}, el('span', {klasse: 'klein', id: 'ton-titel', text: 'Ton des Briefs:'}), el('div', {klasse: 'wahl', role: 'group', 'aria-labelledby': 'ton-titel'}, ...[['sachlich', 'Sachlich'], ['bestimmt', 'Bestimmt'], ['scharf', 'Scharf']].map(([k, t]) => { const bt = el('button', {type: 'button', 'data-ton': k, 'aria-pressed': String(werte.ton === k), text: t});
+        bt.addEventListener('click', () => { werte.ton = k; tonW.querySelectorAll('button').forEach(y => y.setAttribute('aria-pressed', String(y === bt))); const neu = blattAus(text()); bl.replaceWith(neu); bl = neu; m.textContent = ''; }); return bt; })),
+        el('span', {klasse: 'klein', text: an('Alle drei Fassungen verlangen dasselbe. {Du entscheidest|Sie entscheiden}, wie deutlich.')})) : null;
+      schau.append(el('span', {klasse: 'etikett', text: fb.kurz}), tonW, fb.hinweis ? el('p', {klasse: 'klein warnzeile', text: fb.hinweis}) : null, (fb.felder || []).length ? eingaben : null);
       const halter = el('div'); halter.append(bl); schau.append(halter, el('div', {klasse: 'knoepfe rechts'}, m, b1, b2, b3)); };
     folge.forEach((fb, i) => { const haupt = i === 0 && s.brief, b = el('button', {type: 'button', klasse: haupt ? 'gross' : 'zweit', text: fb.knopf, 'aria-expanded': 'false'}); b.addEventListener('click', () => { zeige(i); if (fallBrief >= 0) schau.scrollIntoView({block: 'nearest', behavior: 'smooth'}); }); folgeKn.push(b); if (!s.wege) (haupt ? kn : mehrKn).append(b); });
     mehr.hidden = !mehrKn.children.length;
@@ -1152,7 +1169,7 @@
     if (s.wege){ const weg = (titel, text, knopf) => el('li', {}, el('div', {}, el('b', {text: titel}), el('span', {text})), knopf), kp = (text, klick) => { const b = el('button', {type: 'button', klasse: 'zweit', text}); b.addEventListener('click', klick); return b; };
       const bZurueck = el('button', {type: 'button', klasse: 'leise', text: 'Doch nicht beendet'}); bZurueck.addEventListener('click', () => aendern({aktion: 'aendern', fall: f.id, stufe: 'gericht'}, 'Der Stand ist wieder „Gericht oder Vollstreckung“.'));
       kn.replaceWith(el('ol', {klasse: 'wege', id: 'wege'},
-        weg('Letzte Aufforderung mit Frist', an('Rückzahlung bis zu einem festen Tag verlangen, sonst Übergabe an einen Rechtsanwalt. Betrag und Frist {trägst du|tragen Sie} ein.'), folgeKn[0]),
+        weg('Aufforderung zur Rückzahlung mit Frist', an('Rückzahlung bis zu einem festen Tag verlangen, sonst Übergabe an einen Rechtsanwalt. Betrag, Frist und Ton {wählst du|wählen Sie} selbst.'), folgeKn[0]),
         weg('Beschwerde bei der Aufsicht', 'Für Inkassounternehmen ist das Bundesamt für Justiz zuständig.', folgeKn[1]),
         weg('Anwalt oder Schuldnerberatung', an('Die ganze Akte als PDF mitgeben. Wer wenig Geld hat, kann beim Amtsgericht einen Beratungshilfeschein beantragen.'), kp('Akte als PDF', () => { if (fallAuf !== 'pdf') bPdf.click(); else pdfBox.scrollIntoView({block: 'nearest', behavior: 'smooth'}); })),
         weg('Abwarten oder abschließen', an('Nichts weiter tun. Kommt noch Post, unten hochladen. Ist für {dich|Sie} alles erledigt, den Fall abschließen.'), kp('Fall abschließen', () => bZu.click()))), bZurueck); }
