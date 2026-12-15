@@ -445,9 +445,7 @@ ul.anhaenge li::before{content:"📎 "}
 #offen .inhalt{padding:8px 0 12px;align-items:center}
 #offen .inhalt .f{width:100%;max-width:320px!important;text-align:left}
 #offen .aktionen{justify-content:center;padding:0;border:0;background:none}
-#offen .aktionen .knopf,#offen .aktionen button{flex:1 1 100%;text-align:center;justify-content:center}
-#offen .aktionen button.zweit{flex:1 1 40%}
-#offen .aktionen button.zweit+button{flex:1 1 40%}
+#offen .aktionen .knopf,#offen .aktionen button{flex:0 0 auto;min-width:160px;text-align:center}
 @media (min-width:700px){#offen .karten{grid-template-columns:1fr 1fr}}
 .fuss{justify-content:center}
 .dazu{display:flex;flex-direction:column;gap:10px}.dazu:empty{display:none}
@@ -476,4 +474,4 @@ ol.wege>li button{flex:none}
 #v-uebersicht .gruss>h2{font-size:21px}
 #v-uebersicht .inhalt{align-items:center;padding:6px 16px 12px}
 #v-uebersicht .aktionen{justify-content:center;padding:0 16px 14px;border:0;background:none}
-#v-uebersicht .aktionen .knopf{flex:1 1 100%;text-align:center;padding:9px 12px}
+#v-uebersicht .aktionen .knopf{flex:0 0 auto;min-width:120px;text-align:center}
