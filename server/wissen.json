@@ -1,10 +1,39 @@
 {
-  "themen": [
-    {"id": "loeschfristen", "name": "Löschfristen", "urteile": []},
-    {"id": "erledigte-forderungen", "name": "Erledigte Forderungen", "urteile": []},
-    {"id": "score", "name": "Score", "urteile": []},
-    {"id": "restschuldbefreiung", "name": "Restschuldbefreiung", "urteile": []},
-    {"id": "inkassokosten", "name": "Inkassokosten und Mahngebühren", "urteile": []},
-    {"id": "unbekannter-vertragspartner", "name": "Unbekannter Vertragspartner", "urteile": []}
-  ]
+ "themen": [
+  {
+   "id": "erledigte-forderungen",
+   "name": "Erledigte Forderungen und Löschfristen",
+   "urteile": []
+  },
+  {
+   "id": "restschuldbefreiung",
+   "name": "Restschuldbefreiung und Insolvenz",
+   "urteile": []
+  },
+  {
+   "id": "score",
+   "name": "Score",
+   "urteile": []
+  },
+  {
+   "id": "bestrittene-forderung",
+   "name": "Bestrittene Forderung",
+   "urteile": []
+  },
+  {
+   "id": "schadensersatz",
+   "name": "Schadensersatz",
+   "urteile": []
+  },
+  {
+   "id": "verwechslung",
+   "name": "Verwechslung und unbekannter Vertragspartner",
+   "urteile": []
+  },
+  {
+   "id": "inkassokosten",
+   "name": "Inkassokosten und Mahngebühren",
+   "urteile": []
+  }
+ ]
 }
