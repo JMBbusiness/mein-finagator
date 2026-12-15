@@ -487,3 +487,6 @@ ul.auskunfteien>li>div{display:flex;flex-direction:column;gap:2px;min-width:0}
 ul.auskunfteien>li button{flex:none}
 ol.wege>li .knoepfe{flex:none;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 @media (max-width:540px){ul.auskunfteien>li{flex-direction:column;align-items:stretch}}
+ol.anleitung{margin:6px 0;padding-left:1.4em;display:flex;flex-direction:column;gap:6px}
+ul.auskunfteien>li .knoepfe{flex:none;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#ak-brief .reihe{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0}#ak-brief .reihe .f{flex:1 1 220px}

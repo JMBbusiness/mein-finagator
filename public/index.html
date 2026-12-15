@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein Financial Navigator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=62e5f4f63c">
+<link rel="stylesheet" href="/seite.css?v=f77bdeec57">
 </head>
 <body>
 <main>
@@ -657,7 +657,28 @@
     AUSKUNFTEIEN.forEach(a => { const b = el('button', {type: 'button', klasse: 'zweit', text: 'Brief für die ' + a.wort, 'aria-expanded': String(akOffen === a.k)});
       b.addEventListener('click', () => { akOffen = akOffen === a.k ? '' : a.k; zeichneAuskunfteien(); if (akOffen) box.scrollIntoView({block: 'nearest', behavior: 'smooth'}); });
       liste.append(el('li', {}, el('div', {}, el('b', {text: a.name}), el('span', {klasse: 'klein', text: a.zeilen.replace(/\n/g, ' · ') + (a.zusatz ? ' · ' + a.zusatz : '')}), a.netz ? el('a', {klasse: 'klein', href: a.netz, target: '_blank', rel: 'noopener', text: 'Online beantragen'}) : null), b)); });
-    zeige(); }
+    { const kn = (k, t) => { const b = el('button', {type: 'button', klasse: 'zweit', text: t, 'aria-expanded': String(akOffen === k)}); b.addEventListener('click', () => { akOffen = akOffen === k ? '' : k; zeichneAuskunfteien(); if (akOffen) box.scrollIntoView({block: 'nearest', behavior: 'smooth'}); }); return b; };
+      liste.append(el('li', {}, el('div', {}, el('b', {text: 'Schuldnerverzeichnis (Vollstreckungsportal)'}), el('span', {klasse: 'klein', text: 'Das amtliche Register der Gerichte. Hier steht, wer die Vermögensauskunft abgegeben oder verweigert hat. Auskunfteien übernehmen diese Einträge.'}), el('a', {klasse: 'klein', href: 'https://www.vollstreckungsportal.de', target: '_blank', rel: 'noopener', text: 'vollstreckungsportal.de'})),
+        el('span', {klasse: 'knoepfe'}, kn('sv', 'Anleitung'), kn('svl', 'Antrag auf Löschung')))); }
+    if (akOffen === 'sv'){ box.hidden = false; box.textContent = '';
+      box.append(el('span', {klasse: 'etikett', text: 'So kommt man an die eigene Auskunft'}), el('ol', {klasse: 'anleitung'},
+        el('li', {}, el('b', {text: 'Registrieren. '}), 'Auf vollstreckungsportal.de „Registrierung Auskunft“ wählen. Namen so eintragen wie im Ausweis, mit allen Vornamen. Die E-Mail-Adresse wird der Benutzername; Groß- und Kleinschreibung merken.'),
+        el('li', {}, el('b', {text: 'Auf die PIN warten. '}), 'Die Freischaltungs-PIN kommt per Post. Ist sie nach zehn Werktagen nicht da, beim Zentralen Vollstreckungsgericht des eigenen Bundeslandes nachfragen. Schneller geht es mit einem Personalausweis mit Online-Funktion und der AusweisApp.'),
+        el('li', {}, el('b', {text: 'Freischalten. '}), 'Den Link aus der E-Mail öffnen, PIN eintragen, ein Kennwort vergeben. Das muss innerhalb von drei Monaten geschehen, sonst wird die Registrierung gelöscht.'),
+        el('li', {}, el('b', {text: 'Abfragen. '}), 'Über „Anmeldung Öffentlichkeit“ anmelden, das Schuldnerverzeichnis öffnen und als Einsichtsgrund „Zur Auskunft über ihn selbst betreffende Eintragungen“ wählen. Name und Wohnort sind schon eingetragen, das Geburtsdatum im Format TT.MM.JJJJ ergänzen, dann „Suchen“.'),
+        el('li', {}, el('b', {text: 'Speichern. '}), 'Das Ergebnis als PDF sichern. Die Auskunft über die eigene Person ist kostenlos. Braucht man sie zur Vorlage bei Dritten, etwa beim Vermieter oder Gewerbeamt, ist ein anderer Einsichtsgrund zu wählen, und es fallen 4,50 € an.'),
+        el('li', {}, el('b', {text: 'Steht etwas drin? '}), 'Ein Eintrag wird nach drei Jahren von selbst gelöscht. Früher geht es auf Antrag, wenn der Gläubiger vollständig bezahlt ist oder der Grund der Eintragung weggefallen ist. Den Antrag gibt es hier unter „Antrag auf Löschung“.')),
+        el('p', {klasse: 'klein', text: 'Ablauf nach der Benutzerhilfe des Portals und den Angaben der Justizverwaltungen, Stand Dezember 2026. Die Masken können leicht abweichen.'})); }
+    if (akOffen === 'svl'){ box.hidden = false; box.textContent = ''; const dt = d => d.toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric'});
+      const land = el('select', {id: 'sv-land'}, el('option', {value: '', text: 'Bitte wählen'}), ...ZENVG.map(g => el('option', {value: g[0], text: g[1]}))), grund = el('select', {id: 'sv-grund'}, el('option', {value: 'bezahlt', text: 'Der Gläubiger ist vollständig bezahlt'}), el('option', {value: 'wegfall', text: 'Der Grund der Eintragung fehlt oder ist weggefallen'}), el('option', {value: 'aufgehoben', text: 'Die Eintragungsanordnung ist aufgehoben oder ausgesetzt'}));
+      const m = el('p', {klasse: 'status', role: 'status'}), b1 = el('button', {type: 'button', klasse: 'zweit', text: 'Text kopieren'}), b2 = el('button', {type: 'button', text: 'Drucken'}); let bl = el('div');
+      const teile = () => svAntrag([name, bd.strasse || '[Straße und Hausnummer]', (bd.plz && bd.ort) ? bd.plz + ' ' + bd.ort : '[Postleitzahl und Ort]'].join('\n'), name, bd.ort, dt(new Date()), {land: land.value, grund: grund.value, geb: bd.geburtsdatum ? de(bd.geburtsdatum) : ''});
+      const neu = () => { const n = blattAus(teile()); bl.replaceWith(n); bl = n; m.textContent = ''; }; land.addEventListener('change', neu); grund.addEventListener('change', neu);
+      b1.addEventListener('click', async () => { try { await navigator.clipboard.writeText(teile().join('\n\n')); m.textContent = 'Der Text ist kopiert. Die Angaben in eckigen Klammern bitte ergänzen.'; } catch(e){ m.textContent = 'Kopieren hat nicht funktioniert. Bitte den Text markieren und von Hand kopieren.'; } });
+      b2.addEventListener('click', () => { $('druckblatt').innerHTML = blattAus(teile()).innerHTML; document.body.classList.add('druck'); window.print(); });
+      box.append(el('span', {klasse: 'etikett', text: 'Antrag auf vorzeitige Löschung aus dem Schuldnerverzeichnis'}), el('p', {klasse: 'klein warnzeile', text: an('Erst die eigene Auskunft holen: Ohne Eintrag ist der Antrag unnötig. Viele Vollstreckungsgerichte haben ein eigenes Formular mit denselben Angaben. Ob die Voraussetzungen für eine Löschung vorliegen, können und dürfen wir nicht beurteilen. Gibt es zu der Sache einen INKASSO-Fall in der Akte, liegt der Antrag dort mit {deinen|Ihren} Daten vorausgefüllt.')}),
+        el('div', {klasse: 'reihe'}, el('div', {klasse: 'f'}, el('label', {for: 'sv-land', text: 'Bundesland des Wohnsitzes'}), land), el('div', {klasse: 'f'}, el('label', {for: 'sv-grund', text: 'Grund'}), grund)), bl, el('div', {klasse: 'knoepfe rechts'}, m, b1, b2)); neu(); }
+    if (!['sv', 'svl'].includes(akOffen)) zeige(); }
   // Eintrag im gespeicherten SCHUFA-Check, der zu den Beteiligten eines Falls passt
   const checkZu = f => { if (!check) return null; const ws = [f.gegenueber, ...f.beteiligte.map(b => b.name)].map(wort1).filter(Boolean); const i = (check.ergebnis || []).findIndex(r => ws.includes(wort1(r.partner))); return i < 0 ? null : check.ergebnis[i]; };
   const fallZu = partner => { const w = wort1(partner); return w ? akte.find(g => g.bereich === 'inkasso' && [g.gegenueber, ...g.beteiligte.map(b => b.name)].map(wort1).includes(w)) : null; };
@@ -688,6 +709,13 @@
           w.b_wer ? (w.ton === 'sachlich' ? 'Bitte teilen Sie mir außerdem mit' : 'Teilen Sie mir außerdem mit') + ', wer den Eintrag wann und mit welchem Inhalt gemeldet hat und an wen Sie ihn weitergegeben haben (Art. 15 Abs. 1 DSGVO).' : null,
           'Ich erwarte Ihre Antwort innerhalb eines Monats (Art. 12 Abs. 3 DSGVO).' + (w.ton === 'scharf' ? ' Andernfalls wende ich mich an die zuständige Datenschutz-Aufsichtsbehörde (Art. 77 DSGVO) und lasse mich anwaltlich beraten. Schadensersatz nach Art. 82 DSGVO behalte ich mir vor.' : w.ton === 'bestimmt' ? ' Andernfalls wende ich mich an die zuständige Datenschutz-Aufsichtsbehörde (Art. 77 DSGVO).' : ''),
           w.b_anlagen && anlagen.length ? 'Anlagen (in Kopie):\n' + anlagen.map(x => '– ' + x).join('\n') : null, 'Mit freundlichen Grüßen', '\n' + name].filter(Boolean); }};
+    const gvPost = f.eintraege.filter(e => e.art === 'gericht' && /DR\s*II/i.test(e.az || '')).sort((a, b) => a.datum.localeCompare(b.datum)).pop(), glaeub = f.beteiligte.find(b => b.rolle === 'Gläubiger');
+    const svBrief = {kurz: 'Antrag auf Löschung aus dem Schuldnerverzeichnis', knopf: 'Antrag auf Löschung',
+      hinweis: an('Erst die eigene Auskunft im Vollstreckungsportal holen: Ohne Eintrag ist der Antrag unnötig. Die Anleitung steht unter „SCHUFA & Co.“. Viele Vollstreckungsgerichte haben ein eigenes Formular mit denselben Angaben. Ob die Voraussetzungen für eine Löschung vorliegen, können und dürfen wir nicht beurteilen.'),
+      felder: [{id: 'land', titel: 'Bundesland des Wohnsitzes', wert: '', optionen: [['', 'Bitte wählen'], ...ZENVG.map(g => [g[0], g[1]])]}, {id: 'grund', titel: 'Grund', wert: 'bezahlt', optionen: [['bezahlt', 'Der Gläubiger ist vollständig bezahlt'], ['wegfall', 'Der Grund der Eintragung fehlt oder ist weggefallen'], ['aufgehoben', 'Die Eintragungsanordnung ist aufgehoben oder ausgesetzt']]}, {id: 'anordnung', titel: 'Eintragungsanordnung vom', typ: 'date', wert: ''}, {id: 'text', titel: an('Nur bei „weggefallen“: Was ist weggefallen? In eigenen Worten'), wert: '', breit: true}],
+      teile: w => svAntrag(absender, name, bd.ort, dt(heute), {land: w.land, grund: w.grund, anordnung: w.anordnung ? de(w.anordnung) : '', text: (w.text || '').trim(), geb: bd.geburtsdatum ? de(bd.geburtsdatum) : '',
+        glaeubiger: glaeub ? glaeub.name : '', vertreter: gegen.name && (!glaeub || wort1(glaeub.name) !== wort1(gegen.name)) ? gegen.name + (gegen.az ? ' (Zeichen ' + azListe(gegen.az)[0] + ')' : '') : '',
+        gv: gvPost ? (gvPost.von || '') : '', az: gvPost ? (azListe(gvPost.az).find(x => /DR\s*II/i.test(x)) || '') : '', nachweise: anlagen.filter(x => !/^mein Schreiben/.test(x))})};
     if (wege){ const zahl = f.eintraege.filter(e => e.art === 'zahlung').reduce((x, e) => x + (e.betrag || 0), 0), lg = wege.lg;
       const orient = 'Zur Orientierung aus der Akte: eingetragene Zahlungen ' + euro(zahl) + (f.forderung ? ', Hauptforderung ' + euro(f.forderung) : '') + '.';
       // Eigene Schreiben an diese Stelle, auf die laut Akte nichts kam, und Zahlungen vor der ersten Gerichtspost: beides steht als Tatsache im Brief
@@ -729,7 +757,7 @@
         {kurz: 'Beschwerde bei der Aufsicht', knopf: 'Beschwerde schreiben', hinweis: 'Für Inkassounternehmen ist das Bundesamt für Justiz die Aufsicht. Geht es um eine Anwaltskanzlei, ist die Rechtsanwaltskammer zuständig; dann die Anschrift nach dem Kopieren ändern. Die Beschwerde ersetzt keinen anwaltlichen Rat und bringt kein Geld zurück.',
           felder: [{id: 'grund', titel: an('Was ist aus {deiner|Ihrer} Sicht falsch gelaufen? In eigenen Worten'), wert: '', breit: true}], teile: w => [absender, 'Bundesamt für Justiz\nAufsicht über Rechtsdienstleister\n53094 Bonn', (bd.ort || '[Ort]') + ', ' + dt(heute), 'Beschwerde über ' + (gegen.name || f.gegenueber || '[Unternehmen]') + (gegen.az ? ', dortiges Zeichen ' + azListe(gegen.az)[0] : ''), 'Sehr geehrte Damen und Herren,',
             'hiermit beschwere ich mich über das Vorgehen von ' + (gegen.name || f.gegenueber || '[Unternehmen]') + ' in einer Forderungssache gegen mich.', (w.grund.trim() || '[Begründung]'),
-            'Die Unterlagen füge ich in Kopie bei. Ich bitte Sie, den Vorgang zu prüfen und mir das Ergebnis mitzuteilen.', 'Mit freundlichen Grüßen', '\n' + name]}, akBrief]; }
+            'Die Unterlagen füge ich in Kopie bei. Ich bitte Sie, den Vorgang zu prüfen und mir das Ergebnis mitzuteilen.', 'Mit freundlichen Grüßen', '\n' + name]}, akBrief, svBrief]; }
     const aus = [];
     const le = letzterEigener(f);
     if (le && le.ueber) aus.push({kurz: 'Erinnerung', knopf: 'Erinnerung schreiben', toene: 'bestimmt', teile: w => blatt((w.ton === 'scharf' ? 'Letzte Erinnerung' : 'Erinnerung') + ' an mein Schreiben vom ' + de(le.d), [
@@ -750,7 +778,7 @@
       'Sie machen gegen mich eine Forderung in Höhe von ' + eur(w.forderung) + ' geltend. Den gesamten Betrag kann ich nicht aufbringen. ' + (w.grund.trim() || '[Begründung]'),
       'Um die Sache abzuschließen, schlage ich Ihnen folgenden Vergleich vor: Ich zahle insgesamt ' + eur(w.summe) + ' in monatlichen Raten von ' + eur(w.rate) + ', die erste Rate am ' + tagDe(w.beginn) + ', die weiteren jeweils einen Monat später. Mit der letzten Rate sind alle Ansprüche aus dieser Sache einschließlich Zinsen und Kosten abgegolten.',
       'Solange ich die Raten zahle, berechnen Sie keine weiteren Zinsen und Kosten und leiten keine gerichtlichen Schritte ein. Bitte stimmen Sie dem Vorschlag schriftlich zu.'].concat(schluss))});
-    aus.push(akBrief);
+    aus.push(akBrief); if (f.eintraege.some(e => e.art === 'gericht')) aus.push(svBrief);
     return aus;
   }
   function folgebriefe(f){
@@ -834,6 +862,21 @@
     {k: 'crif', name: 'CRIF GmbH', zeilen: 'Team Selbstauskunft\nFriesenweg 4, Haus 13\n22763 Hamburg', wort: 'Selbstauskunft'},
     {k: 'boniversum', name: 'Creditreform Boniversum GmbH', zeilen: 'Consumer Service\nHammfelddamm 13\n41460 Neuss', wort: 'Selbstauskunft', zusatz: 'Gehört seit 2025 zu Experian.'},
     {k: 'infoscore', name: 'infoscore Consumer Data GmbH', zeilen: 'Abteilung Datenschutz\nRheinstraße 99\n76532 Baden-Baden', wort: 'Selbstauskunft', zusatz: 'Gehört zu Experian.', netz: 'https://www.experian.de/selbstauskunft'}];
+  // Zentrale Vollstreckungsgerichte der Länder (führen das Schuldnerverzeichnis). Die Anschrift steht im Vollstreckungsportal unter „Kontakt“.
+  const ZENVG = [['BW', 'Baden-Württemberg', 'Amtsgericht Karlsruhe'], ['BY', 'Bayern', 'Amtsgericht Hof'], ['BE', 'Berlin', 'Amtsgericht Mitte'], ['BB', 'Brandenburg', 'Amtsgericht Nauen'], ['HB', 'Bremen', 'Amtsgericht Bremerhaven'], ['HH', 'Hamburg', 'Amtsgericht Hamburg'],
+    ['HE', 'Hessen', 'Amtsgericht Hünfeld'], ['MV', 'Mecklenburg-Vorpommern', 'Amtsgericht Neubrandenburg'], ['NI', 'Niedersachsen', 'Amtsgericht Goslar'], ['NW', 'Nordrhein-Westfalen', 'Amtsgericht Hagen'], ['RP', 'Rheinland-Pfalz', 'Amtsgericht Kaiserslautern'], ['SL', 'Saarland', 'Amtsgericht Saarbrücken'],
+    ['SN', 'Sachsen', 'Amtsgericht Zwickau'], ['ST', 'Sachsen-Anhalt', 'Amtsgericht Dessau-Roßlau'], ['SH', 'Schleswig-Holstein', 'Amtsgericht Schleswig'], ['TH', 'Thüringen', 'Amtsgericht Meiningen']];
+  // Antrag auf vorzeitige Löschung aus dem Schuldnerverzeichnis (§ 882e Abs. 3 ZPO), aufgebaut wie das Formular der Vollstreckungsgerichte
+  const svAntrag = (absender, name, ort, datum, o) => { const g = ZENVG.find(x => x[0] === o.land);
+    return [absender, (g ? g[2] + '\nZentrales Vollstreckungsgericht ' + g[1] : 'Zentrales Vollstreckungsgericht\n[Ihres Bundeslandes]') + '\n[Anschrift: vollstreckungsportal.de, Kontakt]', (ort || '[Ort]') + ', ' + datum,
+      'Antrag auf vorzeitige Löschung aus dem Schuldnerverzeichnis nach § 882e Abs. 3 ZPO', 'Sehr geehrte Damen und Herren,',
+      'in der Zwangsvollstreckungssache ' + (o.glaeubiger || '[Gläubiger]') + (o.vertreter ? ', vertreten durch ' + o.vertreter : '') + ', gegen mich beantrage ich die vorzeitige Löschung der Eintragung im Schuldnerverzeichnis. Die Eintragung beruht auf der Eintragungsanordnung vom ' + (o.anordnung || '[Datum der Eintragungsanordnung]') + ', Gerichtsvollzieher/in ' + (o.gv || '[Name]') + ', Aktenzeichen ' + (o.az || '[DR II …]') + '.',
+      'Geboren bin ich am ' + (o.geb || '[Geburtsdatum]') + '.',
+      o.grund === 'wegfall' ? 'Grund: Der Eintragungsgrund fehlt oder ist weggefallen (§ 882e Abs. 3 Nr. 2 ZPO). ' + (o.text || '[Begründung]')
+        : o.grund === 'aufgehoben' ? 'Grund: Die Eintragungsanordnung ist aufgehoben oder einstweilen ausgesetzt (§ 882e Abs. 3 Nr. 3 ZPO). Eine Ausfertigung der vollstreckbaren Entscheidung füge ich bei.'
+        : 'Grund: Der Gläubiger ist vollständig befriedigt (§ 882e Abs. 3 Nr. 1 ZPO).',
+      'Als Nachweise füge ich bei:\n' + ((o.nachweise && o.nachweise.length) ? o.nachweise : ['[Bestätigung des Gläubigers oder des Gerichtsvollziehers über die vollständige Zahlung, Zahlungsbelege, entwerteter Titel]']).map(x => '– ' + x).join('\n'),
+      'Bitte bestätigen Sie mir die Löschung schriftlich.', 'Mit freundlichen Grüßen', '\n' + name]; };
   const wort1 = t => ((t || '').toLowerCase().match(/[a-zäöüß]{3,}/) || [''])[0], gegenGleich = (a, b) => { const x = wort1(gegenVon(a)), y = wort1(gegenVon(b)); return !x || !y || x === y; };
   const doppelt = (a, b) => a.art === b.art && !!a.datum && a.datum === b.datum && (a.betrag || 0) === (b.betrag || 0) && gegenGleich(a, b) && (a.art === 'zahlung' || a.art === 'rechnung' || (!azListe(a.az).length && !azListe(b.az).length ? (a.titel || '').slice(0, 12).toLowerCase() === (b.titel || '').slice(0, 12).toLowerCase() : azListe(a.az).some(x => azListe(b.az).some(y => azGleich(x, y)))));
   const doppelteIn = f => { const weg = []; f.eintraege.forEach((e, i) => { if (f.eintraege.slice(0, i).some(v => !weg.includes(v) && doppelt(v, e))) weg.push(e); }); return weg; };
@@ -1241,6 +1284,7 @@
         weg('Aufforderung zur Rückzahlung mit Frist', an('Rückzahlung bis zu einem festen Tag verlangen, sonst Übergabe an einen Rechtsanwalt. Betrag, Frist und Ton {wählst du|wählen Sie} selbst.'), folgeKn[0]),
         weg('Beschwerde bei der Aufsicht', 'Für Inkassounternehmen ist das Bundesamt für Justiz zuständig.', folgeKn[1]),
         weg('Bei SCHUFA und Co. selbst nachsehen', an('Die kostenlose Datenkopie zeigt, ob die Forderung dort gemeldet ist. Im SCHUFA-Check {siehst du|sehen Sie}, was dort steht und welche Briefe an die Auskunftei dazu bereitliegen.'), el('span', {klasse: 'knoepfe'}, kp('Zum SCHUFA-Check', () => { location.hash = '#schufa'; }), folgeKn[2])),
+        weg('Schuldnerverzeichnis prüfen', an('War ein Gerichtsvollzieher beteiligt, kann ein Eintrag im amtlichen Schuldnerverzeichnis stehen. Die Anleitung zur kostenlosen Auskunft steht unter „SCHUFA & Co.“. Steht dort etwas, liegt hier der Antrag auf Löschung bereit.'), el('span', {klasse: 'knoepfe'}, kp('Zur Anleitung', () => { akOffen = 'sv'; location.hash = '#schufa'; zeichneAuskunfteien(); }), folgeKn[3])),
         weg('Anwalt oder Schuldnerberatung', an('Die ganze Akte als PDF mitgeben. Wer wenig Geld hat, kann beim Amtsgericht einen Beratungshilfeschein beantragen.'), kp('Akte als PDF', () => { if (fallAuf !== 'pdf') bPdf.click(); else pdfBox.scrollIntoView({block: 'nearest', behavior: 'smooth'}); })),
         weg('Abwarten oder abschließen', an('Nichts weiter tun. Kommt noch Post, unten hochladen. Ist für {dich|Sie} alles erledigt, den Fall abschließen.'), kp('Fall abschließen', () => bZu.click()))), bZurueck); }
     if (s.anwalt){ const b = el('button', {type: 'button', klasse: 'gross', text: 'Akte als PDF erstellen'}); b.addEventListener('click', () => { if (fallAuf !== 'pdf') bPdf.click(); else pdfBox.scrollIntoView({block: 'nearest', behavior: 'smooth'}); }); kn.append(b); }
