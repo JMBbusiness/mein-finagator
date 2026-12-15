@@ -427,3 +427,21 @@ form.vform .anhang small{display:inline}
 ul.anhaenge{list-style:none;margin:.35rem 0 0;padding:0}
 ul.anhaenge li{margin:.15rem 0}
 ul.anhaenge li::before{content:"📎 "}
+/* Startseite vor der Anmeldung: ein Logo oben, alles mittig, Karten ohne Bild mit goldener Linie */
+html:not(.drin) .kopf{flex-direction:column;gap:8px;padding:18px 16px 16px;text-align:center}
+html:not(.drin) .kopf>img{width:58px;height:58px}
+html:not(.drin) .kopf h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+html:not(.drin) .kopf .marke{color:var(--band-ink);font-size:11px;letter-spacing:.14em}
+#offen{display:flex;flex-direction:column;gap:16px}
+#offen .karten{grid-template-columns:1fr}
+#offen section{border-top:3px solid var(--gold);text-align:center;padding:18px 16px 16px}
+#offen .stich{margin:0 0 2px;font:700 11px var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+#offen section>h2{font-size:21px;padding:0;border:0}
+#offen .inhalt{padding:8px 0 12px;align-items:center}
+#offen .inhalt .f{width:100%;max-width:320px!important;text-align:left}
+#offen .aktionen{justify-content:center;padding:0;border:0;background:none}
+#offen .aktionen .knopf,#offen .aktionen button{flex:1 1 100%;text-align:center;justify-content:center}
+#offen .aktionen button.zweit{flex:1 1 40%}
+#offen .aktionen button.zweit+button{flex:1 1 40%}
+@media (min-width:700px){#offen .karten{grid-template-columns:1fr 1fr}}
+html:not(.drin) .fuss{justify-content:center}

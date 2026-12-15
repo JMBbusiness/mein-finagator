@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein Financial Navigator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=30516e62e8">
+<link rel="stylesheet" href="/seite.css?v=674059d814">
+<script>try{if(localStorage.getItem("fn-drin"))document.documentElement.classList.add("drin")}catch(e){}</script>
 </head>
 <body>
 <main>
@@ -34,17 +35,20 @@
 <div id="offen" class="ansicht">
 <div class="karten">
 <section class="karte">
+  <p class="stich">Kostenlos</p>
   <h2>SCHUFA-Check</h2>
-  <div class="inhalt"><img class="nur-hell" src="/logo/schufahelp-emblem-hell.svg" alt="SchufaHelp"><img class="nur-dunkel" src="/logo/schufahelp-emblem-dunkel.svg" alt="SchufaHelp"><p>Kostenlos prüfen, welche Einträge weg können, welche noch laufen und was sich tun lässt.</p></div>
+  <div class="inhalt"><p>Kostenlos prüfen, welche Einträge weg können, welche noch laufen und was sich tun lässt.</p></div>
   <div class="aktionen"><a class="knopf" href="/schufahelp/">SCHUFA-Check starten</a></div>
 </section>
 <section class="karte">
+  <p class="stich">Demnächst</p>
   <h2>INKASSO-Check</h2>
-  <div class="inhalt"><img class="nur-hell" src="/logo/inkassohelp-emblem-hell.svg" alt="InkassoHelp"><img class="nur-dunkel" src="/logo/inkassohelp-emblem-dunkel.svg" alt="InkassoHelp"><p>Prüfen, ob eine Inkasso-Forderung berechtigt ist und welche Kosten verlangt werden dürfen.</p></div>
+  <div class="inhalt"><p>Prüfen, ob eine Inkasso-Forderung berechtigt ist und welche Kosten verlangt werden dürfen.</p></div>
   <div class="aktionen"><span class="bald">In Vorbereitung</span></div>
 </section>
 </div>
 <section id="konto" aria-labelledby="h-konto">
+  <p class="stich">Für Kunden</p>
   <h2 id="h-konto">Anmelden</h2>
   <div id="k-aus" class="inhalt"><p>Der Kundenbereich mit Briefen und Akte ist in Vorbereitung. Die Anmeldung läuft später über die E-Mail-Adresse, ohne Passwort.</p></div>
   <form id="k-mail" hidden novalidate>
@@ -301,7 +305,7 @@
   function fuelle(){
     const du = ich.anrede === 'du', name = du ? ich.vorname : ich.vorname + ' ' + ich.nachname;
     try { localStorage.setItem('fn-anrede', ich.anrede); } catch(e){}
-    $('kopf-marke').textContent = 'Mein Bereich';
+    $('kopf-marke').textContent = 'Mein Bereich'; try { localStorage.setItem('fn-drin', '1'); } catch(e){} document.documentElement.classList.add('drin');
     $('admin-leiste').hidden = !ich.admin;
     document.querySelectorAll('.nur-verwalter').forEach(x => { x.hidden = !ich.admin; });
     $('vertretung').hidden = !ich.vertretung; $('vertretung-text').innerHTML = ''; $('vertretung-text').append(el('b', {text: 'Kundenkonto: ' + (ich.vorname + ' ' + ich.nachname).trim() + '.'}), ' Alles, was Sie hier eintragen, liegt im Konto dieses Kunden.');
@@ -1206,7 +1210,7 @@
     ich = a.ok && a.d.angemeldet ? a.d : null;
     $('offen').hidden = !!ich; $('bereich').hidden = !ich; $('ich').hidden = !ich;
     if (!ich){
-      $('kopf-marke').textContent = 'Financial Navigator';
+      $('kopf-marke').textContent = 'Financial Navigator'; try { localStorage.removeItem('fn-drin'); } catch(e){} document.documentElement.classList.remove('drin');
       return zeig(a.ok && a.d.bereit ? 'k-mail' : 'k-aus');
     }
     const c = await ruf('check'); check = c.ok && c.d.check ? c.d.check : null;
