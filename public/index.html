@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein Financial Navigator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=f77bdeec57">
+<link rel="stylesheet" href="/seite.css?v=2590451887">
 </head>
 <body>
 <main>
@@ -91,13 +91,18 @@
 </div>
 
 <div class="ansicht" id="v-check" hidden>
-  <section><h2 tabindex="-1">Mein SCHUFA-Check</h2>
+  <div class="drei" id="sc-kacheln"></div>
+  <section id="sc-check"><h2 tabindex="-1">Mein SCHUFA-Check</h2>
     <div class="inhalt"><p id="c-text"></p><div class="kacheln" id="c-kacheln"></div><ul class="eintraege" id="c-liste"></ul></div>
     <div class="aktionen"><p class="status" id="c-status" role="status"></p><button type="button" class="zweit" id="c-loeschen" hidden>Gespeicherten Check löschen</button><a class="knopf" href="/schufahelp/" id="c-oeffnen">Check öffnen</a></div>
   </section>
-  <section id="auskunfteien"><h2>SCHUFA &amp; Co.: die Auskunfteien</h2>
+  <section id="auskunfteien"><h2 tabindex="-1">Auskunfteien</h2>
     <div class="inhalt"><p id="ak-text"></p><ul class="auskunfteien" id="ak-liste"></ul><div class="folge" id="ak-brief" hidden></div>
     <p class="klein">Die Auskunft ist einmal im Jahr kostenlos (Art. 15 DSGVO). Sie heißt bei der SCHUFA „Datenkopie“, bei den anderen „Selbstauskunft“. Kostenpflichtige Angebote wie eine „Bonitätsauskunft“ sind dafür nicht nötig. Anschriften Stand Dezember 2026, bitte vor dem Absenden auf der Seite der Auskunftei prüfen. Der SCHUFA-Check liest bisher nur die Datenkopie der SCHUFA.</p></div>
+  </section>
+  <section id="vportal"><h2 tabindex="-1">Vollstreckungsportal</h2>
+    <div class="inhalt"><p>Das amtliche Schuldnerverzeichnis der Gerichte. Hier steht, wer die Vermögensauskunft abgegeben oder verweigert hat. Auskunfteien übernehmen diese Einträge. <a href="https://www.vollstreckungsportal.de" target="_blank" rel="noopener">vollstreckungsportal.de</a></p>
+    <ul class="auskunfteien" id="vp-liste"></ul><div class="folge" id="vp-brief" hidden></div></div>
   </section>
 </div>
 
@@ -639,8 +644,18 @@
   const el = (tag, attr, ...kinder) => { const e = document.createElement(tag); for (const k in (attr || {})){ if (k === 'text') e.textContent = attr[k]; else if (k === 'klasse') e.className = attr[k]; else e.setAttribute(k, attr[k]); } e.append(...kinder.filter(x => x !== null && x !== undefined)); return e; };
   const feld = (id, titel, typ, wert, breite) => { const i = el('input', {type: typ, id}); i.value = wert || ''; const f = el('div', {klasse: 'f'}, el('label', {for: id, text: titel}), i); if (breite) f.style.maxWidth = breite; return [f, i]; };
   async function akteRuf(pfad, daten, meldung, wo){ const a = await ruf(pfad, daten); if (!a.ok){ (wo || $('akte-meld')).textContent = a.d.fehler === 'datei' ? 'Die Datei konnte nicht abgelegt werden. Möglich sind PDF, JPG und PNG bis 8 MB.' : a.d.fehler === 'voll' ? 'Mehr geht hier nicht: Die Grenze für diesen Bereich ist erreicht.' : fehler(a); return false; } akte = a.d.faelle; fuelle(); $('akte-meld').textContent = meldung; return true; }
-  let akOffen = '';
-  function zeichneAuskunfteien(){
+  let akOffen = '', scOffen = null;
+  // Die drei Teile von „SCHUFA & Co.“ als Kacheln; der gewählte klappt darunter auf
+  function zeichneSchufaCo(){ if (scOffen === null) scOffen = check ? 'check' : '';
+    $('bereich').dataset.sc = scOffen; const k = $('sc-kacheln'); k.textContent = '';
+    const n = check ? (check.ergebnis || []).length : 0;
+    [['check', 'Kostenlos', 'SCHUFA-Check', 'Datenkopie hochladen, Einträge prüfen, passende Briefe erhalten.', check ? 'Check vom ' + tag(ich.check_stand) + ', ' + (n === 1 ? 'ein Eintrag' : n + ' Einträge') : 'Noch kein Check gespeichert'],
+     ['ak', '4 Stellen', 'Auskunfteien', 'SCHUFA, CRIF, Boniversum, infoscore: Anschrift und fertiger Brief für die kostenlose Auskunft.', ''],
+     ['vp', 'Amtliches Register', 'Vollstreckungsportal', 'Schuldnerverzeichnis: Anleitung zur eigenen Auskunft und Antrag auf Löschung.', '']].forEach(([id, stich, titel, text, stand]) => { const auf = scOffen === id;
+      const b = id === 'check' && !check && !ich.briefpaket ? el('a', {klasse: 'knopf', href: '/schufahelp/', text: 'Check starten'}) : el('button', {type: 'button', klasse: auf ? 'zweit' : '', 'aria-expanded': String(auf), 'aria-controls': {check: 'sc-check', ak: 'auskunfteien', vp: 'vportal'}[id], text: auf ? 'Geöffnet' : 'Öffnen'});
+      if (b.tagName === 'BUTTON') b.addEventListener('click', () => { scOffen = auf ? '' : id; zeichneSchufaCo(); if (scOffen){ const z = $({check: 'sc-check', ak: 'auskunfteien', vp: 'vportal'}[id]); z.scrollIntoView({block: 'nearest', behavior: 'smooth'}); } });
+      k.append(el('div', {klasse: 'kachel3' + (auf ? ' auf' : '')}, el('div', {}, el('span', {klasse: 'stich', text: stich}), el('b', {text: titel}), el('p', {text: text}), stand ? el('span', {klasse: 'stand', text: stand}) : null), b)); }); }
+  function zeichneAuskunfteien(){ zeichneSchufaCo();
     const bd = ich.briefdaten || {}, name = (ich.vorname + ' ' + ich.nachname).trim(), liste = $('ak-liste'), box = $('ak-brief'); liste.textContent = '';
     $('ak-text').textContent = an('Neben der SCHUFA speichern auch andere Auskunfteien Daten über {dich|Sie}. Wer wissen will, was wo steht, fragt bei jeder einzeln nach. Hier {findest du|finden Sie} die Anschriften und den fertigen Brief.');
     const dt = d => d.toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric'});
@@ -657,11 +672,12 @@
     AUSKUNFTEIEN.forEach(a => { const b = el('button', {type: 'button', klasse: 'zweit', text: 'Brief für die ' + a.wort, 'aria-expanded': String(akOffen === a.k)});
       b.addEventListener('click', () => { akOffen = akOffen === a.k ? '' : a.k; zeichneAuskunfteien(); if (akOffen) box.scrollIntoView({block: 'nearest', behavior: 'smooth'}); });
       liste.append(el('li', {}, el('div', {}, el('b', {text: a.name}), el('span', {klasse: 'klein', text: a.zeilen.replace(/\n/g, ' · ') + (a.zusatz ? ' · ' + a.zusatz : '')}), a.netz ? el('a', {klasse: 'klein', href: a.netz, target: '_blank', rel: 'noopener', text: 'Online beantragen'}) : null), b)); });
-    { const kn = (k, t) => { const b = el('button', {type: 'button', klasse: 'zweit', text: t, 'aria-expanded': String(akOffen === k)}); b.addEventListener('click', () => { akOffen = akOffen === k ? '' : k; zeichneAuskunfteien(); if (akOffen) box.scrollIntoView({block: 'nearest', behavior: 'smooth'}); }); return b; };
-      liste.append(el('li', {}, el('div', {}, el('b', {text: 'Schuldnerverzeichnis (Vollstreckungsportal)'}), el('span', {klasse: 'klein', text: 'Das amtliche Register der Gerichte. Hier steht, wer die Vermögensauskunft abgegeben oder verweigert hat. Auskunfteien übernehmen diese Einträge.'}), el('a', {klasse: 'klein', href: 'https://www.vollstreckungsportal.de', target: '_blank', rel: 'noopener', text: 'vollstreckungsportal.de'})),
-        el('span', {klasse: 'knoepfe'}, kn('sv', 'Anleitung'), kn('svl', 'Antrag auf Löschung')))); }
-    if (akOffen === 'sv'){ box.hidden = false; box.textContent = '';
-      box.append(el('span', {klasse: 'etikett', text: 'So kommt man an die eigene Auskunft'}), el('ol', {klasse: 'anleitung'},
+    const vbox = $('vp-brief'), vl = $('vp-liste'); vl.textContent = ''; vbox.hidden = true; vbox.textContent = '';
+    { const kn = (k, t) => { const b = el('button', {type: 'button', klasse: 'zweit', text: t, 'aria-expanded': String(akOffen === k)}); b.addEventListener('click', () => { akOffen = akOffen === k ? '' : k; zeichneAuskunfteien(); if (akOffen) $('vp-brief').scrollIntoView({block: 'nearest', behavior: 'smooth'}); }); return b; };
+      vl.append(el('li', {}, el('div', {}, el('b', {text: 'Eigene Auskunft holen'}), el('span', {klasse: 'klein', text: 'Anleitung in sechs Schritten. Die Auskunft über die eigene Person ist kostenlos.'})), kn('sv', 'Anleitung')),
+        el('li', {}, el('div', {}, el('b', {text: 'Eintrag löschen lassen'}), el('span', {klasse: 'klein', text: 'Antrag auf vorzeitige Löschung nach § 882e Abs. 3 ZPO.'})), kn('svl', 'Antrag'))); }
+    if (akOffen === 'sv'){ vbox.hidden = false;
+      vbox.append(el('span', {klasse: 'etikett', text: 'So kommt man an die eigene Auskunft'}), el('ol', {klasse: 'anleitung'},
         el('li', {}, el('b', {text: 'Registrieren. '}), 'Auf vollstreckungsportal.de „Registrierung Auskunft“ wählen. Namen so eintragen wie im Ausweis, mit allen Vornamen. Die E-Mail-Adresse wird der Benutzername; Groß- und Kleinschreibung merken.'),
         el('li', {}, el('b', {text: 'Auf die PIN warten. '}), 'Die Freischaltungs-PIN kommt per Post. Ist sie nach zehn Werktagen nicht da, beim Zentralen Vollstreckungsgericht des eigenen Bundeslandes nachfragen. Schneller geht es mit einem Personalausweis mit Online-Funktion und der AusweisApp.'),
         el('li', {}, el('b', {text: 'Freischalten. '}), 'Den Link aus der E-Mail öffnen, PIN eintragen, ein Kennwort vergeben. Das muss innerhalb von drei Monaten geschehen, sonst wird die Registrierung gelöscht.'),
@@ -669,16 +685,16 @@
         el('li', {}, el('b', {text: 'Speichern. '}), 'Das Ergebnis als PDF sichern. Die Auskunft über die eigene Person ist kostenlos. Braucht man sie zur Vorlage bei Dritten, etwa beim Vermieter oder Gewerbeamt, ist ein anderer Einsichtsgrund zu wählen, und es fallen 4,50 € an.'),
         el('li', {}, el('b', {text: 'Steht etwas drin? '}), 'Ein Eintrag wird nach drei Jahren von selbst gelöscht. Früher geht es auf Antrag, wenn der Gläubiger vollständig bezahlt ist oder der Grund der Eintragung weggefallen ist. Den Antrag gibt es hier unter „Antrag auf Löschung“.')),
         el('p', {klasse: 'klein', text: 'Ablauf nach der Benutzerhilfe des Portals und den Angaben der Justizverwaltungen, Stand Dezember 2026. Die Masken können leicht abweichen.'})); }
-    if (akOffen === 'svl'){ box.hidden = false; box.textContent = ''; const dt = d => d.toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric'});
+    if (akOffen === 'svl'){ vbox.hidden = false; const dt = d => d.toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric'});
       const land = el('select', {id: 'sv-land'}, el('option', {value: '', text: 'Bitte wählen'}), ...ZENVG.map(g => el('option', {value: g[0], text: g[1]}))), grund = el('select', {id: 'sv-grund'}, el('option', {value: 'bezahlt', text: 'Der Gläubiger ist vollständig bezahlt'}), el('option', {value: 'wegfall', text: 'Der Grund der Eintragung fehlt oder ist weggefallen'}), el('option', {value: 'aufgehoben', text: 'Die Eintragungsanordnung ist aufgehoben oder ausgesetzt'}));
       const m = el('p', {klasse: 'status', role: 'status'}), b1 = el('button', {type: 'button', klasse: 'zweit', text: 'Text kopieren'}), b2 = el('button', {type: 'button', text: 'Drucken'}); let bl = el('div');
       const teile = () => svAntrag([name, bd.strasse || '[Straße und Hausnummer]', (bd.plz && bd.ort) ? bd.plz + ' ' + bd.ort : '[Postleitzahl und Ort]'].join('\n'), name, bd.ort, dt(new Date()), {land: land.value, grund: grund.value, geb: bd.geburtsdatum ? de(bd.geburtsdatum) : ''});
       const neu = () => { const n = blattAus(teile()); bl.replaceWith(n); bl = n; m.textContent = ''; }; land.addEventListener('change', neu); grund.addEventListener('change', neu);
       b1.addEventListener('click', async () => { try { await navigator.clipboard.writeText(teile().join('\n\n')); m.textContent = 'Der Text ist kopiert. Die Angaben in eckigen Klammern bitte ergänzen.'; } catch(e){ m.textContent = 'Kopieren hat nicht funktioniert. Bitte den Text markieren und von Hand kopieren.'; } });
       b2.addEventListener('click', () => { $('druckblatt').innerHTML = blattAus(teile()).innerHTML; document.body.classList.add('druck'); window.print(); });
-      box.append(el('span', {klasse: 'etikett', text: 'Antrag auf vorzeitige Löschung aus dem Schuldnerverzeichnis'}), el('p', {klasse: 'klein warnzeile', text: an('Erst die eigene Auskunft holen: Ohne Eintrag ist der Antrag unnötig. Viele Vollstreckungsgerichte haben ein eigenes Formular mit denselben Angaben. Ob die Voraussetzungen für eine Löschung vorliegen, können und dürfen wir nicht beurteilen. Gibt es zu der Sache einen INKASSO-Fall in der Akte, liegt der Antrag dort mit {deinen|Ihren} Daten vorausgefüllt.')}),
+      vbox.append(el('span', {klasse: 'etikett', text: 'Antrag auf vorzeitige Löschung aus dem Schuldnerverzeichnis'}), el('p', {klasse: 'klein warnzeile', text: an('Erst die eigene Auskunft holen: Ohne Eintrag ist der Antrag unnötig. Viele Vollstreckungsgerichte haben ein eigenes Formular mit denselben Angaben. Ob die Voraussetzungen für eine Löschung vorliegen, können und dürfen wir nicht beurteilen. Gibt es zu der Sache einen INKASSO-Fall in der Akte, liegt der Antrag dort mit {deinen|Ihren} Daten vorausgefüllt.')}),
         el('div', {klasse: 'reihe'}, el('div', {klasse: 'f'}, el('label', {for: 'sv-land', text: 'Bundesland des Wohnsitzes'}), land), el('div', {klasse: 'f'}, el('label', {for: 'sv-grund', text: 'Grund'}), grund)), bl, el('div', {klasse: 'knoepfe rechts'}, m, b1, b2)); neu(); }
-    if (!['sv', 'svl'].includes(akOffen)) zeige(); }
+    zeige(); }
   // Eintrag im gespeicherten SCHUFA-Check, der zu den Beteiligten eines Falls passt
   const checkZu = f => { if (!check) return null; const ws = [f.gegenueber, ...f.beteiligte.map(b => b.name)].map(wort1).filter(Boolean); const i = (check.ergebnis || []).findIndex(r => ws.includes(wort1(r.partner))); return i < 0 ? null : check.ergebnis[i]; };
   const fallZu = partner => { const w = wort1(partner); return w ? akte.find(g => g.bereich === 'inkasso' && [g.gegenueber, ...g.beteiligte.map(b => b.name)].map(wort1).includes(w)) : null; };
@@ -1283,8 +1299,8 @@
       kn.replaceWith(el('ol', {klasse: 'wege', id: 'wege'},
         weg('Aufforderung zur Rückzahlung mit Frist', an('Rückzahlung bis zu einem festen Tag verlangen, sonst Übergabe an einen Rechtsanwalt. Betrag, Frist und Ton {wählst du|wählen Sie} selbst.'), folgeKn[0]),
         weg('Beschwerde bei der Aufsicht', 'Für Inkassounternehmen ist das Bundesamt für Justiz zuständig.', folgeKn[1]),
-        weg('Bei SCHUFA und Co. selbst nachsehen', an('Die kostenlose Datenkopie zeigt, ob die Forderung dort gemeldet ist. Im SCHUFA-Check {siehst du|sehen Sie}, was dort steht und welche Briefe an die Auskunftei dazu bereitliegen.'), el('span', {klasse: 'knoepfe'}, kp('Zum SCHUFA-Check', () => { location.hash = '#schufa'; }), folgeKn[2])),
-        weg('Schuldnerverzeichnis prüfen', an('War ein Gerichtsvollzieher beteiligt, kann ein Eintrag im amtlichen Schuldnerverzeichnis stehen. Die Anleitung zur kostenlosen Auskunft steht unter „SCHUFA & Co.“. Steht dort etwas, liegt hier der Antrag auf Löschung bereit.'), el('span', {klasse: 'knoepfe'}, kp('Zur Anleitung', () => { akOffen = 'sv'; location.hash = '#schufa'; zeichneAuskunfteien(); }), folgeKn[3])),
+        weg('Bei SCHUFA und Co. selbst nachsehen', an('Die kostenlose Datenkopie zeigt, ob die Forderung dort gemeldet ist. Im SCHUFA-Check {siehst du|sehen Sie}, was dort steht und welche Briefe an die Auskunftei dazu bereitliegen.'), el('span', {klasse: 'knoepfe'}, kp('Zum SCHUFA-Check', () => { scOffen = check ? 'check' : 'ak'; location.hash = '#schufa'; zeichneAuskunfteien(); }), folgeKn[2])),
+        weg('Schuldnerverzeichnis prüfen', an('War ein Gerichtsvollzieher beteiligt, kann ein Eintrag im amtlichen Schuldnerverzeichnis stehen. Die Anleitung zur kostenlosen Auskunft steht unter „SCHUFA & Co.“. Steht dort etwas, liegt hier der Antrag auf Löschung bereit.'), el('span', {klasse: 'knoepfe'}, kp('Zur Anleitung', () => { scOffen = 'vp'; akOffen = 'sv'; location.hash = '#schufa'; zeichneAuskunfteien(); }), folgeKn[3])),
         weg('Anwalt oder Schuldnerberatung', an('Die ganze Akte als PDF mitgeben. Wer wenig Geld hat, kann beim Amtsgericht einen Beratungshilfeschein beantragen.'), kp('Akte als PDF', () => { if (fallAuf !== 'pdf') bPdf.click(); else pdfBox.scrollIntoView({block: 'nearest', behavior: 'smooth'}); })),
         weg('Abwarten oder abschließen', an('Nichts weiter tun. Kommt noch Post, unten hochladen. Ist für {dich|Sie} alles erledigt, den Fall abschließen.'), kp('Fall abschließen', () => bZu.click()))), bZurueck); }
     if (s.anwalt){ const b = el('button', {type: 'button', klasse: 'gross', text: 'Akte als PDF erstellen'}); b.addEventListener('click', () => { if (fallAuf !== 'pdf') bPdf.click(); else pdfBox.scrollIntoView({block: 'nearest', behavior: 'smooth'}); }); kn.append(b); }

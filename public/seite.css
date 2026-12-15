@@ -490,3 +490,21 @@ ol.wege>li .knoepfe{flex:none;display:flex;gap:6px;flex-wrap:wrap;justify-conten
 ol.anleitung{margin:6px 0;padding-left:1.4em;display:flex;flex-direction:column;gap:6px}
 ul.auskunfteien>li .knoepfe{flex:none;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 #ak-brief .reihe{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0}#ak-brief .reihe .f{flex:1 1 220px}
+/* SCHUFA & Co.: drei Kacheln, der gewählte Teil klappt darunter auf */
+.reiter a{white-space:nowrap}
+.drei{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.kachel3{background:var(--paper);border:1px solid var(--line);border-top:3px solid var(--gold);border-radius:8px;padding:14px 12px 12px;text-align:center;display:flex;flex-direction:column;gap:8px;position:relative}
+.kachel3>div{display:flex;flex-direction:column;gap:4px;flex:1}
+.kachel3 .stich{font:700 10.5px var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.kachel3 b{font:600 17px var(--body);color:var(--head)}
+.kachel3 p{margin:0;font-size:12.5px;color:var(--muted)}
+.kachel3 .stand{font-size:12px;color:var(--ink);margin-top:auto;padding-top:4px}
+.kachel3 button,.kachel3 .knopf{align-self:center;min-width:110px;text-align:center}
+.kachel3.auf{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.kachel3.auf::after{content:"";position:absolute;left:50%;bottom:-9px;width:16px;height:16px;background:var(--paper);border-right:2px solid var(--gold);border-bottom:2px solid var(--gold);transform:translateX(-50%) rotate(45deg)}
+#bereich:not([data-sc="check"]) #sc-check,#bereich:not([data-sc="check"]) #v-briefe{display:none}
+#bereich:not([data-sc="ak"]) #auskunfteien{display:none}
+#bereich:not([data-sc="vp"]) #vportal{display:none}
+#bereich[data-sc] #v-check section{border-color:var(--gold)}
+@media (max-width:640px){.drei{grid-template-columns:1fr;gap:8px}
+  .kachel3{flex-direction:row;text-align:left;align-items:center;gap:10px;padding:10px 12px}.kachel3 p{display:none}.kachel3.auf::after{display:none}.kachel3 button,.kachel3 .knopf{min-width:0}}
