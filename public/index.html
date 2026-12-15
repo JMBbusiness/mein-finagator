@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein Financial Navigator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=b150120229">
+<link rel="stylesheet" href="/seite.css?v=884c8961a2">
 </head>
 <body>
 <main>
@@ -596,7 +596,14 @@
     const eigen = [...f.briefe.map(b => b.verschickt), ...f.eintraege.filter(e => e.art === 'zahlung' || e.art === 'ausgang').map(e => e.datum)];
     const gerichtlich = f.stufe === 'gericht' || f.eintraege.some(e => e.art === 'gericht');
     const fristen = f.eintraege.filter(e => e.frist && !e.erledigt && (e.art === 'gericht' ? e.frist >= heute || !gerichtlich : e.art === 'eingang' && !gerichtlich && !eigen.some(d => d >= e.datum))).sort((a, b) => a.frist.localeCompare(b.frist)), nah = fristen[0];
+    // Letzte Post vom Gericht oder Gerichtsvollzieher: klingt sie nach Ende, fragt die App nach. Erst die Angabe des Nutzers ändert den Stand.
+    const gPost = f.eintraege.filter(e => e.art === 'gericht').sort((a, b) => a.datum.localeCompare(b.datum)), lg = gPost[gPost.length - 1];
+    if (gerichtlich && f.stufe === 'beendet'){ const l = letzterEigener(f), nach = l && (!lg || l.d >= lg.datum) ? l : null;
+      return {gruppe: nach && !nach.antwort && !nach.ueber ? 'laeuft' : 'handeln', farbe: nach && nach.ueber ? 'rot' : 'gelb', kurz:'Vollstreckung beendet', wege:true, lg, ueber: !!(nach && nach.ueber),
+        schritt: nach && nach.ueber ? 'Anwaltlichen Rat einholen' : nach && !nach.antwort ? 'Abwarten' : 'Weg wählen', zusatz: nach && nach.ueber ? 'keine Antwort seit ' + nach.seit + ' Tagen' : nach && !nach.antwort ? 'Antwort bis ' + de(nach.frist) : '',
+        tipp: an('Nach {deiner|Ihrer} Angabe ist die Vollstreckung beendet. Wie es weitergeht, {entscheidest du|entscheiden Sie} selbst. ') + (nach && nach.ueber ? an('Auf {deinen|Ihren} Brief vom ') + de(nach.d) + ' ist seit ' + nach.seit + ' Tagen keine Antwort eingetragen. ' : nach && !nach.antwort ? an('{Dein|Ihr} Brief vom ') + de(nach.d) + ' ist unterwegs, die Antwort wird bis zum ' + de(nach.frist) + ' erwartet. ' : '') + 'Wichtig: Ein Vollstreckungsbescheid bleibt bestehen, auch wenn der Gerichtsvollzieher seinen Auftrag beendet hat. Was das für eine Rückforderung bedeutet, können und dürfen wir nicht beurteilen.'}; }
     if (gerichtlich) return {gruppe:'handeln', farbe:'rot', kurz:'Gericht oder Vollstreckung', anwalt:true, ueber: false, schritt:'Anwaltlichen Rat einholen',
+      frage: lg && !lg.erledigt && /erledigt|eingestellt|zur(ü|ue)ckgenommen|r(ü|ue)cknahme|aufgehoben|beendet/i.test((lg.titel || '') + ' ' + (lg.zweck || '')) ? lg : null,
       zusatz: nah ? 'Frist oder Termin: ' + de(nah.frist) : '', tipp: an('An diesem Fall ist ein Gericht oder ein Gerichtsvollzieher beteiligt. Dort laufen kurze gesetzliche Fristen, und es kommt auf den Einzelfall an. Den können und dürfen wir nicht prüfen. Bitte {wende dich|wenden Sie sich} jetzt an eine Anwältin, einen Anwalt oder eine Schuldnerberatungsstelle. Die ganze Akte {kannst du|können Sie} dafür als PDF mitgeben.')};
     if (nah){ const rest = tage(heute, nah.frist), wo = 'Im Schreiben vom ' + de(nah.datum) + (nah.von ? ' (' + nah.von + ')' : '') + ' ist der ' + de(nah.frist) + ' als Frist oder Termin genannt.';
       if (rest < 0) return {gruppe:'handeln', farbe:'rot', kurz:'Frist abgelaufen', ueber:true, schritt:'Schreiben prüfen', zusatz:'Frist war am ' + de(nah.frist), tipp: wo + ' Dieser Tag ist vorbei. Ist die Sache erledigt, den Eintrag im Verlauf als erledigt markieren.'};
@@ -624,7 +631,7 @@
   const el = (tag, attr, ...kinder) => { const e = document.createElement(tag); for (const k in (attr || {})){ if (k === 'text') e.textContent = attr[k]; else if (k === 'klasse') e.className = attr[k]; else e.setAttribute(k, attr[k]); } e.append(...kinder.filter(x => x !== null && x !== undefined)); return e; };
   const feld = (id, titel, typ, wert, breite) => { const i = el('input', {type: typ, id}); i.value = wert || ''; const f = el('div', {klasse: 'f'}, el('label', {for: id, text: titel}), i); if (breite) f.style.maxWidth = breite; return [f, i]; };
   async function akteRuf(pfad, daten, meldung, wo){ const a = await ruf(pfad, daten); if (!a.ok){ (wo || $('akte-meld')).textContent = a.d.fehler === 'datei' ? 'Die Datei konnte nicht abgelegt werden. Möglich sind PDF, JPG und PNG bis 8 MB.' : a.d.fehler === 'voll' ? 'Mehr geht hier nicht: Die Grenze für diesen Bereich ist erreicht.' : fehler(a); return false; } akte = a.d.faelle; fuelle(); $('akte-meld').textContent = meldung; return true; }
-  function inkassoBriefe(f){
+  function inkassoBriefe(f, wege){
     const bd = ich.briefdaten || {}, name = (ich.vorname + ' ' + ich.nachname).trim(), v = f.briefe[f.briefe.length - 1];
     const absender = [name, bd.strasse || '[Straße und Hausnummer]', (bd.plz && bd.ort) ? bd.plz + ' ' + bd.ort : '[Postleitzahl und Ort]'].concat(ich.mitglied ? ['Mitglied im Financial Navigator'] : []).join('\n');
     const heute = new Date(); heute.setHours(12, 0, 0, 0); const dt = d => d.toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric'}), bis = dt(new Date(heute.getTime() + 14 * 86400000));
@@ -637,6 +644,18 @@
       'Diesen Vorschlag mache ich ohne Anerkennung einer Rechtspflicht. Kommt der Vergleich nicht zustande, lässt sich aus diesem Schreiben nichts herleiten. An den Vorschlag halte ich mich bis zum ' + bis + ' gebunden.'];
     const warn = 'Ein Zahlungsangebot kann als Anerkenntnis der Forderung gewertet werden und die Verjährung neu beginnen lassen. Bei alten oder bestrittenen Forderungen vorher anwaltlich klären lassen. Wie hoch ein Angebot sein sollte, können und dürfen wir nicht beurteilen.';
     const fF = {id: 'forderung', titel: 'Geforderter Betrag in €', wert: centEin(betrag)}, fG = {id: 'grund', titel: 'Begründung in eigenen Worten', wert: '', breit: true};
+    if (wege){ const zahl = f.eintraege.filter(e => e.art === 'zahlung').reduce((x, e) => x + (e.betrag || 0), 0), lg = wege.lg;
+      const orient = 'Zur Orientierung aus der Akte: eingetragene Zahlungen ' + euro(zahl) + (f.forderung ? ', Hauptforderung ' + euro(f.forderung) : '') + '.';
+      return [{kurz: 'Rückzahlung und Bestätigung verlangen', knopf: 'Brief schreiben', hinweis: an('Ob und in welcher Höhe ein Anspruch auf Rückzahlung besteht, können und dürfen wir nicht beurteilen. Gibt es einen Vollstreckungsbescheid, ist das eine Frage für eine Anwältin oder einen Anwalt. Den Betrag {trägst du|tragen Sie} selbst ein. ') + orient,
+        felder: [{id: 'betrag', titel: 'Betrag, den ich zurückverlange, in €', wert: ''}, {id: 'frist', titel: 'Frist bis', typ: 'date', wert: plusTage(isoHeute(), 14)}], teile: w => blatt('Rückzahlung und Bestätigung der Erledigung', [
+          (zahl ? 'nach meinen Unterlagen habe ich in dieser Sache insgesamt ' + euro(zahl) + ' gezahlt. ' : '') + (lg ? (zahl ? 'D' : 'd') + 'er Vollstreckungsauftrag ist nach der mir vorliegenden Mitteilung vom ' + de(lg.datum) + ' beendet.' : (zahl ? 'D' : 'd') + 'ie Zwangsvollstreckung ist beendet.'),
+          'Nach meiner Auffassung habe ich mehr gezahlt, als ich schulde. Ich fordere Sie auf, mir ' + eur(w.betrag) + ' bis zum ' + tagDe(w.frist) + ' zurückzuzahlen. Meine Bankverbindung: [IBAN und Kontoinhaber bitte von Hand ergänzen].',
+          'Außerdem bitte ich Sie, mir bis zu diesem Tag schriftlich zu bestätigen, dass aus dieser Sache keine Forderungen mehr gegen mich bestehen, und mir eine Aufstellung aller verbuchten Zahlungen zu schicken. Soweit ein Vollstreckungstitel vorliegt, bitte ich um Herausgabe der vollstreckbaren Ausfertigung. Bitte melden Sie die Erledigung auch allen Auskunfteien, denen die Forderung gemeldet wurde.',
+          'Sollte bis zum ' + tagDe(w.frist) + ' weder die Zahlung noch Ihre Antwort bei mir eingehen, werde ich ohne weitere Ankündigung anwaltliche Hilfe in Anspruch nehmen.'])},
+        {kurz: 'Beschwerde bei der Aufsicht', knopf: 'Beschwerde schreiben', hinweis: 'Für Inkassounternehmen ist das Bundesamt für Justiz die Aufsicht. Geht es um eine Anwaltskanzlei, ist die Rechtsanwaltskammer zuständig; dann die Anschrift nach dem Kopieren ändern. Die Beschwerde ersetzt keinen anwaltlichen Rat und bringt kein Geld zurück.',
+          felder: [{id: 'grund', titel: an('Was ist aus {deiner|Ihrer} Sicht falsch gelaufen? In eigenen Worten'), wert: '', breit: true}], teile: w => [absender, 'Bundesamt für Justiz\nAufsicht über Rechtsdienstleister\n53094 Bonn', (bd.ort || '[Ort]') + ', ' + dt(heute), 'Beschwerde über ' + (gegen.name || f.gegenueber || '[Unternehmen]') + (gegen.az ? ', dortiges Zeichen ' + azListe(gegen.az)[0] : ''), 'Sehr geehrte Damen und Herren,',
+            'hiermit beschwere ich mich über das Vorgehen von ' + (gegen.name || f.gegenueber || '[Unternehmen]') + ' in einer Forderungssache gegen mich.', (w.grund.trim() || '[Begründung]'),
+            'Die Unterlagen füge ich in Kopie bei. Ich bitte Sie, den Vorgang zu prüfen und mir das Ergebnis mitzuteilen.', 'Mit freundlichen Grüßen', '\n' + name]}]; }
     const aus = [];
     const le = letzterEigener(f);
     if (le && le.ueber) aus.push({kurz: 'Erinnerung', knopf: 'Erinnerung schreiben', teile: () => blatt('Erinnerung an mein Schreiben vom ' + de(le.d), [
@@ -953,7 +972,7 @@
         zeile.append(ein, bS, bA); ein.focus(); ein.select(); };
       fest(); inh.append(el('h3', {id: 'fall-titel', tabindex: '-1', klasse: 'nur-leser', text: 'Fall ' + f.nr + ': ' + f.titel}), zeile); }
     // Nächster Schritt: Folgebriefe, oder bei Gericht und Vollstreckung der Verweis auf anwaltlichen Rat
-    const folge = s.anwalt ? [] : folgebriefe(f), kn = el('div', {klasse: 'knoepfe'}), mehrKn = el('div', {klasse: 'knoepfe'}), folgeKn = [], schau = el('div', {klasse: 'folge', hidden: ''});
+    const folge = s.anwalt ? [] : s.wege ? inkassoBriefe(f, s) : folgebriefe(f), kn = el('div', {klasse: 'knoepfe'}), mehrKn = el('div', {klasse: 'knoepfe'}), folgeKn = [], schau = el('div', {klasse: 'folge', hidden: ''});
     const mehr = el('details', {klasse: 'mehr-briefe'}, el('summary', {text: f.bereich === 'inkasso' ? 'Brief an die Gegenseite schreiben' : 'Weitere Briefe'}), mehrKn), det = el('details', {klasse: 'einzel'}, el('summary', {text: 'Einzelheiten: Beteiligte, Nummern, Beträge, Belege'}));
     inh.append(el('div', {klasse: 'naechster wasjetzt ' + s.farbe}, el('b', {text: 'Was jetzt?'}), el('p', {text: s.tipp}), kn), schau);
     const zeige = i => { fallBrief = fallBrief === i ? -1 : i; folgeKn.forEach((b, j) => b.setAttribute('aria-expanded', String(j === fallBrief))); schau.textContent = ''; schau.hidden = fallBrief < 0; if (fallBrief < 0) return;
@@ -966,10 +985,10 @@
       const b1 = el('button', {type: 'button', klasse: 'zweit', text: 'Text kopieren'}), b2 = el('button', {type: 'button', klasse: 'zweit', text: 'Drucken'}), b3 = el('button', {type: 'button', text: 'Heute verschickt: zum Fall legen'});
       b1.addEventListener('click', async () => { try { await navigator.clipboard.writeText(fb.teile.join('\n\n')); m.textContent = 'Der Text ist kopiert.'; } catch(e){ m.textContent = 'Kopieren hat nicht funktioniert. Bitte den Text markieren und von Hand kopieren.'; } });
       b2.addEventListener('click', () => { $('druckblatt').innerHTML = blattAus(fb.teile).innerHTML; document.body.classList.add('druck'); window.print(); });
-      b3.addEventListener('click', () => { if (/\[(Betrag|Datum|Begründung)\]/.test(fb.teile.join(' '))) return void (m.textContent = 'Bitte zuerst die Felder ausfüllen.'); fallBrief = -1; akteRuf('akte', {aktion: 'neu', fall: f.id, titel: fb.kurz, kurz: fb.kurz, empfaenger: fb.teile[1].split('\n')[0], text: fb.teile.join('\n\n'), verschickt: isoHeute(), art: 'Brief'}, 'Der Brief ist zum Fall gelegt, die neue Frist läuft.', m); });
+      b3.addEventListener('click', () => { if (/\[(Betrag|Datum|Begründung)\]/.test(fb.teile.join(' '))) return void (m.textContent = 'Bitte zuerst die Felder ausfüllen.'); fallBrief = -1; akteRuf('akte', {aktion: 'neu', fall: f.id, titel: fb.kurz, kurz: fb.kurz, empfaenger: fb.teile[1].split('\n')[0], text: fb.teile.join('\n\n'), verschickt: isoHeute(), art: 'Brief', frist: werte.frist || ''}, 'Der Brief ist zum Fall gelegt, die neue Frist läuft.', m); });
       schau.append(el('span', {klasse: 'etikett', text: fb.kurz}), fb.hinweis ? el('p', {klasse: 'klein warnzeile', text: fb.hinweis}) : null, (fb.felder || []).length ? eingaben : null);
       const halter = el('div'); halter.append(bl); schau.append(halter, el('div', {klasse: 'knoepfe rechts'}, m, b1, b2, b3)); };
-    folge.forEach((fb, i) => { const haupt = i === 0 && s.brief, b = el('button', {type: 'button', klasse: haupt ? 'gross' : 'zweit', text: fb.knopf, 'aria-expanded': 'false'}); b.addEventListener('click', () => { zeige(i); if (fallBrief >= 0) schau.scrollIntoView({block: 'nearest', behavior: 'smooth'}); }); folgeKn.push(b); (haupt ? kn : mehrKn).append(b); });
+    folge.forEach((fb, i) => { const haupt = i === 0 && s.brief, b = el('button', {type: 'button', klasse: haupt ? 'gross' : 'zweit', text: fb.knopf, 'aria-expanded': 'false'}); b.addEventListener('click', () => { zeige(i); if (fallBrief >= 0) schau.scrollIntoView({block: 'nearest', behavior: 'smooth'}); }); folgeKn.push(b); if (!s.wege) (haupt ? kn : mehrKn).append(b); });
     mehr.hidden = !mehrKn.children.length;
     if (fallBrief >= 0 && fallBrief < folge.length){ const i = fallBrief; fallBrief = -1; zeige(i); } else fallBrief = -1;
     // Was nicht zusammenpasst: steht am betroffenen Schritt, fallweite Hinweise in einem Kasten
@@ -1120,6 +1139,17 @@
     pdfKn.addEventListener('click', () => pdfBauen([f.id].concat(haken.filter(x => x[1].checked).map(x => x[0])), pdfMeld, pdfKn));
     bPdf.addEventListener('click', () => { fallAuf = fallAuf === 'pdf' ? '' : 'pdf'; pdfBox.hidden = fallAuf !== 'pdf'; bPdf.setAttribute('aria-expanded', String(fallAuf === 'pdf')); if (fallAuf === 'pdf') pdfBox.scrollIntoView({block: 'nearest', behavior: 'smooth'}); });
     inh.append(pdfBox);
+    if (s.frage){ const ja = el('button', {type: 'button', text: 'Ja, sie ist beendet'}), nein = el('button', {type: 'button', klasse: 'zweit', text: 'Nein, sie läuft weiter'});
+      ja.addEventListener('click', () => aendern({aktion: 'aendern', fall: f.id, stufe: 'beendet'}, 'Eingetragen: Die Vollstreckung ist beendet.')); nein.addEventListener('click', () => aendern({aktion: 'eintrag_aendern', eintrag: s.frage.id, erledigt: true}, 'In Ordnung, der Stand bleibt.'));
+      kn.before(el('div', {klasse: 'rueckfrage', id: 'ende-frage'}, el('b', {text: 'Im Schreiben vom ' + de(s.frage.datum) + ' steht, dass etwas erledigt, eingestellt oder zurückgenommen ist. Ist die Vollstreckung damit beendet?'}), el('div', {klasse: 'knoepfe'}, ja, nein))); }
+    else if (s.anwalt){ const bB = el('button', {type: 'button', klasse: 'leise', id: 'ende-knopf', text: 'Die Vollstreckung ist inzwischen beendet'}); bB.addEventListener('click', () => aendern({aktion: 'aendern', fall: f.id, stufe: 'beendet'}, 'Eingetragen: Die Vollstreckung ist beendet.')); kn.after(bB); }
+    if (s.wege){ const weg = (titel, text, knopf) => el('li', {}, el('div', {}, el('b', {text: titel}), el('span', {text})), knopf), kp = (text, klick) => { const b = el('button', {type: 'button', klasse: 'zweit', text}); b.addEventListener('click', klick); return b; };
+      const bZurueck = el('button', {type: 'button', klasse: 'leise', text: 'Doch nicht beendet'}); bZurueck.addEventListener('click', () => aendern({aktion: 'aendern', fall: f.id, stufe: 'gericht'}, 'Der Stand ist wieder „Gericht oder Vollstreckung“.'));
+      kn.replaceWith(el('ol', {klasse: 'wege', id: 'wege'},
+        weg('Letztes Schreiben mit Frist', an('Rückzahlung verlangen, bestätigen lassen, dass nichts mehr offen ist, und anwaltliche Schritte ankündigen. Betrag und Frist {trägst du|tragen Sie} ein.'), folgeKn[0]),
+        weg('Beschwerde bei der Aufsicht', 'Für Inkassounternehmen ist das Bundesamt für Justiz zuständig.', folgeKn[1]),
+        weg('Anwalt oder Schuldnerberatung', an('Die ganze Akte als PDF mitgeben. Wer wenig Geld hat, kann beim Amtsgericht einen Beratungshilfeschein beantragen.'), kp('Akte als PDF', () => { if (fallAuf !== 'pdf') bPdf.click(); else pdfBox.scrollIntoView({block: 'nearest', behavior: 'smooth'}); })),
+        weg('Abwarten oder abschließen', an('Nichts weiter tun. Kommt noch Post, unten hochladen. Ist für {dich|Sie} alles erledigt, den Fall abschließen.'), kp('Fall abschließen', () => bZu.click()))), bZurueck); }
     if (s.anwalt){ const b = el('button', {type: 'button', klasse: 'gross', text: 'Akte als PDF erstellen'}); b.addEventListener('click', () => { if (fallAuf !== 'pdf') bPdf.click(); else pdfBox.scrollIntoView({block: 'nearest', behavior: 'smooth'}); }); kn.append(b); }
     // Verwaltung des Falls in den Einzelheiten, unten nur die PDF
     const bWeg = el('button', {type: 'button', klasse: 'zweit', text: 'Fall löschen'}), bZu = el('button', {type: 'button', klasse: 'zweit', text: f.abgeschlossen ? 'Fall wieder öffnen' : 'Fall abschließen'});

@@ -872,7 +872,7 @@ class Dienst(BaseHTTPRequestHandler):
             neu_id = fid
             v.execute('INSERT INTO akte(konto_id, fall_id, titel, kurz, empfaenger, text, verschickt, art, frist, angelegt) VALUES(?,?,?,?,?,?,?,?,?,?)',
                       (k['id'], fid, titel, str(d.get('kurz', ''))[:60], empf, str(d.get('text', ''))[:20000], verschickt,
-                       str(d.get('art', ''))[:40], self.plus_monat(verschickt), int(time.time())))
+                       str(d.get('art', ''))[:40], (tag(d.get('frist')) if tag(d.get('frist')) > verschickt else '') or self.plus_monat(verschickt), int(time.time())))
         elif aktion in ('aendern', 'loeschen'):
             if not fall: return self.antwort(404, {'fehler': 'keins'})
             if aktion == 'loeschen':
@@ -887,7 +887,7 @@ class Dienst(BaseHTTPRequestHandler):
                 if 'gegenueber' in d: v.execute('UPDATE fall SET gegenueber=? WHERE id=?', (str(d['gegenueber']).strip()[:200], fall['id']))
                 if 'beteiligte' in d: v.execute('UPDATE fall SET beteiligte=? WHERE id=?', (json.dumps(self.beteiligte(d['beteiligte']), ensure_ascii=False), fall['id']))
                 if 'forderung' in d: v.execute('UPDATE fall SET forderung=? WHERE id=?', (self.cent(d['forderung']), fall['id']))
-                if 'stufe' in d: v.execute('UPDATE fall SET stufe=? WHERE id=?', ('gericht' if d['stufe'] == 'gericht' else '', fall['id']))
+                if 'stufe' in d: v.execute('UPDATE fall SET stufe=? WHERE id=?', (d['stufe'] if d['stufe'] in ('gericht', 'beendet') else '', fall['id']))
                 # Antwort, Frist und Versanddatum gehören zum jüngsten Brief des Falls.
                 z = v.execute('SELECT * FROM akte WHERE fall_id=? ORDER BY verschickt DESC, id DESC LIMIT 1', (fall['id'],)).fetchone()
                 if z and any(f in d for f in ('verschickt', 'frist', 'antwort_am', 'ergebnis')):
@@ -945,6 +945,8 @@ class Dienst(BaseHTTPRequestHandler):
             datei = self.datei_pruefen(d)
             if not datei: return self.antwort(400, {'fehler': 'datei'})
         t = lambda n, grenze: str(d.get(n, '')).strip()[:grenze]
+        # kommt neue Post vom Gericht, gilt die Angabe „Vollstreckung beendet“ nicht mehr ungefragt
+        if art == 'gericht': v.execute("UPDATE fall SET stufe='' WHERE id=? AND stufe='beendet'", (fall['id'],))
         eid = v.execute('INSERT INTO ereignis(konto_id, fall_id, art, datum, titel, von, an, betrag, az, frist, konto, zweck, rechnung, haupt, bezug, bezug_datum, angelegt) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
                         (k['id'], fall['id'], art, datum, t('titel', 200), t('von', 160), t('an', 160), self.cent(d.get('betrag')), t('az', 200), tag(d.get('frist')),
                          t('konto', 80), t('zweck', 300), t('rechnung', 80), self.cent(d.get('haupt')), t('bezug', 80), tag(d.get('bezug_datum')), int(time.time()))).lastrowid
