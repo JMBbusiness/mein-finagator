@@ -36,27 +36,27 @@
 <section class="karte">
   <p class="stich">Kostenlos</p>
   <h2>SCHUFA-Check</h2>
-  <div class="inhalt"><p>Kostenlos prüfen, welche Einträge weg können, welche noch laufen und was sich tun lässt.</p></div>
+  <div class="inhalt"><p data-t="{Prüfe|Prüfen Sie} kostenlos, welche Einträge weg können, welche noch laufen und was {du|Sie} tun {kannst|können}."></p></div>
   <div class="aktionen"><a class="knopf" href="/schufahelp/">SCHUFA-Check starten</a></div>
 </section>
 <section class="karte">
   <p class="stich">Demnächst</p>
   <h2>INKASSO-Check</h2>
-  <div class="inhalt"><p>Prüfen, ob eine Inkasso-Forderung berechtigt ist und welche Kosten verlangt werden dürfen.</p></div>
+  <div class="inhalt"><p data-t="{Prüfe|Prüfen Sie}, ob eine Inkasso-Forderung berechtigt ist und welche Kosten das Inkassobüro von {dir|Ihnen} verlangen darf."></p></div>
   <div class="aktionen"><span class="bald">In Vorbereitung</span></div>
 </section>
 </div>
 <section id="konto" aria-labelledby="h-konto">
   <p class="stich">Für Kunden</p>
   <h2 id="h-konto">Anmelden</h2>
-  <div id="k-aus" class="inhalt"><p>Der Kundenbereich mit Briefen und Akte ist in Vorbereitung. Die Anmeldung läuft später über die E-Mail-Adresse, ohne Passwort.</p></div>
+  <div id="k-aus" class="inhalt"><p data-t="Der Kundenbereich mit Briefen und Akte ist in Vorbereitung. {Du meldest dich|Sie melden sich} später mit {deiner|Ihrer} E-Mail-Adresse an, ohne Passwort."></p></div>
   <form id="k-mail" hidden novalidate>
-    <div class="inhalt"><p>Für Kunden mit Briefpaket oder Mitgliedschaft. Die Anmeldung läuft über die E-Mail-Adresse, ohne Passwort.</p>
+    <div class="inhalt"><p data-t="Für Kunden mit Briefpaket oder Mitgliedschaft. {Du meldest dich|Sie melden sich} mit {deiner|Ihrer} E-Mail-Adresse an, ohne Passwort."></p>
     <div class="f" style="max-width:320px"><label for="k-email">E-Mail-Adresse</label><input id="k-email" type="email" autocomplete="email" inputmode="email" required></div></div>
     <div class="aktionen"><button type="submit" id="k-senden">Zugang per E-Mail schicken</button></div>
   </form>
   <form id="k-code" hidden novalidate>
-    <div class="inhalt"><p>Wenn zu dieser Adresse ein Konto besteht, ist jetzt eine E-Mail unterwegs. Den Link darin antippen oder den Code hier eintragen. Beides gilt <span id="k-min">15</span> Minuten.</p>
+    <div class="inhalt"><p><span data-t="Wenn zu dieser Adresse ein Konto besteht, ist jetzt eine E-Mail unterwegs. {Tipp|Tippen Sie} den Link darin an oder {trag|tragen Sie} den Code hier ein."></span> Beides gilt <span id="k-min">15</span> Minuten.</p>
     <div class="f" style="max-width:160px"><label for="k-zahl">Code aus der E-Mail</label><input id="k-zahl" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" pattern="[0-9 ]*" required></div></div>
     <div class="aktionen"><button type="button" class="zweit" id="k-neu">Andere Adresse</button><button type="submit">Anmelden</button></div>
   </form>
@@ -98,10 +98,10 @@
   </section>
   <section id="auskunfteien"><h2 tabindex="-1">Auskunfteien</h2>
     <div class="inhalt"><p id="ak-text"></p><ul class="auskunfteien" id="ak-liste"></ul><div class="folge" id="ak-brief" hidden></div>
-    <p class="klein">Die Auskunft ist einmal im Jahr kostenlos (Art. 15 DSGVO). Sie heißt bei der SCHUFA „Datenkopie“, bei den anderen „Selbstauskunft“. Kostenpflichtige Angebote wie eine „Bonitätsauskunft“ sind dafür nicht nötig. Anschriften Stand Dezember 2026, bitte vor dem Absenden auf der Seite der Auskunftei prüfen. Der SCHUFA-Check liest bisher nur die Datenkopie der SCHUFA.</p></div>
+    <p class="klein" data-t="Die Auskunft ist einmal im Jahr kostenlos (Art. 15 DSGVO). Sie heißt bei der SCHUFA „Datenkopie“, bei den anderen „Selbstauskunft“. Kostenpflichtige Angebote wie eine „Bonitätsauskunft“ {brauchst du|brauchen Sie} dafür nicht. Anschriften Stand Dezember 2026; {prüfe|prüfen Sie} sie bitte vor dem Absenden auf der Seite der Auskunftei. Der SCHUFA-Check liest bisher nur die Datenkopie der SCHUFA."></p></div>
   </section>
   <section id="vportal"><h2 tabindex="-1">Vollstreckungsportal</h2>
-    <div class="inhalt"><p>Das amtliche Schuldnerverzeichnis der Gerichte. Hier steht, wer die Vermögensauskunft abgegeben oder verweigert hat. Auskunfteien übernehmen diese Einträge. <a href="https://www.vollstreckungsportal.de" target="_blank" rel="noopener">vollstreckungsportal.de</a></p>
+    <div class="inhalt"><p>Das amtliche Schuldnerverzeichnis der Gerichte. Dort stehen Personen, die die Vermögensauskunft abgegeben oder verweigert haben. Auskunfteien übernehmen diese Einträge. <a href="https://www.vollstreckungsportal.de" target="_blank" rel="noopener">vollstreckungsportal.de</a></p>
     <ul class="auskunfteien" id="vp-liste"></ul><div class="folge" id="vp-brief" hidden></div></div>
   </section>
 </div>
@@ -117,7 +117,7 @@
     </div>
     <div class="aktionen" id="b-knopf" hidden></div>
   </section>
-  <section class="entwurf" id="b-entwurf" hidden><div class="inhalt"><p class="klein"><b>Entwurf.</b> Die Brieftexte sind noch nicht anwaltlich geprüft. Text in eckigen Klammern bitte vor dem Versand selbst ausfüllen.</p></div></section>
+  <section class="entwurf" id="b-entwurf" hidden><div class="inhalt"><p class="klein"><b>Entwurf.</b> Die Brieftexte sind noch nicht anwaltlich geprüft. <span data-t="{Füll|Füllen Sie} Text in eckigen Klammern bitte vor dem Versand selbst aus."></span></p></div></section>
   <div class="ansicht" id="b-briefe"></div>
   <p class="klein" id="b-akte-zeiger" hidden>Nach dem Versand geht es in <a href="#akte">Meine Akte</a> weiter: Frist, Antwort und der passende Folgebrief.</p>
 </div>
@@ -126,8 +126,8 @@
   <section><h2 tabindex="-1">INKASSO-Check <span class="bald" style="margin-left:8px">In Vorbereitung</span></h2>
     <div class="inhalt"><p id="i-text"></p>
       <ul class="vorteile">
-        <li><b>Der Check.</b> Prüfen, ob eine Inkasso-Forderung berechtigt ist und welche Kosten verlangt werden dürfen.</li>
-        <li><b>Das „INKASSO-Briefpaket“.</b> Die passenden Briefe an Inkassobüro und Gläubiger, ausgefüllt mit den eigenen Angaben.</li>
+        <li><b>Der Check.</b> <span data-t="{Du prüfst|Sie prüfen}, ob eine Inkasso-Forderung berechtigt ist und welche Kosten das Inkassobüro von {dir|Ihnen} verlangen darf."></span></li>
+        <li><b>Das „INKASSO-Briefpaket“.</b> <span data-t="Die passenden Briefe an Inkassobüro und Gläubiger, ausgefüllt mit {deinen|Ihren} Angaben."></span></li>
         <li><b>Dieselbe Akte.</b> Inkasso-Fälle liegen neben den SCHUFA-Fällen in „Meine Akte“.</li>
       </ul>
       <p class="klein" id="i-zugang"></p></div>
@@ -142,9 +142,9 @@
       <div id="akte-vorschau" hidden></div>
       <details id="akte-mehr"><summary>Alles, was die Akte kann</summary>
       <ul id="akte-vorteile" class="vorteile">
-        <li><b>Versand festhalten.</b> Zu jedem Brief Datum und Versandart, der Brieftext bleibt so abgelegt, wie er hinausging.</li>
+        <li><b>Versand festhalten.</b> <span data-t="Zu jedem Brief {hältst du|halten Sie} Datum und Versandart fest. Der Brieftext bleibt so abgelegt, wie er hinausging."></span></li>
         <li><b>Fristen im Blick.</b> Die Antwortfrist läuft mit, eine Ampel zeigt: läuft, endet bald, abgelaufen.</li>
-        <li><b>Belege einfach hochladen.</b> Rechnung, Zahlung, Briefe als Foto oder PDF, auch mehrere auf einmal. Die App liest sie, fragt kurz nach und sortiert sie als Schritt 1, 2, 3 nach Datum.</li>
+        <li><b>Belege einfach hochladen.</b> <span data-t="{Du lädst|Sie laden} Rechnung, Zahlung und Briefe als Foto oder PDF hoch, auch mehrere auf einmal. Die App liest sie, fragt kurz nach und sortiert sie als Schritt 1, 2, 3 nach Datum."></span></li>
         <li><b>Die Akte findet Widersprüche in den Unterlagen.</b> Ein anderes Aktenzeichen, dieselbe Rechnung in zwei Verfahren, eine Zahlung, die im nächsten Schreiben fehlt, ein Bescheid, dessen Vorgänger nicht vorliegt: Das fällt auf, bevor es teuer wird.</li>
         <li><b>Die ganze Akte als PDF.</b> Mit Verlauf, Zahlungsübersicht und allen Belegen als Anlagen, zum Beispiel für die Anwältin oder den Anwalt.</li>
         <li><b>Der passende Folgebrief.</b> Bleibt die Antwort aus oder kommt eine Ablehnung, liegt die Erinnerung, die Nachfrage oder die Beschwerde fertig ausgefüllt bereit.</li>
@@ -156,7 +156,7 @@
     <div class="aktionen" id="akte-aktionen"><p class="status" id="akte-status" role="status"></p><button type="button" id="akte-knopf">Akte freischalten</button></div>
   </section>
   <section id="fall" hidden aria-labelledby="fall-titel"></section>
-  <p class="klein" id="akte-fuss" hidden>Die Hinweise zu den nächsten Schritten sind allgemein und keine Prüfung des Einzelfalls. Die Hinweise auf Unstimmigkeiten vergleichen nur die eingetragenen Angaben und bewerten nichts. Die Folgebriefe und die Schreiben an die Gegenseite sind Entwürfe und noch nicht anwaltlich geprüft. Hochladen lassen sich PDF bis 8 MB sowie Fotos (JPG, PNG), die dabei verkleinert werden.</p>
+  <p class="klein" id="akte-fuss" hidden>Die Hinweise zu den nächsten Schritten sind allgemein und keine Prüfung des Einzelfalls. Die Hinweise auf Unstimmigkeiten vergleichen nur die eingetragenen Angaben und bewerten nichts. Die Folgebriefe und die Schreiben an die Gegenseite sind Entwürfe und noch nicht anwaltlich geprüft. <span data-t="Hochladen {kannst du|können Sie} PDF bis 8 MB sowie Fotos (JPG, PNG); die Fotos werden dabei verkleinert."></span></p>
 </div>
 
 <div class="ansicht" id="v-wissen" hidden>
@@ -258,10 +258,10 @@
     <form id="n-form" novalidate>
       <div class="inhalt">
         <p class="klein" id="n-wozu"></p>
-        <label class="haken" for="n-mail"><input id="n-mail" type="checkbox"> <span>Per E-Mail erinnern, wenn in der Akte eine Antwortfrist abgelaufen ist.</span></label>
+        <label class="haken" for="n-mail"><input id="n-mail" type="checkbox"> <span>Ich möchte per E-Mail erinnert werden, wenn in der Akte eine Antwortfrist abgelaufen ist.</span></label>
         <div class="f" style="max-width:240px"><label for="n-tel">Mobilnummer</label><input id="n-tel" type="text" inputmode="tel" autocomplete="tel" maxlength="25" placeholder="+49 170 1234567"></div>
         <label class="haken" for="n-wa"><input id="n-wa" type="checkbox"> <span id="n-wa-text"></span></label>
-        <p class="klein">Der Versand per WhatsApp ist in Vorbereitung. Die Einwilligung wird schon gespeichert und lässt sich hier jederzeit zurücknehmen.</p>
+        <p class="klein" data-t="Der Versand per WhatsApp ist in Vorbereitung. {Deine|Ihre} Einwilligung wird schon gespeichert; {du kannst|Sie können} sie hier jederzeit zurücknehmen."></p>
       </div>
       <div class="aktionen"><p class="status" id="n-status" role="status"></p><button type="submit">Speichern</button></div>
     </form>
@@ -290,17 +290,19 @@
   const ANSICHTEN = {uebersicht:['uebersicht'], schufa:['check','briefe'], inkasso:['inkasso'], akte:['akte'], wissen:['wissen'], mitglied:['mitglied'], daten:['daten'], support:['support'], kunden:['kunden']};
   const ALT = {check:'schufa', briefe:'schufa'};
   const FARBEN = {rot:'Rot', gelb:'Gelb', gruen:'Grün', grau:'Grau'};
-  const FEHLER = {zuviel:'Zu viele Versuche. Bitte in einer Stunde noch einmal probieren.', email:'Bitte eine gültige E-Mail-Adresse eintragen, zum Beispiel name@beispiel.de.',
-    ungueltig:'Der Code oder Link ist falsch oder abgelaufen. Bitte einen neuen anfordern.', versand:'Die E-Mail konnte nicht verschickt werden. Bitte später noch einmal probieren.',
-    mail:'Der Versand ist noch nicht eingerichtet.', gleich:'Das ist schon die aktuelle Adresse.', angaben:'Bitte Vorname und Anrede angeben, bei Sie auch den Nachnamen.',
-    bild:'Das Bild konnte nicht übernommen werden. Bitte ein anderes versuchen.', anmelden:'Die Anmeldung ist abgelaufen. Bitte neu anmelden.'};
+  const FEHLER = {zuviel:'Zu viele Versuche. {Probier|Probieren Sie} es bitte in einer Stunde noch einmal.', email:'{Trag|Tragen Sie} bitte eine gültige E-Mail-Adresse ein, zum Beispiel name@beispiel.de.',
+    ungueltig:'Der Code oder Link ist falsch oder abgelaufen. {Fordere|Fordern Sie} bitte einen neuen an.', versand:'Die E-Mail konnte nicht verschickt werden. {Probier|Probieren Sie} es bitte später noch einmal.',
+    mail:'Der Versand ist noch nicht eingerichtet.', gleich:'Das ist schon die aktuelle Adresse.', angaben:'{Gib|Geben Sie} bitte Vorname und Anrede an, bei „Sie“ auch den Nachnamen.',
+    bild:'Das Bild konnte nicht übernommen werden. {Versuch|Versuchen Sie} bitte ein anderes.', anmelden:'Die Anmeldung ist abgelaufen. {Melde dich|Melden Sie sich} bitte neu an.'};
   let ich = null, check = null, adresse = '', gewaehlt = 0, akte = [], fallOffen = 0, akteFilter = 'alle', akteBereich = '', fallForm = false, fallBrief = -1, fallAuf = '', fallMeld = '', akteNeu = false, wissen = [], wThema = '', wSuche = '';
   const offenV = new Set();
   const ruf = (pfad, daten) => fetch('/konto/' + pfad, daten === undefined ? {cache:'no-store', credentials:'same-origin'} :
     {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify(daten)})
     .then(r => r.json().then(d => ({ok:r.ok, status:r.status, d}), () => ({ok:false, status:r.status, d:{}})), () => ({ok:false, status:0, d:{}}));
-  const fehler = a => FEHLER[a.d.fehler] || 'Das hat nicht funktioniert. Bitte später noch einmal probieren.';
-  const an = s => s.replace(/\{([^|{}]*)\|([^|{}]*)\}/g, (m, du, sie) => ich && ich.anrede==='du' ? du : sie);
+  const fehler = a => an(FEHLER[a.d.fehler] || an('Das hat nicht funktioniert. {Probier|Probieren Sie} es bitte später noch einmal.'));
+  let anGemerkt = null; try { anGemerkt = localStorage.getItem('fn-anrede'); } catch(e){}
+  const an = s => String(s == null ? '' : s).replace(/\{([^|{}]*)\|([^|{}]*)\}/g, (m, du, sie) => (ich ? ich.anrede : anGemerkt)==='du' ? du : sie);
+  const festeTexte = () => document.querySelectorAll('[data-t]').forEach(x => { if (x.dataset.t.includes('{')) x.textContent = an(x.dataset.t); });
   const tag = t => new Date(t*1000).toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric'});
   const teile = ['k-aus','k-mail','k-code'];
   const zeig = was => teile.forEach(t => { $(t).hidden = t !== was; });
@@ -313,6 +315,7 @@
   function fuelle(){
     const du = ich.anrede === 'du', name = du ? ich.vorname : ich.vorname + ' ' + ich.nachname;
     try { localStorage.setItem('fn-anrede', ich.anrede); } catch(e){}
+    festeTexte();
     $('kopf-marke').textContent = 'Financial Navigator'; try { localStorage.removeItem('fn-drin'); } catch(e){}
     $('admin-leiste').hidden = !ich.admin;
     document.querySelectorAll('.nur-verwalter').forEach(x => { x.hidden = !ich.admin; });
@@ -336,19 +339,19 @@
     $('m-v1').textContent = an('{Deine|Ihre} Briefe tragen im Briefkopf den Zusatz „Mitglied im Financial Navigator“ mit Mitgliedsnummer.');
     $('m-v2').textContent = an('Zu jedem Brief {hältst du|halten Sie} fest, wann er verschickt wurde, {behältst|behalten} die Antwortfrist im Blick und {legst|legen} Schreiben, Zahlungen und Belege ab. Die Akte findet Widersprüche in den Unterlagen, bevor sie teuer werden, und geht als PDF an die Anwältin oder den Anwalt.' + (ich.mitglied ? ' Sie steht unter „Briefe & Akte“.' : ''));
     $('m-v3').textContent = an('Bleibt die Antwort aus oder kommt eine Ablehnung, liegt der passende Folgebrief fertig ausgefüllt bereit, dazu ein Hinweis, was als Nächstes üblich ist.');
-    $('m-v4').innerHTML = 'Wer das „<b>SCHUFA-Briefpaket</b>“ gekauft hat, bekommt als Mitglied das „<b>INKASSO-Briefpaket</b>“ dazu, und umgekehrt. Beide liegen in derselben Akte. Der INKASSO-Check ist in Vorbereitung.';
+    $('m-v4').innerHTML = an('{Hast du|Haben Sie} das „<b>SCHUFA-Briefpaket</b>“ gekauft, {bekommst du|bekommen Sie} als Mitglied das „<b>INKASSO-Briefpaket</b>“ dazu, und umgekehrt. Beide liegen in derselben Akte. Der INKASSO-Check ist in Vorbereitung.');
     $('m-v5').textContent = 'Urteile zu SCHUFA und INKASSO, nach Themen sortiert und in einfacher Sprache erklärt. Sie wird gerade aufgebaut.';
     $('m-grenze').innerHTML = an('Die Briefe {schreibst und verschickst du|schreiben und verschicken Sie} weiterhin selbst. Aus rechtlichen Gründen können und dürfen wir keine Rechtsberatung leisten, {deinen|Ihren} Einzelfall nicht prüfen und {dich|Sie} nicht vertreten.') + ' <a href="/hinweise.html">Rechtliche Hinweise</a>';
     $('m-gruendung').hidden = ich.mitglied; $('m-aktionen').hidden = ich.mitglied; $('m-preis').hidden = ich.mitglied;
     $('m-knopf').hidden = ich.vorgemerkt; $('m-zurueck').hidden = !ich.vorgemerkt;
     $('akte-marke').hidden = ich.mitglied; $('akte-mehr').hidden = ich.mitglied; $('akte-aktionen').hidden = ich.mitglied; $('akte-fuss').hidden = !ich.mitglied;
     $('akte-text').textContent = !ich.mitglied ? an('In der Akte {führst du deine|führen Sie Ihre} Fälle nach dem Versand weiter. Sie gehört zur Mitgliedschaft. Mit ihr kommt auch das „INKASSO-Briefpaket“ dazu.')
-      : akte.length ? '' : an('Noch ist kein Fall in der Akte. Unter SCHUFA bei einem Brief „In die Akte legen“ wählen, sobald {du ihn verschickt hast|Sie ihn verschickt haben}. Oder oben rechts „Neuer Fall“ wählen und den ersten Beleg hochladen, zum Beispiel ein Inkasso-Schreiben.');
+      : akte.length ? '' : an('Noch ist kein Fall in der Akte. {Wähle|Wählen Sie} unter „SCHUFA & Co.“ bei einem Brief „In die Akte legen“, sobald {du ihn verschickt hast|Sie ihn verschickt haben}. Oder {wähle|wählen Sie} oben rechts „Neuer Fall“ und {lade|laden Sie} den ersten Beleg hoch, zum Beispiel ein Inkasso-Schreiben.');
     $('akte-text').hidden = !$('akte-text').textContent;
     $('b-akte-zeiger').hidden = !ich.briefpaket;
     $('i-text').textContent = an('Der INKASSO-Check wird gerade gebaut. Er arbeitet wie der SCHUFA-Check: ein paar Fragen, die Angaben aus dem Inkasso-Schreiben, dann die Einschätzung und die passenden Briefe.');
     { const n = akte.filter(g => g.bereich === 'inkasso').length, alt = $('i-faelle'); if (alt) alt.remove();
-      if (ich.mitglied){ const p = el('p', {id: 'i-faelle'}, n ? (n === 1 ? 'Ein INKASSO-Fall liegt' : n + ' INKASSO-Fälle liegen') + ' in der Akte. ' : 'INKASSO-Fälle werden schon jetzt in der Akte geführt: Belege hochladen, Schritte ansehen, Briefe schreiben. ', el('a', {href: '#akte', text: 'Zu „Meine Akte“'})); $('i-text').after(p); } }
+      if (ich.mitglied){ const p = el('p', {id: 'i-faelle'}, n ? (n === 1 ? 'Ein INKASSO-Fall liegt' : n + ' INKASSO-Fälle liegen') + ' in der Akte. ' : an('INKASSO-Fälle {führst du|führen Sie} schon jetzt in der Akte: Belege hochladen, Schritte ansehen, Briefe schreiben. '), el('a', {href: '#akte', text: 'Zu „Meine Akte“'})); $('i-text').after(p); } }
     $('i-zugang').textContent = ich.mitglied ? an('Als Mitglied {bekommst du|bekommen Sie} das „INKASSO-Briefpaket“ ohne weitere Kosten, sobald der Check fertig ist.')
       : an('Das „INKASSO-Briefpaket“ kostet einzeln 27 €. Als Mitglied {bekommst du|bekommen Sie} es zum „SCHUFA-Briefpaket“ dazu.');
     $('u-inkasso').textContent = ich.mitglied ? 'In Vorbereitung. Das „INKASSO-Briefpaket“ ist in der Mitgliedschaft enthalten.' : 'In Vorbereitung.';
@@ -368,17 +371,17 @@
       $('b-text').textContent = an('{Du hast|Sie haben} noch kein Briefpaket gekauft. Der SCHUFA-Check zeigt, welche Briefe zu {deinen|Ihren} Einträgen passen.');
       knopf('Zum SCHUFA-Check', '/schufahelp/');
     } else if (!fertige.length){
-      $('b-text').textContent = an('{Dein|Ihr} Briefpaket ist gekauft. Welche Briefe es enthält, ergibt sich aus {deinem|Ihrem} SCHUFA-Check. ' + (check ? 'Der gespeicherte Check ergibt bisher keinen Brief. Wurde er vor längerer Zeit gespeichert, bitte einmal öffnen, dann wird neu gerechnet.' : 'Es ist noch kein Check gespeichert.'));
+      $('b-text').textContent = an('{Dein|Ihr} Briefpaket ist gekauft. Welche Briefe es enthält, ergibt sich aus {deinem|Ihrem} SCHUFA-Check. ' + (check ? an('Der gespeicherte Check ergibt bisher keinen Brief. Wurde er vor längerer Zeit gespeichert, {öffne|öffnen Sie} ihn bitte einmal, dann wird neu gerechnet.') : 'Es ist noch kein Check gespeichert.'));
       knopf(check ? 'Check öffnen' : 'SCHUFA-Check starten', '/schufahelp/');
     } else {
-      $('b-text').textContent = an('Aus {deinem|Ihrem} gespeicherten Check ' + (fertige.length===1 ? 'ist ein Brief entstanden.' : 'sind ' + fertige.length + ' Briefe entstanden.') + ' {Du schreibst und verschickst|Sie schreiben und verschicken} sie selbst.');
+      $('b-text').textContent = an('Aus {deinem|Ihrem} gespeicherten Check ' + (fertige.length===1 ? 'ist ein Brief entstanden.' : 'sind ' + fertige.length + ' Briefe entstanden.') + an(' {Du schreibst und verschickst|Sie schreiben und verschicken} sie selbst.'));
       const bd = ich.briefdaten || {};
       const fehlt = [];
       if (!(bd.strasse && bd.plz && bd.ort)) fehlt.push('Anschrift'); if (!bd.geburtsdatum) fehlt.push('Geburtsdatum');
       if (fehlt.length || !bd.kopie){
         const h = $('b-hinweis'); h.hidden = false;
         if (fehlt.length){ h.append('Für den Briefkopf ' + (fehlt.length===1 ? 'fehlt' : 'fehlen') + ' noch: ' + fehlt.join(' und ') + '. '); const l = document.createElement('a'); l.href = '#daten'; l.textContent = 'Unter „Meine Daten“ ergänzen'; h.append(l, '. '); }
-        if (!bd.kopie) h.append('Das Datum der Datenkopie bitte hier eintragen.');
+        if (!bd.kopie) h.append(an('{Trag|Tragen Sie} das Datum der Datenkopie bitte hier ein.'));
       }
       const mappe = document.createElement('div'); mappe.className = 'mappe';
       const leiste = document.createElement('div'); leiste.className = 'mreiter'; leiste.setAttribute('role', 'tablist'); leiste.setAttribute('aria-label', 'Briefe');
@@ -402,7 +405,7 @@
         const k1 = document.createElement('button'); k1.type = 'button'; k1.className = 'zweit'; k1.textContent = 'Text kopieren';
         const k2 = document.createElement('button'); k2.type = 'button'; k2.textContent = 'Drucken';
         const st = document.createElement('p'); st.className = 'status'; st.setAttribute('role', 'status');
-        k1.addEventListener('click', async () => { try { await navigator.clipboard.writeText(b.teile.map(t => t.text).join('\n\n')); st.textContent = 'Der Text ist kopiert.'; } catch(e){ st.textContent = 'Kopieren hat nicht funktioniert. Bitte den Text markieren und von Hand kopieren.'; } });
+        k1.addEventListener('click', async () => { try { await navigator.clipboard.writeText(b.teile.map(t => t.text).join('\n\n')); st.textContent = 'Der Text ist kopiert.'; } catch(e){ st.textContent = an('Kopieren hat nicht funktioniert. {Markiere|Markieren Sie} den Text bitte und {kopiere|kopieren Sie} ihn von Hand.'); } });
         k2.addEventListener('click', () => { $('druckblatt').innerHTML = blatt.innerHTML; document.body.classList.add('druck'); window.print(); });
         const k0 = document.createElement('button'); k0.type = 'button'; k0.className = 'zweit schloss';
         const ablage = document.createElement('form'); ablage.className = 'zeile-f'; ablage.hidden = true; ablage.noValidate = true;
@@ -415,7 +418,7 @@
           ablage.append(f1, f2, ok);
           k0.addEventListener('click', () => { ablage.hidden = !ablage.hidden; k0.setAttribute('aria-expanded', String(!ablage.hidden)); if (!ablage.hidden) d1.focus(); });
           ablage.addEventListener('submit', async ev => {
-            ev.preventDefault(); if (!d1.value) return void (st.textContent = 'Bitte das Versanddatum eintragen.');
+            ev.preventDefault(); if (!d1.value) return void (st.textContent = an('{Trag|Tragen Sie} bitte das Versanddatum ein.'));
             const a = await ruf('akte', {aktion: 'neu', fall_titel: b.fall, bereich: 'schufa', titel: b.titel, kurz: b.kurz, empfaenger: (b.teile[1].text || '').split('\n')[0], text: b.teile.map(t => t.text).join('\n\n'), verschickt: d1.value, art: s2.value});
             if (!a.ok) return void (st.textContent = fehler(a));
             akte = a.d.faelle; fallOffen = a.d.fall; fallForm = false; fallBrief = -1; fuelle(); $('akte-meld').textContent = 'Der Fall ist angelegt.'; location.hash = '#akte';
@@ -502,7 +505,7 @@
         if (e.typ === 'anfrage') return 'Die Anfrage vom ' + de(d) + ' ist älter als ein Jahr. Ich beantrage nach Ziffer IV.6 der Verhaltensregeln der deutschen Wirtschaftsauskunfteien das Ende der Speicherung.';
         if (e.typ === 'sv') return 'Die Eintragung im Schuldnerverzeichnis vom ' + de(d) + ' liegt mehr als drei Jahre zurück. Die Speicherfrist nach Ziffer IV.2 a der Verhaltensregeln der deutschen Wirtschaftsauskunfteien ist abgelaufen.';
         return 'Der Vertrag ist seit dem ' + de(d) + ' erledigt. Die Speicherfrist von drei Jahren nach Ziffer IV.3 a der Verhaltensregeln der deutschen Wirtschaftsauskunfteien ist abgelaufen.'; };
-      aus.push({fall: falltitel('S3', xs), kurz: 'S3 Löschung', titel: 'S3 Löschung nach Fristablauf', hinweis: 'Zahlungsnachweis oder Beschluss über die Restschuldbefreiung als Kopie beilegen.',
+      aus.push({fall: falltitel('S3', xs), kurz: 'S3 Löschung', titel: 'S3 Löschung nach Fristablauf', hinweis: an('{Leg|Legen Sie} den Zahlungsnachweis oder den Beschluss über die Restschuldbefreiung als Kopie bei.'),
         teile: blatt(SCHUFA, 'Löschung nach Ablauf der Speicherfrist, Ihre Datenkopie vom ' + kopie, [
           'in Ihrer Datenkopie vom ' + kopie + mz(xs, ' ist folgender Eintrag enthalten:', ' sind folgende Einträge enthalten:'), liste(xs, grund),
           'Ich verlange die Löschung ' + mz(xs, 'dieses Eintrags', 'dieser Einträge') + ' (Art. 17 Abs. 1 Buchstabe a DSGVO). Bitte unterrichten Sie die Empfänger der Daten (Art. 19 DSGVO) und bestätigen Sie mir die Löschung innerhalb eines Monats.', ident])});
@@ -514,28 +517,28 @@
         'Ich verlange die unverzügliche Berichtigung (Art. 16 DSGVO). Bis die Richtigkeit geklärt ist, verlange ich die Einschränkung der Verarbeitung dieser Daten (Art. 18 Abs. 1 Buchstabe a DSGVO).',
         'Bitte unterrichten Sie die Empfänger, denen Sie die unrichtigen Daten übermittelt haben (Art. 19 DSGVO), und bestätigen Sie mir die Berichtigung innerhalb eines Monats mit einer aktualisierten Datenkopie.', ident])});
     xs = art('S4');
-    xs.forEach(x => aus.push({fall: falltitel('S4', [x]), kurz: 'S4 Erledigung · ' + (x.r.partner || 'Partner'), titel: 'S4 Erledigung nachmelden: an ' + (x.r.partner || 'den Vertragspartner'), hinweis: 'Erst verwenden, wenn die Forderung bezahlt ist. Zahlungsnachweis beilegen.',
+    xs.forEach(x => aus.push({fall: falltitel('S4', [x]), kurz: 'S4 Erledigung · ' + (x.r.partner || 'Partner'), titel: 'S4 Erledigung nachmelden: an ' + (x.r.partner || 'den Vertragspartner'), hinweis: an('{Verwende|Verwenden Sie} diesen Brief erst, wenn die Forderung bezahlt ist, und {leg|legen Sie} den Zahlungsnachweis bei.'),
       teile: blatt('[Name und Anschrift: ' + (x.r.partner || 'Vertragspartner') + ']', 'Bestätigung des Ausgleichs und Meldung an Auskunfteien, [Aktenzeichen]', [
         'die Forderung zum Aktenzeichen [Aktenzeichen] habe ich am [Datum der Zahlung] vollständig bezahlt. Den Zahlungsnachweis füge ich bei.',
         'Bitte bestätigen Sie mir den Ausgleich schriftlich mit Datum. Melden Sie die Erledigung außerdem unverzüglich an alle Auskunfteien, an die Sie die Forderung gemeldet haben (Art. 16 und 19 DSGVO). Ich bitte um Ihre Bestätigung bis zum [Datum in 14 Tagen].'])}));
-    if (xs.length) aus.push({fall: falltitel('S4', xs), kurz: 'S4 Erledigung · SCHUFA', titel: 'S4 Erledigung nachmelden: an die SCHUFA', hinweis: 'Erst verwenden, wenn die Forderung bezahlt ist. Zahlungsnachweis beilegen.',
+    if (xs.length) aus.push({fall: falltitel('S4', xs), kurz: 'S4 Erledigung · SCHUFA', titel: 'S4 Erledigung nachmelden: an die SCHUFA', hinweis: an('{Verwende|Verwenden Sie} diesen Brief erst, wenn die Forderung bezahlt ist, und {leg|legen Sie} den Zahlungsnachweis bei.'),
       teile: blatt(SCHUFA, 'Erledigungsvermerk, Ihre Datenkopie vom ' + kopie, [
         'in Ihrer Datenkopie vom ' + kopie + mz(xs, ' wird folgender Eintrag als offen geführt:', ' werden folgende Einträge als offen geführt:'), liste(xs, () => 'Die Forderung wurde am [Datum der Zahlung] vollständig ausgeglichen. Den Nachweis füge ich bei.'),
         'Ich verlange die Berichtigung ' + mz(xs, 'des Eintrags', 'der Einträge') + ' um den Erledigungsvermerk mit diesem Datum (Art. 16 DSGVO). Bitte unterrichten Sie die Empfänger der Daten (Art. 19 DSGVO) und bestätigen Sie mir die Berichtigung innerhalb eines Monats.', ident])});
     xs = art('S5');
-    if (xs.length) aus.push({fall: falltitel('S5', xs), kurz: 'S5 Bestritten', titel: 'S5 Bestrittene Forderung einschränken lassen', hinweis: 'Den Widerspruch an den Gläubiger und den Versandnachweis beilegen. Passt nicht, wenn ein Urteil oder Vollstreckungsbescheid vorliegt.',
+    if (xs.length) aus.push({fall: falltitel('S5', xs), kurz: 'S5 Bestritten', titel: 'S5 Bestrittene Forderung einschränken lassen', hinweis: an('{Leg deinen|Legen Sie Ihren} Widerspruch an den Gläubiger und den Versandnachweis bei. Der Brief passt nicht, wenn ein Urteil oder Vollstreckungsbescheid vorliegt.'),
       teile: blatt(SCHUFA, 'Bestrittene Forderung, Einschränkung der Verarbeitung, Ihre Datenkopie vom ' + kopie, [
         'in Ihrer Datenkopie vom ' + kopie + mz(xs, ' ist folgender Eintrag enthalten:', ' sind folgende Einträge enthalten:'),
         liste(xs, x => 'Diese Forderung bestreite ich. Ich habe ihr am [Datum des Widerspruchs] gegenüber ' + (x.r.partner || '[Vertragspartner]') + ' widersprochen. Eine Kopie meines Schreibens füge ich bei.'),
         'Die Verhaltensregeln der deutschen Wirtschaftsauskunfteien erfassen nur unbestrittene Forderungen. Ich bestreite die Richtigkeit der gespeicherten Daten und verlange die Einschränkung ihrer Verarbeitung, bis die Sache geklärt ist (Art. 18 Abs. 1 Buchstabe a DSGVO).',
         'Bitte prüfen Sie ' + mz(xs, 'den Eintrag', 'die Einträge') + ' beim meldenden Unternehmen, unterrichten Sie die bisherigen Empfänger (Art. 19 DSGVO) und bestätigen Sie mir die Einschränkung innerhalb eines Monats.', ident])});
-    art('S6').forEach(x => aus.push({fall: falltitel('S6', [x]), kurz: 'S6 Schuldnerverzeichnis', titel: 'S6 Vorzeitige Löschung im Schuldnerverzeichnis' + (x.r.partner ? ': ' + x.r.partner : ''), hinweis: 'Empfänger ist das zentrale Vollstreckungsgericht {deines|Ihres} Bundeslandes. Mit der Löschbestätigung des Gerichts geht danach Brief S3 an die Auskunftei.',
+    art('S6').forEach(x => aus.push({fall: falltitel('S6', [x]), kurz: 'S6 Schuldnerverzeichnis', titel: 'S6 Vorzeitige Löschung im Schuldnerverzeichnis' + (x.r.partner ? ': ' + x.r.partner : ''), hinweis: an('Empfänger ist das zentrale Vollstreckungsgericht {deines|Ihres} Bundeslandes. Mit der Löschbestätigung des Gerichts geht danach Brief S3 an die Auskunftei.'),
       teile: blatt('[Zentrales Vollstreckungsgericht des Bundeslandes, Anschrift]', 'Antrag auf vorzeitige Löschung aus dem Schuldnerverzeichnis (§ 882e Abs. 3 ZPO)', [
         'im Schuldnerverzeichnis besteht zu meiner Person eine Eintragung aufgrund der Eintragungsanordnung vom ' + (de(x.e.stichtag || x.e.meldung) || '[Datum]') + ', Aktenzeichen [Aktenzeichen], Gläubiger ' + (x.r.partner || '[Name des Gläubigers]') + '.',
         'Die zugrunde liegende Forderung habe ich vollständig beglichen. Als Nachweis füge ich bei: [Bestätigung des Gläubigers oder quittierter Titel].',
         'Ich beantrage die vorzeitige Löschung der Eintragung nach § 882e Abs. 3 ZPO und bitte um eine schriftliche Bestätigung der Löschung.', ident])}));
     xs = art('S7');
-    if (xs.length) aus.push({fall: falltitel('S7', xs), kurz: 'S7 Unbekannt', titel: 'S7 Unbekannter Vertragspartner: Herkunft und Nachweis verlangen', hinweis: 'Für alle Einträge, deren Vertragspartner {du nicht kennst|Sie nicht kennen}.',
+    if (xs.length) aus.push({fall: falltitel('S7', xs), kurz: 'S7 Unbekannt', titel: 'S7 Unbekannter Vertragspartner: Herkunft und Nachweis verlangen', hinweis: an('Für alle Einträge, deren Vertragspartner {du nicht kennst|Sie nicht kennen}.'),
       teile: blatt(SCHUFA, 'Herkunft und Nachweis von Einträgen, Ihre Datenkopie vom ' + kopie, [
         'in Ihrer Datenkopie vom ' + kopie + mz(xs, ' ist folgender Eintrag enthalten:', ' sind folgende Einträge enthalten:'), liste(xs),
         mz(xs, 'Dieser Vertragspartner ist mir nicht bekannt. Ich habe mit ihm keinen Vertrag geschlossen und keine Anfrage bei ihm veranlasst.', 'Diese Vertragspartner sind mir nicht bekannt. Ich habe mit ihnen keinen Vertrag geschlossen und keine Anfrage bei ihnen veranlasst.'),
@@ -604,7 +607,7 @@
   }
   function stand(f){
     const v = f.briefe[f.briefe.length - 1], heute = isoHeute();
-    if (f.abgeschlossen || (v && v.ergebnis === 'erledigt')) return {gruppe:'erledigt', farbe:'gruen', kurz:'Erledigt', schritt:'Nichts mehr zu tun', zusatz: f.bereich === 'schufa' ? 'in der nächsten Datenkopie prüfen' : '', tipp: f.bereich === 'schufa' ? 'Der Fall ist abgeschlossen. In der nächsten Datenkopie prüfen, ob wirklich alles geändert oder gelöscht ist.' : 'Der Fall ist abgeschlossen. Die Unterlagen bleiben in der Akte.'};
+    if (f.abgeschlossen || (v && v.ergebnis === 'erledigt')) return {gruppe:'erledigt', farbe:'gruen', kurz:'Erledigt', schritt:'Nichts mehr zu tun', zusatz: f.bereich === 'schufa' ? 'in der nächsten Datenkopie prüfen' : '', tipp: f.bereich === 'schufa' ? an('Der Fall ist abgeschlossen. {Prüfe|Prüfen Sie} in der nächsten Datenkopie, ob wirklich alles geändert oder gelöscht ist.') : 'Der Fall ist abgeschlossen. Die Unterlagen bleiben in der Akte.'};
     // Eine Frist aus einem Schreiben gilt als offen, bis sie als erledigt markiert ist oder danach eine eigene Zahlung oder ein eigenes Schreiben eingetragen wurde.
     const eigen = [...f.briefe.map(b => b.verschickt), ...f.eintraege.filter(e => e.art === 'zahlung' || e.art === 'ausgang').map(e => e.datum)];
     const gerichtlich = f.stufe === 'gericht' || f.eintraege.some(e => e.art === 'gericht');
@@ -619,27 +622,27 @@
       frage: lg && !lg.erledigt && /erledigt|eingestellt|zur(ü|ue)ckgenommen|r(ü|ue)cknahme|aufgehoben|beendet/i.test((lg.titel || '') + ' ' + (lg.zweck || '')) ? lg : null,
       zusatz: nah ? 'Frist oder Termin: ' + de(nah.frist) : '', tipp: an('An diesem Fall ist ein Gericht oder ein Gerichtsvollzieher beteiligt. Dort laufen kurze gesetzliche Fristen, und es kommt auf den Einzelfall an. Den können und dürfen wir nicht prüfen. Bitte {wende dich|wenden Sie sich} jetzt an eine Anwältin, einen Anwalt oder eine Schuldnerberatungsstelle. Die ganze Akte {kannst du|können Sie} dafür als PDF mitgeben.')};
     if (nah){ const rest = tage(heute, nah.frist), wo = 'Im Schreiben vom ' + de(nah.datum) + (nah.von ? ' (' + nah.von + ')' : '') + ' ist der ' + de(nah.frist) + ' als Frist oder Termin genannt.';
-      if (rest < 0) return {gruppe:'handeln', farbe:'rot', kurz:'Frist abgelaufen', ueber:true, schritt:'Schreiben prüfen', zusatz:'Frist war am ' + de(nah.frist), tipp: wo + ' Dieser Tag ist vorbei. Ist die Sache erledigt, den Eintrag im Verlauf als erledigt markieren.'};
+      if (rest < 0) return {gruppe:'handeln', farbe:'rot', kurz:'Frist abgelaufen', ueber:true, schritt:'Schreiben prüfen', zusatz:'Frist war am ' + de(nah.frist), tipp: wo + an(' Dieser Tag ist vorbei. Ist die Sache erledigt, {markiere|markieren Sie} den Eintrag im Verlauf als erledigt.')};
       return {gruppe:'handeln', farbe: rest <= 7 ? 'gelb' : 'grau', kurz: rest === 0 ? 'Frist endet heute' : rest === 1 ? 'Frist endet morgen' : 'Frist in ' + rest + ' Tagen', schritt:'Auf das Schreiben reagieren', zusatz:'bis ' + de(nah.frist), tipp: wo + ' Was verlangt wird, steht im Schreiben. Ist die Sache erledigt, den Eintrag im Verlauf als erledigt markieren.'}; }
     if (f.bereich === 'inkasso'){ const l = letzterEigener(f), wer = f.gegenueber || 'Die Gegenseite';
       if (l && l.ueber) return {gruppe:'handeln', farbe:'rot', kurz:'Keine Antwort', ueber:true, brief:true, schritt:'Erinnerung schreiben', zusatz:'seit ' + l.seit + ' Tagen', tipp: wer + an(' hat auf {deinen|Ihren} Brief vom ') + de(l.d) + ' seit ' + l.seit + ' Tagen nicht geantwortet.'};
-      if (l && !l.antwort) return {gruppe:'laeuft', farbe:'grau', kurz:'Warten auf Antwort', schritt:'Abwarten', zusatz:'bis ' + de(l.frist), tipp: an('{Dein|Ihr} Brief vom ') + de(l.d) + ' ist unterwegs. Die Antwort wird bis zum ' + de(l.frist) + ' erwartet. Kommt ein Brief, hier hochladen.'}; }
-    if (!v) return f.eintraege.length ? {gruppe:'laeuft', farbe:'grau', kurz:'In Arbeit', schritt:'Unterlagen vollständig halten', zusatz:'', tipp: an('Alles hochladen, was {du hast|Sie haben}: Rechnung, Zahlungsbelege, Briefe. Kommt etwas Neues, einfach dazulegen.')}
-      : {gruppe:'laeuft', farbe:'grau', kurz:'Angelegt', schritt:'Unterlagen eintragen', zusatz:'', tipp: an('Jetzt alles hochladen, was {du hast|Sie haben}: Rechnung, Zahlungsbelege, Briefe. Die Reihenfolge ist egal, die App sortiert nach Datum.')};
+      if (l && !l.antwort) return {gruppe:'laeuft', farbe:'grau', kurz:'Warten auf Antwort', schritt:'Abwarten', zusatz:'bis ' + de(l.frist), tipp: an('{Dein|Ihr} Brief vom ') + de(l.d) + ' ist unterwegs. Die Antwort wird bis zum ' + de(l.frist) + an(' erwartet. Kommt ein Brief, {lade|laden Sie} ihn hier hoch.')}; }
+    if (!v) return f.eintraege.length ? {gruppe:'laeuft', farbe:'grau', kurz:'In Arbeit', schritt:'Unterlagen vollständig halten', zusatz:'', tipp: an('{Lade|Laden Sie} alles hoch, was {du hast|Sie haben}: Rechnung, Zahlungsbelege, Briefe. Kommt etwas Neues, {leg|legen Sie} es einfach dazu.')}
+      : {gruppe:'laeuft', farbe:'grau', kurz:'Angelegt', schritt:'Unterlagen eintragen', zusatz:'', tipp: an('{Lade|Laden Sie} jetzt alles hoch, was {du hast|Sie haben}: Rechnung, Zahlungsbelege, Briefe. Die Reihenfolge ist egal, die App sortiert nach Datum.')};
     if (f.bereich === 'inkasso'){ const z = v.antwort_am ? 'Antwort vom ' + de(v.antwort_am) : '', r = tage(heute, v.frist);
-      if (v.ergebnis === 'abgelehnt') return {gruppe:'handeln', farbe:'rot', kurz:'Abgelehnt', schritt:'Weiteres Vorgehen klären', zusatz: z, tipp:'Die Gegenseite hat abgelehnt. Möglich sind ein neuer Vorschlag oder anwaltlicher Rat.'};
-      if (v.ergebnis === 'rueckfrage') return {gruppe:'handeln', farbe:'gelb', kurz:'Rückfrage', schritt:'Antworten', zusatz: z, tipp:'Die Gegenseite hat nachgefragt oder ein Gegenangebot gemacht. Das Schreiben als Eintrag ablegen und antworten.'};
-      if (v.ergebnis === 'teilweise') return {gruppe:'handeln', farbe:'gelb', kurz:'Teilweise erledigt', schritt:'Offenen Rest klären', zusatz: z, tipp:'Ein Teil ist erledigt. Für den Rest erneut schreiben.'};
-      if (v.antwort_am) return {gruppe:'handeln', farbe:'gelb', kurz:'Antwort erhalten', schritt:'Ergebnis eintragen', zusatz: z, tipp:'Bitte noch auswählen, was die Antwort ergeben hat.'};
+      if (v.ergebnis === 'abgelehnt') return {gruppe:'handeln', farbe:'rot', kurz:'Abgelehnt', schritt:'Weiteres Vorgehen klären', zusatz: z, tipp:an('Die Gegenseite hat abgelehnt. {Du kannst|Sie können} einen neuen Vorschlag machen oder anwaltlichen Rat einholen.')};
+      if (v.ergebnis === 'rueckfrage') return {gruppe:'handeln', farbe:'gelb', kurz:'Rückfrage', schritt:'Antworten', zusatz: z, tipp:an('Die Gegenseite hat nachgefragt oder ein Gegenangebot gemacht. {Leg|Legen Sie} das Schreiben als Eintrag ab und {antworte|antworten Sie} darauf.')};
+      if (v.ergebnis === 'teilweise') return {gruppe:'handeln', farbe:'gelb', kurz:'Teilweise erledigt', schritt:'Offenen Rest klären', zusatz: z, tipp:an('Ein Teil ist erledigt. Für den Rest {schreibst du|schreiben Sie} erneut.')};
+      if (v.antwort_am) return {gruppe:'handeln', farbe:'gelb', kurz:'Antwort erhalten', schritt:'Ergebnis eintragen', zusatz: z, tipp:an('{Wähle|Wählen Sie} bitte noch aus, was die Antwort ergeben hat.')};
       if (r < 0) return {gruppe:'handeln', farbe:'rot', kurz:'Frist abgelaufen', ueber:true, schritt:'Nachfassen', zusatz:'seit ' + (r === -1 ? 'einem Tag' : -r + ' Tagen') + ' ohne Antwort', tipp:'Auf das Schreiben vom ' + de(v.verschickt) + ' ist keine Antwort eingetragen. Die Erinnerung liegt bereit.'};
       return {gruppe:'laeuft', farbe: r <= 7 ? 'gelb' : 'grau', kurz: r <= 7 ? 'Frist in ' + r + ' Tagen' : 'Läuft', schritt:'Abwarten', zusatz:'Antwort bis ' + de(v.frist), tipp:'Die Antwort wird bis zum ' + de(v.frist) + ' erwartet.'}; }
-    if (v.ergebnis === 'abgelehnt') return {gruppe:'handeln', farbe:'rot', kurz:'Abgelehnt', schritt:'Begründung verlangen', zusatz: v.antwort_am ? 'Antwort vom ' + de(v.antwort_am) : '', tipp:'Die Begründung prüfen. Mögliche nächste Schritte sind die Nachfrage nach Begründung und Nachweisen oder eine Beschwerde bei der Datenschutz-Aufsichtsbehörde, bei der SCHUFA auch deren Schlichtungsstelle (Ombudsmann).'};
-    if (v.ergebnis === 'rueckfrage') return {gruppe:'handeln', farbe:'gelb', kurz:'Rückfrage', schritt:'Unterlagen nachreichen', zusatz: v.antwort_am ? 'Antwort vom ' + de(v.antwort_am) : '', tipp:'Die Gegenseite hat nachgefragt. Fehlende Angaben oder Belege nachreichen.'};
-    if (v.ergebnis === 'teilweise') return {gruppe:'handeln', farbe:'gelb', kurz:'Teilweise erledigt', schritt:'Offenen Rest verlangen', zusatz: v.antwort_am ? 'Antwort vom ' + de(v.antwort_am) : '', tipp:'Für den offenen Rest erneut schreiben und auf die erste Antwort verweisen.'};
-    if (v.antwort_am) return {gruppe:'handeln', farbe:'gelb', kurz:'Antwort erhalten', schritt:'Ergebnis eintragen', zusatz:'Antwort vom ' + de(v.antwort_am), tipp:'Bitte noch auswählen, was die Antwort ergeben hat.'};
+    if (v.ergebnis === 'abgelehnt') return {gruppe:'handeln', farbe:'rot', kurz:'Abgelehnt', schritt:'Begründung verlangen', zusatz: v.antwort_am ? 'Antwort vom ' + de(v.antwort_am) : '', tipp:an('{Prüfe|Prüfen Sie} die Begründung. Mögliche nächste Schritte sind die Nachfrage nach Begründung und Nachweisen oder eine Beschwerde bei der Datenschutz-Aufsichtsbehörde, bei der SCHUFA auch deren Schlichtungsstelle (Ombudsmann).')};
+    if (v.ergebnis === 'rueckfrage') return {gruppe:'handeln', farbe:'gelb', kurz:'Rückfrage', schritt:'Unterlagen nachreichen', zusatz: v.antwort_am ? 'Antwort vom ' + de(v.antwort_am) : '', tipp:an('Die Gegenseite hat nachgefragt. {Reich|Reichen Sie} fehlende Angaben oder Belege nach.')};
+    if (v.ergebnis === 'teilweise') return {gruppe:'handeln', farbe:'gelb', kurz:'Teilweise erledigt', schritt:'Offenen Rest verlangen', zusatz: v.antwort_am ? 'Antwort vom ' + de(v.antwort_am) : '', tipp:an('Für den offenen Rest {schreibst du|schreiben Sie} erneut und {verweist|verweisen} auf die erste Antwort.')};
+    if (v.antwort_am) return {gruppe:'handeln', farbe:'gelb', kurz:'Antwort erhalten', schritt:'Ergebnis eintragen', zusatz:'Antwort vom ' + de(v.antwort_am), tipp:an('{Wähle|Wählen Sie} bitte noch aus, was die Antwort ergeben hat.')};
     const rest = tage(heute, v.frist);
     if (rest < 0) return {gruppe:'handeln', farbe:'rot', kurz:'Frist abgelaufen', ueber:true, schritt:'Erinnerung schicken', zusatz:'seit ' + (rest === -1 ? 'einem Tag' : -rest + ' Tagen') + ' überfällig', tipp:'Die Antwortfrist ist abgelaufen. Üblich ist jetzt eine Erinnerung mit zwei Wochen Nachfrist. Bleibt auch die ohne Antwort, ist eine Beschwerde bei der Datenschutz-Aufsichtsbehörde möglich.'};
-    return {gruppe:'laeuft', farbe: rest <= 7 ? 'gelb' : 'grau', kurz: rest === 0 ? 'Frist endet heute' : rest === 1 ? 'Frist endet morgen' : rest <= 7 ? 'Frist in ' + rest + ' Tagen' : 'Läuft', schritt:'Abwarten', zusatz:'Antwort bis ' + de(v.frist), tipp:'Die Antwort wird bis zum ' + de(v.frist) + ' erwartet. Bis dahin ist nichts zu tun.'};
+    return {gruppe:'laeuft', farbe: rest <= 7 ? 'gelb' : 'grau', kurz: rest === 0 ? 'Frist endet heute' : rest === 1 ? 'Frist endet morgen' : rest <= 7 ? 'Frist in ' + rest + ' Tagen' : 'Läuft', schritt:'Abwarten', zusatz:'Antwort bis ' + de(v.frist), tipp:'Die Antwort wird bis zum ' + de(v.frist) + an(' erwartet. Bis dahin {musst du|müssen Sie} nichts tun.')};
   }
   const el = (tag, attr, ...kinder) => { const e = document.createElement(tag); for (const k in (attr || {})){ if (k === 'text') e.textContent = attr[k]; else if (k === 'klasse') e.className = attr[k]; else e.setAttribute(k, attr[k]); } e.append(...kinder.filter(x => x !== null && x !== undefined)); return e; };
   const feld = (id, titel, typ, wert, breite) => { const i = el('input', {type: typ, id}); i.value = wert || ''; const f = el('div', {klasse: 'f'}, el('label', {for: id, text: titel}), i); if (breite) f.style.maxWidth = breite; return [f, i]; };
@@ -666,7 +669,7 @@
       'Die Auskunft ist innerhalb eines Monats zu erteilen (Art. 12 Abs. 3 DSGVO). Bitte senden Sie sie an meine oben genannte Anschrift.', 'Mit freundlichen Grüßen', '\n' + name];
     const zeige = () => { const a = AUSKUNFTEIEN.find(x => x.k === akOffen); box.textContent = ''; box.hidden = !a; if (!a) return;
       const t = brief(a), m = el('p', {klasse: 'status', role: 'status'}), b1 = el('button', {type: 'button', klasse: 'zweit', text: 'Text kopieren'}), b2 = el('button', {type: 'button', text: 'Drucken'});
-      b1.addEventListener('click', async () => { try { await navigator.clipboard.writeText(t.join('\n\n')); m.textContent = 'Der Text ist kopiert.'; } catch(e){ m.textContent = 'Kopieren hat nicht funktioniert. Bitte den Text markieren und von Hand kopieren.'; } });
+      b1.addEventListener('click', async () => { try { await navigator.clipboard.writeText(t.join('\n\n')); m.textContent = 'Der Text ist kopiert.'; } catch(e){ m.textContent = an('Kopieren hat nicht funktioniert. {Markiere|Markieren Sie} den Text bitte und {kopiere|kopieren Sie} ihn von Hand.'); } });
       b2.addEventListener('click', () => { $('druckblatt').innerHTML = blattAus(t).innerHTML; document.body.classList.add('druck'); window.print(); });
       box.append(el('span', {klasse: 'etikett', text: 'Brief an ' + a.name}), (bd.strasse && bd.geburtsdatum) ? null : el('p', {klasse: 'klein warnzeile'}, 'Für den Brief fehlen noch Anschrift oder Geburtsdatum. ', el('a', {href: '#daten', text: 'Unter „Meine Daten“ ergänzen'}), '.'), blattAus(t), el('div', {klasse: 'knoepfe rechts'}, m, b1, b2)); };
     AUSKUNFTEIEN.forEach(a => { const b = el('button', {type: 'button', klasse: 'zweit', text: 'Brief für die ' + a.wort, 'aria-expanded': String(akOffen === a.k)});
@@ -674,24 +677,24 @@
       liste.append(el('li', {}, el('div', {}, el('b', {text: a.name}), el('span', {klasse: 'klein', text: a.zeilen.replace(/\n/g, ' · ') + (a.zusatz ? ' · ' + a.zusatz : '')}), a.netz ? el('a', {klasse: 'klein', href: a.netz, target: '_blank', rel: 'noopener', text: 'Online beantragen'}) : null), b)); });
     const vbox = $('vp-brief'), vl = $('vp-liste'); vl.textContent = ''; vbox.hidden = true; vbox.textContent = '';
     { const kn = (k, t) => { const b = el('button', {type: 'button', klasse: 'zweit', text: t, 'aria-expanded': String(akOffen === k)}); b.addEventListener('click', () => { akOffen = akOffen === k ? '' : k; zeichneAuskunfteien(); if (akOffen) $('vp-brief').scrollIntoView({block: 'nearest', behavior: 'smooth'}); }); return b; };
-      vl.append(el('li', {}, el('div', {}, el('b', {text: 'Eigene Auskunft holen'}), el('span', {klasse: 'klein', text: 'Anleitung in sechs Schritten. Die Auskunft über die eigene Person ist kostenlos.'})), kn('sv', 'Anleitung')),
+      vl.append(el('li', {}, el('div', {}, el('b', {text: 'Eigene Auskunft holen'}), el('span', {klasse: 'klein', text: an('Anleitung in sechs Schritten. Die Auskunft über {dich|Sie} selbst ist kostenlos.')})), kn('sv', 'Anleitung')),
         el('li', {}, el('div', {}, el('b', {text: 'Eintrag löschen lassen'}), el('span', {klasse: 'klein', text: 'Antrag auf vorzeitige Löschung nach § 882e Abs. 3 ZPO.'})), kn('svl', 'Antrag'))); }
     if (akOffen === 'sv'){ vbox.hidden = false;
       const schritt = (t, x) => el('li', {}, el('b', {text: t + ' '}), an(x));
       vbox.append(el('span', {klasse: 'etikett', text: an('So {kommst du|kommen Sie} an {deine|Ihre} eigene Auskunft')}), el('ol', {klasse: 'anleitung'},
-        schritt('Registrieren.', '{Wähle|Wählen Sie} auf vollstreckungsportal.de „Registrierung Auskunft“. {Trag deinen|Tragen Sie Ihren} Namen so ein wie im Ausweis, mit allen Vornamen. {Deine|Ihre} E-Mail-Adresse wird der Benutzername; {merk dir|merken Sie sich} die Groß- und Kleinschreibung.'),
-        schritt('Auf die PIN warten.', 'Die Freischaltungs-PIN kommt per Post zu {dir|Ihnen}. Ist sie nach zehn Werktagen nicht da, {frag|fragen Sie} beim Zentralen Vollstreckungsgericht {deines|Ihres} Bundeslandes nach. Schneller geht es, wenn {du|Sie} einen Personalausweis mit Online-Funktion und die AusweisApp {hast|haben}.'),
-        schritt('Freischalten.', '{Öffne|Öffnen Sie} den Link aus der E-Mail, {trag|tragen Sie} die PIN ein und {vergib|vergeben Sie} ein Kennwort. Dafür {hast du|haben Sie} drei Monate Zeit, danach wird die Registrierung gelöscht.'),
-        schritt('Abfragen.', '{Melde dich|Melden Sie sich} über „Anmeldung Öffentlichkeit“ an, {öffne|öffnen Sie} das Schuldnerverzeichnis und {wähle|wählen Sie} als Einsichtsgrund „Zur Auskunft über ihn selbst betreffende Eintragungen“. Name und Wohnort sind schon eingetragen. {Ergänze dein|Ergänzen Sie Ihr} Geburtsdatum im Format TT.MM.JJJJ und {klick|klicken Sie} auf „Suchen“.'),
-        schritt('Speichern.', '{Sichere|Sichern Sie} das Ergebnis als PDF. Die Auskunft über {dich|Sie} selbst ist kostenlos. {Brauchst du|Brauchen Sie} sie zur Vorlage bei Dritten, etwa beim Vermieter oder Gewerbeamt, {wähle|wählen Sie} einen anderen Einsichtsgrund; dann fallen 4,50 € an.'),
-        schritt('Steht etwas drin?', 'Ein Eintrag wird nach drei Jahren von selbst gelöscht. Früher geht es auf {deinen|Ihren} Antrag, wenn der Gläubiger vollständig bezahlt ist oder der Grund der Eintragung weggefallen ist. Den Antrag {findest du|finden Sie} hier unter „Eintrag löschen lassen“.')),
+        schritt('Registrieren.', an('{Wähle|Wählen Sie} auf vollstreckungsportal.de „Registrierung Auskunft“. {Trag deinen|Tragen Sie Ihren} Namen so ein wie im Ausweis, mit allen Vornamen. {Deine|Ihre} E-Mail-Adresse wird der Benutzername; {merk dir|merken Sie sich} die Groß- und Kleinschreibung.')),
+        schritt('Auf die PIN warten.', an('Die Freischaltungs-PIN kommt per Post zu {dir|Ihnen}. Ist sie nach zehn Werktagen nicht da, {frag|fragen Sie} beim Zentralen Vollstreckungsgericht {deines|Ihres} Bundeslandes nach. Schneller geht es, wenn {du|Sie} einen Personalausweis mit Online-Funktion und die AusweisApp {hast|haben}.')),
+        schritt('Freischalten.', an('{Öffne|Öffnen Sie} den Link aus der E-Mail, {trag|tragen Sie} die PIN ein und {vergib|vergeben Sie} ein Kennwort. Dafür {hast du|haben Sie} drei Monate Zeit, danach wird die Registrierung gelöscht.')),
+        schritt('Abfragen.', an('{Melde dich|Melden Sie sich} über „Anmeldung Öffentlichkeit“ an, {öffne|öffnen Sie} das Schuldnerverzeichnis und {wähle|wählen Sie} als Einsichtsgrund „Zur Auskunft über ihn selbst betreffende Eintragungen“. Name und Wohnort sind schon eingetragen. {Ergänze dein|Ergänzen Sie Ihr} Geburtsdatum im Format TT.MM.JJJJ und {klick|klicken Sie} auf „Suchen“.')),
+        schritt('Speichern.', an('{Sichere|Sichern Sie} das Ergebnis als PDF. Die Auskunft über {dich|Sie} selbst ist kostenlos. {Brauchst du|Brauchen Sie} sie zur Vorlage bei Dritten, etwa beim Vermieter oder Gewerbeamt, {wähle|wählen Sie} einen anderen Einsichtsgrund; dann fallen 4,50 € an.')),
+        schritt('Steht etwas drin?', an('Ein Eintrag wird nach drei Jahren von selbst gelöscht. Früher geht es auf {deinen|Ihren} Antrag, wenn der Gläubiger vollständig bezahlt ist oder der Grund der Eintragung weggefallen ist. Den Antrag {findest du|finden Sie} hier unter „Eintrag löschen lassen“.'))),
         el('p', {klasse: 'klein', text: 'Ablauf nach der Benutzerhilfe des Portals und den Angaben der Justizverwaltungen, Stand Dezember 2026. Die Masken können leicht abweichen.'})); }
     if (akOffen === 'svl'){ vbox.hidden = false; const dt = d => d.toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric'});
       const land = el('select', {id: 'sv-land'}, el('option', {value: '', text: 'Bitte wählen'}), ...ZENVG.map(g => el('option', {value: g[0], text: g[1]}))), grund = el('select', {id: 'sv-grund'}, el('option', {value: 'bezahlt', text: 'Der Gläubiger ist vollständig bezahlt'}), el('option', {value: 'wegfall', text: 'Der Grund der Eintragung fehlt oder ist weggefallen'}), el('option', {value: 'aufgehoben', text: 'Die Eintragungsanordnung ist aufgehoben oder ausgesetzt'}));
       const m = el('p', {klasse: 'status', role: 'status'}), b1 = el('button', {type: 'button', klasse: 'zweit', text: 'Text kopieren'}), b2 = el('button', {type: 'button', text: 'Drucken'}); let bl = el('div');
       const teile = () => svAntrag([name, bd.strasse || '[Straße und Hausnummer]', (bd.plz && bd.ort) ? bd.plz + ' ' + bd.ort : '[Postleitzahl und Ort]'].join('\n'), name, bd.ort, dt(new Date()), {land: land.value, grund: grund.value, geb: bd.geburtsdatum ? de(bd.geburtsdatum) : ''});
       const neu = () => { const n = blattAus(teile()); bl.replaceWith(n); bl = n; m.textContent = ''; }; land.addEventListener('change', neu); grund.addEventListener('change', neu);
-      b1.addEventListener('click', async () => { try { await navigator.clipboard.writeText(teile().join('\n\n')); m.textContent = 'Der Text ist kopiert. Die Angaben in eckigen Klammern bitte ergänzen.'; } catch(e){ m.textContent = 'Kopieren hat nicht funktioniert. Bitte den Text markieren und von Hand kopieren.'; } });
+      b1.addEventListener('click', async () => { try { await navigator.clipboard.writeText(teile().join('\n\n')); m.textContent = an('Der Text ist kopiert. {Ergänze|Ergänzen Sie} bitte die Angaben in eckigen Klammern.'); } catch(e){ m.textContent = an('Kopieren hat nicht funktioniert. {Markiere|Markieren Sie} den Text bitte und {kopiere|kopieren Sie} ihn von Hand.'); } });
       b2.addEventListener('click', () => { $('druckblatt').innerHTML = blattAus(teile()).innerHTML; document.body.classList.add('druck'); window.print(); });
       vbox.append(el('span', {klasse: 'etikett', text: 'Antrag auf vorzeitige Löschung aus dem Schuldnerverzeichnis'}), el('p', {klasse: 'klein warnzeile', text: an('{Hol dir|Holen Sie sich} zuerst {deine|Ihre} eigene Auskunft: Ohne Eintrag ist der Antrag unnötig. Viele Vollstreckungsgerichte haben ein eigenes Formular mit denselben Angaben. Ob die Voraussetzungen für eine Löschung vorliegen, können und dürfen wir nicht beurteilen. Gibt es zu der Sache einen INKASSO-Fall in der Akte, liegt der Antrag dort mit {deinen|Ihren} Daten vorausgefüllt.')}),
         el('div', {klasse: 'reihe'}, el('div', {klasse: 'f'}, el('label', {for: 'sv-land', text: 'Bundesland des Wohnsitzes'}), land), el('div', {klasse: 'f'}, el('label', {for: 'sv-grund', text: 'Grund'}), grund)), bl, el('div', {klasse: 'knoepfe rechts'}, m, b1, b2)); neu(); }
@@ -709,8 +712,8 @@
     const blatt = (betr, abs) => [absender, empf, (bd.ort || '[Ort]') + ', ' + dt(heute), zeichen + betr, 'Sehr geehrte Damen und Herren,'].concat(abs, ['Mit freundlichen Grüßen', '\n' + name]);
     const eur = t => { const c = centAus(t); return c ? euro(c) : '[Betrag]'; }, tagDe = t => t ? de(t) : '[Datum]';
     const schluss = ['Bitte bestätigen Sie mir nach Eingang der Zahlung schriftlich, dass die Forderung erledigt ist, und melden Sie die Erledigung allen Auskunfteien, denen die Forderung gemeldet wurde.',
-      'Diesen Vorschlag mache ich ohne Anerkennung einer Rechtspflicht. Kommt der Vergleich nicht zustande, lässt sich aus diesem Schreiben nichts herleiten. An den Vorschlag halte ich mich bis zum ' + bis + ' gebunden.'];
-    const warn = 'Ein Zahlungsangebot kann als Anerkenntnis der Forderung gewertet werden und die Verjährung neu beginnen lassen. Bei alten oder bestrittenen Forderungen vorher anwaltlich klären lassen. Wie hoch ein Angebot sein sollte, können und dürfen wir nicht beurteilen.';
+      'Diesen Vorschlag mache ich ohne Anerkennung einer Rechtspflicht. Kommt der Vergleich nicht zustande, können Sie aus diesem Schreiben nichts herleiten. An den Vorschlag halte ich mich bis zum ' + bis + ' gebunden.'];
+    const warn = an('Ein Zahlungsangebot kann als Anerkenntnis der Forderung gewertet werden und die Verjährung neu beginnen lassen. Bei alten oder bestrittenen Forderungen {lass|lassen Sie} das vorher anwaltlich klären. Wie hoch ein Angebot sein sollte, können und dürfen wir nicht beurteilen.');
     const fF = {id: 'forderung', titel: 'Geforderter Betrag in €', wert: centEin(betrag)}, fG = {id: 'grund', titel: 'Begründung in eigenen Worten', wert: '', breit: true};
     const imCheck = checkZu(f), zahlungen = f.eintraege.filter(e => e.art === 'zahlung').sort((a, b) => a.datum.localeCompare(b.datum)), ende = wege ? wege.lg : null;
     const anlagen = [...zahlungen.map(e => 'Zahlungsbeleg vom ' + de(e.datum) + ' über ' + euro(e.betrag || 0)), ende ? 'Mitteilung vom ' + de(ende.datum) + ' über das Ende der Vollstreckung' : null, ...f.eintraege.filter(e => e.art === 'ausgang').slice(-3).map(e => 'mein Schreiben vom ' + de(e.datum))].filter(Boolean);
@@ -771,7 +774,7 @@
           'Bis zum selben Tag erwarte ich außerdem:\n' + liste(w), meldungen(w), auskunft(w),
           'Geht der Betrag nicht fristgerecht ein, übergebe ich die Sache ohne weitere Ankündigung einem Rechtsanwalt.' + (verzug(w) || ' Die dadurch entstehenden Kosten werde ich Ihnen gegenüber geltend machen.') + ' Weitere Ansprüche behalte ich mir ausdrücklich vor. Eine Beschwerde bei der zuständigen Aufsichtsbehörde behalte ich mir ebenfalls vor.',
           'Eine weitere Mahnung erhalten Sie nicht.'].filter(Boolean))},
-        {kurz: 'Beschwerde bei der Aufsicht', knopf: 'Beschwerde schreiben', hinweis: 'Für Inkassounternehmen ist das Bundesamt für Justiz die Aufsicht. Geht es um eine Anwaltskanzlei, ist die Rechtsanwaltskammer zuständig; dann die Anschrift nach dem Kopieren ändern. Die Beschwerde ersetzt keinen anwaltlichen Rat und bringt kein Geld zurück.',
+        {kurz: 'Beschwerde bei der Aufsicht', knopf: 'Beschwerde schreiben', hinweis: an('Für Inkassounternehmen ist das Bundesamt für Justiz die Aufsicht. Geht es um eine Anwaltskanzlei, ist die Rechtsanwaltskammer zuständig; dann {änderst du|ändern Sie} die Anschrift nach dem Kopieren. Die Beschwerde ersetzt keinen anwaltlichen Rat und bringt kein Geld zurück.'),
           felder: [{id: 'grund', titel: an('Was ist aus {deiner|Ihrer} Sicht falsch gelaufen? In eigenen Worten'), wert: '', breit: true}], teile: w => [absender, 'Bundesamt für Justiz\nAufsicht über Rechtsdienstleister\n53094 Bonn', (bd.ort || '[Ort]') + ', ' + dt(heute), 'Beschwerde über ' + (gegen.name || f.gegenueber || '[Unternehmen]') + (gegen.az ? ', dortiges Zeichen ' + azListe(gegen.az)[0] : ''), 'Sehr geehrte Damen und Herren,',
             'hiermit beschwere ich mich über das Vorgehen von ' + (gegen.name || f.gegenueber || '[Unternehmen]') + ' in einer Forderungssache gegen mich.', (w.grund.trim() || '[Begründung]'),
             'Die Unterlagen füge ich in Kopie bei. Ich bitte Sie, den Vorgang zu prüfen und mir das Ergebnis mitzuteilen.', 'Mit freundlichen Grüßen', '\n' + name]}, akBrief, svBrief]; }
@@ -842,8 +845,8 @@
       const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bild, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
       ok({name: datei.name.replace(/\.(png|jpe?g)$/i, '') + '.jpg', typ: 'image/jpeg', daten: c.toDataURL('image/jpeg', 0.82).split(',')[1]}); };
     bild.onerror = () => { URL.revokeObjectURL(url); nein('lesen'); }; bild.src = url; });
-  const DATEI_FEHLER = {gross: 'Die PDF ist größer als 8 MB. Bitte eine kleinere Datei wählen.', art: 'Möglich sind PDF, Fotos (JPG, PNG), gespeicherte E-Mails (.eml) und Word-Dateien (.docx).', mailgross: 'Die Datei ist größer als 16 MB. Bei einer E-Mail bitte die Anhänge einzeln als PDF hochladen.', lesen: 'Die Datei ließ sich nicht öffnen.'};
-  const akteFehler = a => a.d.fehler === 'datei' ? 'Die Datei konnte nicht abgelegt werden. Möglich sind PDF, JPG und PNG bis 8 MB.' : a.d.fehler === 'voll' ? 'Mehr geht hier nicht: Die Grenze für diesen Bereich ist erreicht.' : a.d.fehler === 'angaben' ? 'Bitte die Pflichtangaben ausfüllen.' : fehler(a);
+  const DATEI_FEHLER = {gross: 'Die PDF ist größer als 8 MB. {Wähle|Wählen Sie} bitte eine kleinere Datei.', art: 'Möglich sind PDF, Fotos (JPG, PNG), gespeicherte E-Mails (.eml) und Word-Dateien (.docx).', mailgross: 'Die Datei ist größer als 16 MB. Bei einer E-Mail {lade|laden Sie} die Anhänge bitte einzeln als PDF hoch.', lesen: 'Die Datei ließ sich nicht öffnen.'};
+  const akteFehler = a => a.d.fehler === 'datei' ? 'Die Datei konnte nicht abgelegt werden. Möglich sind PDF, JPG und PNG bis 8 MB.' : a.d.fehler === 'voll' ? 'Mehr geht hier nicht: Die Grenze für diesen Bereich ist erreicht.' : a.d.fehler === 'angaben' ? an('{Füll|Füllen Sie} bitte die Pflichtangaben aus.') : fehler(a);
   const skript = src => new Promise((ok, nein) => { if (document.querySelector('script[data-s="' + src + '"]')) return ok(); const s = el('script', {src, 'data-s': src}); s.onload = ok; s.onerror = () => { s.remove(); nein(); }; document.head.append(s); });
   async function pdfBauen(ids, meld, knopf){
     knopf.disabled = true; meld.textContent = 'Einen Moment …';
@@ -857,7 +860,7 @@
       const url = URL.createObjectURL(new Blob([bytes], {type: 'application/pdf'}));
       const a = el('a', {href: url, download: 'Akte ' + (wahl[0].titel + (wahl.length > 1 ? ' und ' + (wahl.length - 1) + ' weitere' : '')).replace(/[^\wäöüÄÖÜß ,.-]/g, '').slice(0, 70) + ' ' + isoHeute() + '.pdf'}); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
       meld.textContent = 'Die PDF ist fertig und liegt bei den Downloads.';
-    } catch(e){ meld.textContent = 'Die PDF ließ sich nicht erstellen. Bitte noch einmal versuchen.'; }
+    } catch(e){ meld.textContent = an('Die PDF ließ sich nicht erstellen. {Versuch|Versuchen Sie} es bitte noch einmal.'); }
     knopf.disabled = false;
   }
   // ---- Belege hochladen: lesen lassen, nachfragen, als Schritt ablegen
@@ -943,7 +946,7 @@
     const q = schlange; q.liest += dateien.length; schonDa = []; zeichneAkte();
     // Zwei Dateien werden gleichzeitig gelesen, eingereiht wird in der gewählten Reihenfolge. Nach drei Minuten gilt ein Versuch als gescheitert.
     const lies = async datei => { let d = null, grund = '', r = null;
-      try { d = await liesDatei(datei); } catch(e){ return {d: null, grund: DATEI_FEHLER[e] || DATEI_FEHLER.lesen, r: null}; }
+      try { d = await liesDatei(datei); } catch(e){ return {d: null, grund: an(DATEI_FEHLER[e] || DATEI_FEHLER.lesen), r: null}; }
       if (!lesenAn()) return {d, grund: 'Das Auslesen ist ausgeschaltet.', r: null};
       ({r, grund} = await frageBeleg(d));
       // E-Mail: aus Kopf und Text wird ein PDF-Blatt, das wie jeder Beleg in der Akte liegt
@@ -995,7 +998,7 @@
   function zeichneVorschau(fertige){
     const v = $('akte-vorschau'); v.textContent = ''; v.hidden = ich.mitglied; if (ich.mitglied) return;
     const b = fertige[0], n = fertige.length;
-    $('akte-text').textContent = an(b ? 'So sieht {deine|Ihre} Akte aus. ' + (n === 1 ? '{Dein|Ihr} Brief ist schon als Fall vorbereitet.' : '{Deine|Ihre} ' + n + ' Briefe sind schon als Fälle vorbereitet.') + ' Weiterführen {kannst du|können Sie} sie mit der Mitgliedschaft.'
+    $('akte-text').textContent = an(b ? an('So sieht {deine|Ihre} Akte aus. ') + (n === 1 ? an('{Dein|Ihr} Brief ist schon als Fall vorbereitet.') : an('{Deine|Ihre} ') + n + ' Briefe sind schon als Fälle vorbereitet.') + an(' Weiterführen {kannst du|können Sie} sie mit der Mitgliedschaft.')
       : 'So sieht die Akte aus: Jeder Brief wird zu einem Fall, Schritt für Schritt nach Datum. Die Akte gehört zur Mitgliedschaft.');
     $('akte-text').hidden = false;
     const zu = (nr, was, zeile) => { const w = el('div', {klasse: 'was leise-t'}); w.innerHTML = SCHLOSS + ' '; w.append(was, el('span', {klasse: 'nur-vorleser', text: ' (in der Mitgliedschaft enthalten)'}));
@@ -1015,7 +1018,7 @@
     $('w-marke').innerHTML = SCHLOSS + ' In der Mitgliedschaft enthalten'; $('w-marke').hidden = ich.mitglied; $('w-aktionen').hidden = ich.mitglied;
     const gesamt = wissen.reduce((z, t) => z + t.urteile.length, 0);
     $('u-wissen').textContent = gesamt ? (gesamt === 1 ? 'Ein Urteil' : gesamt + ' Urteile') + ', einfach erklärt.' + (ich.mitglied ? '' : ' In der Mitgliedschaft enthalten.') : 'Urteile, einfach erklärt. Wird gerade aufgebaut.' + (ich.mitglied ? '' : ' In der Mitgliedschaft enthalten.');
-    $('w-text').textContent = an('Urteile zu SCHUFA und INKASSO, nach Themen sortiert und kurz in einfacher Sprache erklärt.' + (ich.mitglied ? '' : ' Zwei Urteile je Thema {liest du|lesen Sie} frei, alle weiteren gehören zur Mitgliedschaft.'));
+    $('w-text').textContent = an('Urteile zu SCHUFA und INKASSO, nach Themen sortiert und kurz in einfacher Sprache erklärt.' + (ich.mitglied ? '' : an(' Zwei Urteile je Thema {liest du|lesen Sie} frei, alle weiteren gehören zur Mitgliedschaft.')));
     const box = $('w-inhalt'); box.textContent = '';
     if (!wissen.length){ $('w-suche').hidden = true; $('w-treffer').textContent = ''; box.append(el('p', {klasse: 'hinweis', text: 'Die Wissensdatenbank wird gerade aufgebaut. Die Urteile erscheinen hier, sobald sie geprüft sind.'})); return; }
     $('w-suche').hidden = false;
@@ -1037,7 +1040,7 @@
       wissen.forEach(t => t.urteile.forEach(u => { const text = [t.name, u.gericht, de(u.datum), u.az, u.titel, u.kurz, u.passt].filter(Boolean).join(' ').toLowerCase();
         if (worte.every(w => text.includes(w))) gezeigt.push([u, t.name]); }));
       rechts.append(el('h3', {klasse: 'vs-titel', text: 'Suche: ' + wSuche.trim()}));
-      $('w-treffer').textContent = !gesamt ? 'Noch sind keine Urteile eingepflegt.' : !gezeigt.length ? 'Kein Treffer. Bitte ein anderes Stichwort probieren.' : (gezeigt.length === 1 ? 'Ein Treffer' : gezeigt.length + ' Treffer') + ' in allen Themen.';
+      $('w-treffer').textContent = !gesamt ? 'Noch sind keine Urteile eingepflegt.' : !gezeigt.length ? an('Kein Treffer. {Probier|Probieren Sie} bitte ein anderes Stichwort.') : (gezeigt.length === 1 ? 'Ein Treffer' : gezeigt.length + ' Treffer') + ' in allen Themen.';
     } else {
       gezeigt = thema.urteile.map(u => [u, '']); $('w-treffer').textContent = '';
       rechts.append(el('h3', {klasse: 'vs-titel', text: thema.name}));
@@ -1059,7 +1062,7 @@
       wahl.addEventListener('change', () => { const d = [...wahl.files]; wahl.value = ''; belegeDazu(d, 0); });
       const [n1, iT] = feld('nf-titel', 'Name für den Fall', 'text', ''), bO = el('button', {type: 'submit', klasse: 'zweit', text: 'Ohne Beleg anlegen'}), meld = el('p', {klasse: 'status', role: 'status'}); iT.maxLength = 200; iT.placeholder = 'zum Beispiel: Muster Inkasso';
       const ohne = el('form', {klasse: 'ohne-beleg', novalidate: ''}, n1, bO, meld);
-      ohne.addEventListener('submit', async ev => { ev.preventDefault(); if (!iT.value.trim()) return void (meld.textContent = 'Bitte einen Namen eintragen.');
+      ohne.addEventListener('submit', async ev => { ev.preventDefault(); if (!iT.value.trim()) return void (meld.textContent = an('{Trag|Tragen Sie} bitte einen Namen ein.'));
         const a = await ruf('akte', {aktion: 'fall_neu', titel: iT.value.trim(), bereich: 'inkasso'}); if (!a.ok) return void (meld.textContent = akteFehler(a));
         akte = a.d.faelle; fallOffen = a.d.fall; akteNeu = false; akteFilter = 'alle'; akteBereich = ''; fallForm = false; fallBrief = -1; fallAuf = ''; fuelle(); $('fall').scrollIntoView({block: 'nearest', behavior: 'smooth'}); });
       const zone = liest ? el('div', {klasse: 'plus liest'}, el('b', {text: 'Der erste Beleg wird gelesen …'}), el('span', {text: 'Das dauert bis zu einer Minute. Danach öffnet sich der neue Fall.'}))
@@ -1112,7 +1115,7 @@
         zeile.append(el('span', {text: [f.forderung ? 'Forderung ' + euro(f.forderung) : '', start ? 'seit ' + de(start) : 'noch ohne Belege'].filter(Boolean).join(' · ')}), bN); },
       offen = () => { tippt = true; zeile.textContent = '';
         const ein = el('input', {type: 'text', id: 'fall-name', maxlength: '120', value: f.titel, 'aria-label': 'Name der Akte'}), bS = el('button', {type: 'button', text: 'Speichern'}), bA = el('button', {type: 'button', klasse: 'zweit', text: 'Abbrechen'});
-        const sichern = () => { const t = ein.value.trim(); if (!t) return void (meld.textContent = 'Bitte einen Namen eintragen.'); if (t === f.titel){ tippt = false; return fest(); } bS.disabled = true; aendern({aktion: 'aendern', fall: f.id, titel: t}, 'Der Name der Akte ist geändert.'); };
+        const sichern = () => { const t = ein.value.trim(); if (!t) return void (meld.textContent = an('{Trag|Tragen Sie} bitte einen Namen ein.')); if (t === f.titel){ tippt = false; return fest(); } bS.disabled = true; aendern({aktion: 'aendern', fall: f.id, titel: t}, 'Der Name der Akte ist geändert.'); };
         bS.addEventListener('click', sichern); ein.addEventListener('keydown', ev => { if (ev.key === 'Enter'){ ev.preventDefault(); sichern(); } if (ev.key === 'Escape'){ tippt = false; fest(); } }); bA.addEventListener('click', () => { tippt = false; fest(); });
         zeile.append(ein, bS, bA); ein.focus(); ein.select(); };
       fest(); inh.append(el('h3', {id: 'fall-titel', tabindex: '-1', klasse: 'nur-leser', text: 'Fall ' + f.nr + ': ' + f.titel}), zeile); }
@@ -1130,7 +1133,7 @@
       fb = Object.assign({}, fb); Object.defineProperty(fb, 'teile', {get: text});
       const m = el('p', {klasse: 'status', role: 'status'});
       const b1 = el('button', {type: 'button', klasse: 'zweit', text: 'Text kopieren'}), b2 = el('button', {type: 'button', klasse: 'zweit', text: 'Drucken'}), b3 = el('button', {type: 'button', text: 'Heute verschickt: zum Fall legen'});
-      b1.addEventListener('click', async () => { try { await navigator.clipboard.writeText(fb.teile.join('\n\n')); m.textContent = 'Der Text ist kopiert.'; } catch(e){ m.textContent = 'Kopieren hat nicht funktioniert. Bitte den Text markieren und von Hand kopieren.'; } });
+      b1.addEventListener('click', async () => { try { await navigator.clipboard.writeText(fb.teile.join('\n\n')); m.textContent = 'Der Text ist kopiert.'; } catch(e){ m.textContent = an('Kopieren hat nicht funktioniert. {Markiere|Markieren Sie} den Text bitte und {kopiere|kopieren Sie} ihn von Hand.'); } });
       b2.addEventListener('click', () => { $('druckblatt').innerHTML = blattAus(fb.teile).innerHTML; document.body.classList.add('druck'); window.print(); });
       b3.addEventListener('click', () => { if (/\[(Betrag|Datum|Begründung)\]/.test(fb.teile.join(' '))) return void (m.textContent = 'Bitte zuerst die Felder ausfüllen.'); fallBrief = -1; akteRuf('akte', {aktion: 'neu', fall: f.id, titel: fb.kurz, kurz: fb.kurz + (werte.ton ? ' · ' + werte.ton : ''), empfaenger: fb.teile[1].split('\n')[0], text: fb.teile.join('\n\n'), verschickt: isoHeute(), art: 'Brief', frist: werte.frist || ''}, 'Der Brief ist zum Fall gelegt, die neue Frist läuft.', m); });
       const tonW = fb.toene ? el('div', {klasse: 'ton'}, el('span', {klasse: 'klein', id: 'ton-titel', text: 'Ton des Briefs:'}), el('div', {klasse: 'wahl', role: 'group', 'aria-labelledby': 'ton-titel'}, ...[['sachlich', 'Sachlich'], ['bestimmt', 'Bestimmt'], ['scharf', 'Scharf']].map(([k, t]) => { const bt = el('button', {type: 'button', 'data-ton': k, 'aria-pressed': String(werte.ton === k), text: t});
@@ -1188,7 +1191,7 @@
       const fo = el('form', {klasse: 'vform ohne frageform', novalidate: ''}, el('div', {klasse: 'zeile-f'}, fA, f1, f2), el('div', {klasse: 'zeile-f'}, f3, f4), el('div', {klasse: 'zeile-f'}, f5, f6, f7), el('div', {klasse: 'knoepfe rechts'}, m, bA, bS));
       bA.addEventListener('click', () => { tippt = false; abbrechen(); });
       fo.addEventListener('submit', async ev => { ev.preventDefault(); const a = sA.value, betrag = centAus(iB.value);
-        if (!iD.value) return void (m.textContent = 'Bitte das Datum eintragen, das auf dem Beleg steht.'); if (a === 'zahlung' && !betrag) return void (m.textContent = 'Bitte den gezahlten Betrag eintragen.');
+        if (!iD.value) return void (m.textContent = an('{Trag|Tragen Sie} bitte das Datum ein, das auf dem Beleg steht.')); if (a === 'zahlung' && !betrag) return void (m.textContent = an('{Trag|Tragen Sie} bitte den gezahlten Betrag ein.'));
         const y = Object.assign({}, x, {art: a, datum: iD.value, betrag: a === 'ausgang' ? null : betrag, titel: a === 'zahlung' ? '' : iT.value, az: iN.value, rechnung: iR.value, frist: a === 'zahlung' ? '' : iF.value});
         if (werFeld(a) === 'an'){ y.an = iW.value; if (werFeld(vorher) === 'von') y.von = ''; } else { y.von = iW.value; if (werFeld(vorher) === 'an') y.an = ''; }
         if (a === 'rechnung') y.haupt = betrag || y.haupt;
@@ -1209,7 +1212,7 @@
       const ablegen = async x => { const a = await legeAb(f.id, x, k); if (!a.ok) return akteFehler(a); weiter(a); return ''; };
       const kn2 = el('div', {klasse: 'zwei'}), knopf = (text, klasse, klick) => { const b = el('button', {type: 'button', klasse, text}); b.addEventListener('click', () => klick(b)); kn2.append(b); return b; }, m = el('p', {klasse: 'status', role: 'status'});
       const bild = el('div', {klasse: 'belegschau'}), zeigeBild = () => { if (k && k.gruppe && !bild.firstChild) belegSchau(bild, k.gruppe.datei, k.x ? k.x.seite : 1); };
-      const aendere = start => { karte.textContent = ''; karte.append(el('small', {klasse: 'zahl-b', id: 'schlange-zahl', text: schlangeText(q)}), el('b', {text: 'Bitte eintragen oder berichtigen'}), el('p', {klasse: 'klein', text: 'Datei: ' + k.name + '. Der Beleg steht darunter zum Ablesen.'}), formular(start, ablegen, () => zeichneAkte()), bild); zeigeBild(); };
+      const aendere = start => { karte.textContent = ''; karte.append(el('small', {klasse: 'zahl-b', id: 'schlange-zahl', text: schlangeText(q)}), el('b', {text: an('Bitte {trag|tragen Sie} die Angaben ein oder {berichtige|berichtigen Sie} sie')}), el('p', {klasse: 'klein', text: 'Datei: ' + k.name + '. Der Beleg steht darunter zum Ablesen.'}), formular(start, ablegen, () => zeichneAkte()), bild); zeigeBild(); };
       karte.append(el('small', {klasse: 'zahl-b', id: 'schlange-zahl', text: schlangeText(q)}));
       if (!k) karte.append(el('b', {text: 'Der Beleg wird gelesen …'}), el('p', {klasse: 'klein', text: 'Das dauert meist unter einer Minute, bei langen Dateien länger. Klappt es nicht, versucht die App es von selbst noch einmal.'}));
       else if (liestNeu) karte.append(el('b', {text: 'Ich lese noch einmal …'}), el('p', {klasse: 'klein', text: 'Das dauert meist unter einer Minute je Beleg.'}));
@@ -1221,7 +1224,7 @@
       else { const x = k.x, zeile = (a, b) => b ? [el('dt', {text: a}), el('dd', {text: b})] : [], an2 = x.art === 'zahlung' || x.art === 'ausgang';
         karte.append(el('b', {text: 'Das habe ich gelesen. Stimmt das?'}), el('dl', {}, ...zeile('Was ist es?', ARTNAME[x.art]), ...zeile(an2 ? 'An wen?' : 'Von wem?', gegenVon(x)), ...zeile('Worum geht es?', x.titel), ...zeile('Datum', x.datum ? de(x.datum) : 'nicht lesbar'),
           ...zeile(x.art === 'zahlung' ? 'Gezahlt' : x.art === 'rechnung' ? 'Rechnungsbetrag' : 'Verlangt', x.betrag ? euro(x.betrag) : ''), ...zeile('Aktenzeichen', x.az), ...zeile('Rechnungsnummer', x.rechnung), ...zeile('Frist', x.frist ? de(x.frist) : '')),
-          ...(x.unsicher ? [el('p', {klasse: 'klein', text: 'Nicht sicher gelesen: ' + (x.notiz || 'einzelne Angaben') + '. Bitte genau ansehen.'})] : []), ...(k.luecke ? [el('p', {klasse: 'klein', text: 'Ein Teil der Seiten dieser Datei ließ sich nicht lesen. Bitte prüfen, ob in der Datei noch ein weiteres Schriftstück steckt.'})] : []), el('p', {klasse: 'klein', text: 'Datei: ' + k.name}), kn2, m, bild); zeigeBild();
+          ...(x.unsicher ? [el('p', {klasse: 'klein', text: 'Nicht sicher gelesen: ' + (x.notiz || 'einzelne Angaben') + an('. {Sieh dir|Sehen Sie sich} das bitte genau an.')})] : []), ...(k.luecke ? [el('p', {klasse: 'klein', text: an('Ein Teil der Seiten dieser Datei ließ sich nicht lesen. {Prüfe|Prüfen Sie} bitte, ob in der Datei noch ein weiteres Schriftstück steckt.')})] : []), el('p', {klasse: 'klein', text: 'Datei: ' + k.name}), kn2, m, bild); zeigeBild();
         const fehlt = !x.datum || (x.art === 'zahlung' && !x.betrag);
         if (!fehlt) knopf('Ja, stimmt', '', async b => { b.disabled = true; m.textContent = 'Einen Moment …'; const t = await ablegen(x); if (t){ b.disabled = false; m.textContent = t; } });
         knopf(fehlt ? 'Fehlendes eintragen' : 'Ändern', fehlt ? '' : 'zweit', () => aendere(x)); knopf('Weglassen', 'leise', () => weiter(null)); }
@@ -1261,7 +1264,7 @@
       dl.append(el('li', {}, el('a', {href: '/konto/akte-datei?id=' + da.id, download: da.name, text: da.name}), el('span', {klasse: 'klein', text: Math.max(1, Math.round(da.groesse / 1024)) + ' KB'}), weg)); });
     const wahl = el('input', {type: 'file', id: 'fall-datei', accept: 'application/pdf,image/jpeg,image/png', hidden: ''});
     wahl.addEventListener('change', async () => { const datei = wahl.files[0]; wahl.value = ''; if (!datei) return; meldD.textContent = 'Einen Moment …';
-      let d; try { d = await liesDatei(datei); } catch(e){ return void (meldD.textContent = DATEI_FEHLER[e] || DATEI_FEHLER.lesen); }
+      let d; try { d = await liesDatei(datei); } catch(e){ return void (meldD.textContent = an(DATEI_FEHLER[e] || DATEI_FEHLER.lesen)); }
       akteRuf('akte-datei', Object.assign({fall: f.id}, d), 'Die Datei ist abgelegt.', meldD); });
     const [fn, iNotiz] = feld('fall-notiz', 'Notiz', 'text', f.notiz); iNotiz.maxLength = 2000; const meldN = el('p', {klasse: 'status', role: 'status'}), bN = el('button', {type: 'submit', klasse: 'zweit', text: 'Notiz speichern'});
     const fNotiz = el('form', {klasse: 'vform ohne', novalidate: ''}, fn, el('div', {klasse: 'knoepfe rechts'}, meldN, bN));
@@ -1276,7 +1279,7 @@
       fAntw.append(el('span', {klasse: 'etikett', text: 'Antwort oder Frist zum letzten Brief eintragen'}), el('div', {klasse: 'zeile-f'}, a1, a2, a3), el('div', {klasse: 'knoepfe rechts'}, meldA, el('button', {type: 'submit', text: 'Speichern'})));
       fAntw.hidden = !fallForm;
       fAntw.addEventListener('submit', ev => { ev.preventDefault(); const d = {aktion: 'aendern', fall: f.id}; if (sel.value){ d.ergebnis = sel.value; d.antwort_am = iAm.value; } if (iFrist.value && iFrist.value !== v.frist) d.frist = iFrist.value;
-        if (!sel.value && !d.frist) return void (meldA.textContent = 'Bitte das Ergebnis wählen oder die Frist ändern.'); fallForm = false; akteRuf('akte', d, 'Gespeichert.', meldA); });
+        if (!sel.value && !d.frist) return void (meldA.textContent = an('{Wähle|Wählen Sie} bitte das Ergebnis oder {ändere|ändern Sie} die Frist.')); fallForm = false; akteRuf('akte', d, 'Gespeichert.', meldA); });
       bAntw = el('button', {type: 'button', klasse: 'zweit', text: 'Antwort eintragen', 'aria-expanded': String(fallForm)});
       bAntw.addEventListener('click', () => { fallForm = !fallForm; fAntw.hidden = !fallForm; bAntw.setAttribute('aria-expanded', String(fallForm)); if (fallForm) sel.focus(); }); }
     det.append(fAntw);
@@ -1285,7 +1288,7 @@
     const pdfKn = el('button', {type: 'button', text: 'PDF erstellen'}), pdfMeld = el('p', {klasse: 'status', role: 'status'}), haken = [];
     akte.filter(g => g.id !== f.id).forEach(g => { const h = el('input', {type: 'checkbox', id: 'pdf-' + g.id}); h.checked = !!f.gegenueber && g.gegenueber === f.gegenueber; haken.push([g.id, h]); });
     pdfBox.append(el('span', {klasse: 'etikett', text: 'Akte als PDF, zum Beispiel für die Anwältin oder den Anwalt'}),
-      el('p', {klasse: 'klein', text: 'Die PDF enthält Deckblatt, Beteiligte mit Aktenzeichen, Beträge, alle Zahlungen, den Verlauf, die eigenen Schreiben im Wortlaut und am Ende alle Belege als Anlagen. Sie entsteht auf diesem Gerät.'}));
+      el('p', {klasse: 'klein', text: an('Die PDF enthält Deckblatt, Beteiligte mit Aktenzeichen, Beträge, alle Zahlungen, den Verlauf, {deine|Ihre} Schreiben im Wortlaut und am Ende alle Belege als Anlagen. Sie entsteht auf diesem Gerät.')}));
     if (haken.length) pdfBox.append(el('span', {klasse: 'klein', text: 'Weitere Fälle mit aufnehmen:'}), ...haken.map(([id, h]) => el('label', {klasse: 'haken', for: 'pdf-' + id}, h, ' ' + (g => 'Fall ' + g.nr + ': ' + g.titel)(akte.find(g => g.id === id)))));
     pdfBox.append(el('div', {klasse: 'knoepfe rechts'}, pdfMeld, pdfKn));
     pdfKn.addEventListener('click', () => pdfBauen([f.id].concat(haken.filter(x => x[1].checked).map(x => x[0])), pdfMeld, pdfKn));
@@ -1308,7 +1311,7 @@
     // Verwaltung des Falls in den Einzelheiten, unten nur die PDF
     const bWeg = el('button', {type: 'button', klasse: 'zweit', text: 'Fall löschen'}), bZu = el('button', {type: 'button', klasse: 'zweit', text: f.abgeschlossen ? 'Fall wieder öffnen' : 'Fall abschließen'});
     let sicher = false;
-    bWeg.addEventListener('click', () => { if (!sicher){ sicher = true; bWeg.textContent = 'Wirklich löschen'; meld.textContent = 'Der Fall mit allen Schritten und Belegen wird endgültig gelöscht. Zum Bestätigen noch einmal antippen.'; return; } fallOffen = 0; if (schlange && schlange.fall === f.id) schlange = null; akteRuf('akte', {aktion: 'loeschen', fall: f.id}, 'Der Fall ist gelöscht.', meld); });
+    bWeg.addEventListener('click', () => { if (!sicher){ sicher = true; bWeg.textContent = 'Wirklich löschen'; meld.textContent = an('Der Fall mit allen Schritten und Belegen wird endgültig gelöscht. {Tipp|Tippen Sie} zum Bestätigen noch einmal.'); return; } fallOffen = 0; if (schlange && schlange.fall === f.id) schlange = null; akteRuf('akte', {aktion: 'loeschen', fall: f.id}, 'Der Fall ist gelöscht.', meld); });
     bZu.addEventListener('click', () => akteRuf('akte', {aktion: 'aendern', fall: f.id, abgeschlossen: !f.abgeschlossen}, f.abgeschlossen ? 'Der Fall ist wieder offen.' : 'Der Fall ist abgeschlossen.', meld));
     if (bAntw) det.append(el('div', {klasse: 'knoepfe rechts'}, bAntw));
     if (fallAuf === 'bet' || fallForm) det.setAttribute('open', '');
@@ -1318,7 +1321,7 @@
   const zeit = t => new Date(t * 1000).toLocaleString('de-DE', {day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'});
   // Eine Anfrage mit Verlauf und Antwortfeld, für Kunde und Verwalter gleich aufgebaut
   // Anhänge einer Support-Nachricht aus einem Dateifeld lesen: höchstens drei, Foto oder PDF
-  async function liesAnhaenge(feld){ const wahl = [...feld.files]; if (wahl.length > 3) throw 'Bitte höchstens 3 Dateien anhängen.'; const aus = [];
+  async function liesAnhaenge(feld){ const wahl = [...feld.files]; if (wahl.length > 3) throw an('{Häng|Hängen Sie} bitte höchstens 3 Dateien an.'); const aus = [];
     for (const f of wahl){ let d; try { d = await liesDatei(f); } catch(e){ throw f.name + ': ' + (e === 'gross' ? 'Die PDF ist größer als 8 MB.' : 'Möglich sind Fotos (JPG, PNG) und PDF.'); }
       if (!['application/pdf', 'image/jpeg', 'image/png'].includes(d.typ)) throw f.name + ': Möglich sind Fotos (JPG, PNG) und PDF.'; aus.push(d); }
     return aus; }
@@ -1329,7 +1332,7 @@
     const dat = el('input', {type: 'file', multiple: '', accept: 'image/jpeg,image/png,application/pdf,.pdf,.jpg,.jpeg,.png', 'aria-label': 'Datei oder Bildschirmfoto anhängen'});
     const f = el('form', {klasse: 'vform ohne', novalidate: ''}, ta, el('div', {klasse: 'anhang'}, el('small', {klasse: 'klein', text: 'Datei oder Bildschirmfoto anhängen: '}), dat), el('div', {klasse: 'knoepfe rechts'}, m, ...(extra || []), b));
     f.addEventListener('submit', async ev => { ev.preventDefault(); let dateien; try { dateien = await liesAnhaenge(dat); } catch(e){ return void (m.textContent = String(e)); }
-      if (!ta.value.trim() && !dateien.length) return void (m.textContent = 'Bitte einen Text eintragen oder eine Datei anhängen.'); b.disabled = true; m.textContent = dateien.length ? 'Wird hochgeladen …' : ''; if (!await sende(ta.value, m, dateien)) b.disabled = false; });
+      if (!ta.value.trim() && !dateien.length) return void (m.textContent = an('{Trag|Tragen Sie} bitte einen Text ein oder {häng|hängen Sie} eine Datei an.')); b.disabled = true; m.textContent = dateien.length ? 'Wird hochgeladen …' : ''; if (!await sende(ta.value, m, dateien)) b.disabled = false; });
     const d = el('details', {klasse: 'ticket' + (t.offen ? ' offen-t' : '')}, el('summary', {}, el('strong', {text: t.betreff}), el('span', {klasse: 'pille ' + (t.offen ? 'gelb' : 'gruen'), text: t.offen ? 'offen' : 'erledigt'}),
       el('small', {text: (alsSupport ? t.name + ' · ' : '') + 'zuletzt ' + zeit(t.geaendert) + (alsSupport && t.freigabe ? ' · Konto freigeschaltet' : '')})), texte, f);
     if (t.offen) d.setAttribute('open', ''); return d;
@@ -1347,7 +1350,7 @@
   function zeichneKunden(){
     const neu = $('kunden-neu'), tab = $('kunden-tabelle'); neu.textContent = ''; tab.textContent = ''; if (!ich.admin) return;
     const melde = t => { $('kunden-meld').textContent = t; };
-    const tu = async (daten, text) => { const a = await ruf('kunden', daten); if (a.ok && a.d.tickets) anfragen = a.d.tickets; if (a.ok && a.d.wirkung) wirkung = a.d.wirkung; if (!a.ok){ melde(a.d.fehler === 'vergeben' ? 'Mit dieser E-Mail-Adresse gibt es schon ein Konto.' : a.d.fehler === 'email' ? 'Bitte eine gültige E-Mail-Adresse eintragen.' : a.d.fehler === 'versand' || a.d.fehler === 'mail' ? 'Die E-Mail konnte nicht verschickt werden.' : a.d.fehler === 'angaben' ? 'Bitte Vorname und Nachname eintragen.' : a.d.fehler === 'zugriff' ? 'Auf dieses Konto haben Sie keinen Zugriff.' : fehler(a)); return false; } if (a.d.kunden) kunden = a.d.kunden; zeichneKunden(); melde(text); return true; };
+    const tu = async (daten, text) => { const a = await ruf('kunden', daten); if (a.ok && a.d.tickets) anfragen = a.d.tickets; if (a.ok && a.d.wirkung) wirkung = a.d.wirkung; if (!a.ok){ melde(a.d.fehler === 'vergeben' ? 'Mit dieser E-Mail-Adresse gibt es schon ein Konto.' : a.d.fehler === 'email' ? 'Tragen Sie bitte eine gültige E-Mail-Adresse ein.' : a.d.fehler === 'versand' || a.d.fehler === 'mail' ? 'Die E-Mail konnte nicht verschickt werden.' : a.d.fehler === 'angaben' ? 'Tragen Sie bitte Vorname und Nachname ein.' : a.d.fehler === 'zugriff' ? 'Auf dieses Konto haben Sie keinen Zugriff.' : fehler(a)); return false; } if (a.d.kunden) kunden = a.d.kunden; zeichneKunden(); melde(text); return true; };
     const oeffne = async id => { const a = await ruf('kunden', {aktion: 'als', kunde: id}); if (!a.ok) return melde(a.d.fehler === 'zugriff' ? 'Auf dieses Konto haben Sie keinen Zugriff.' : fehler(a)); fallOffen = 0; location.hash = '#akte'; await lade(); window.scrollTo(0, 0); };
     const al = $('anfragen-liste'); al.textContent = ''; if (!anfragen.length) al.append(el('p', {klasse: 'klein leer', text: 'Keine Support-Anfragen.'}));
     anfragen.forEach(t => { const bK = el('button', {type: 'button', klasse: 'zweit', text: 'Konto öffnen'}), bE = el('button', {type: 'button', klasse: 'zweit', text: t.offen ? 'Erledigt' : 'Wieder öffnen'}), ku = kunden.find(x => x.id === t.kunde);
@@ -1382,7 +1385,7 @@
       zeileE.append(el('td', {colspan: '5'}, fE));
       if (k.eigen) b(k.email ? 'Erneut einladen' : 'Einladen', 'zweit', () => { zeileE.hidden = !zeileE.hidden; if (!zeileE.hidden) iE.focus(); });
       b(k.mitglied ? 'Mitgliedschaft entziehen' : 'Mitgliedschaft freischalten', 'zweit', () => tu({aktion: 'stufe', kunde: k.id, mitglied: !k.mitglied, briefpaket: k.briefpaket}, k.mitglied ? 'Die Mitgliedschaft ist entzogen.' : 'Die Mitgliedschaft ist freigeschaltet.'));
-      let sicher = false; if (k.eigen) b('Löschen', 'zweit', x => { if (!sicher){ sicher = true; x.textContent = 'Wirklich löschen'; return melde('Das Konto von ' + name + ' wird mit allen Fällen und Belegen endgültig gelöscht. Zum Bestätigen noch einmal antippen.'); } tu({aktion: 'loeschen', kunde: k.id}, 'Das Konto ist gelöscht.'); });
+      let sicher = false; if (k.eigen) b('Löschen', 'zweit', x => { if (!sicher){ sicher = true; x.textContent = 'Wirklich löschen'; return melde('Das Konto von ' + name + ' wird mit allen Fällen und Belegen endgültig gelöscht. Tippen Sie zum Bestätigen noch einmal.'); } tu({aktion: 'loeschen', kunde: k.id}, 'Das Konto ist gelöscht.'); });
       tb.append(el('tr', {}, el('td', {}, el('strong', {text: name}), el('small', {text: (k.faelle === 1 ? '1 Fall' : k.faelle + ' Fälle') + (k.tickets ? ' · ' + (k.tickets === 1 ? '1 offene Anfrage' : k.tickets + ' offene Anfragen') : '') + ' · seit ' + tag(k.angelegt)})),
         el('td', {'data-t': 'Zugang'}, k.email || 'noch nicht eingeladen', k.eingeladen ? el('small', {text: 'eingeladen am ' + tag(k.eingeladen)}) : null),
         el('td', {'data-t': 'Stufe'}, k.mitglied ? 'Mitglied' : k.briefpaket ? 'Briefpaket' : 'ohne Kauf'), el('td', {'data-t': 'Ihr Zugriff'}, k.eigen ? 'von Ihnen angelegt' : k.freigabe_bis ? 'freigeschaltet' : 'kein Zugriff', !k.eigen && k.freigabe_bis ? el('small', {text: 'bis ' + tag(k.freigabe_bis)}) : null), el('td', {}, kn)), zeileE); });
@@ -1416,7 +1419,7 @@
   // Anmeldung
   $('k-mail').addEventListener('submit', async ev => {
     ev.preventDefault(); adresse = $('k-email').value.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adresse)) return status(FEHLER.email);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adresse)) return status(an(FEHLER.email));
     $('k-senden').disabled = true; status('Einen Moment …');
     const a = await ruf('anfordern', {email: adresse}); $('k-senden').disabled = false;
     if (!a.ok) return status(fehler(a));
@@ -1433,11 +1436,11 @@
   $('k-ab').addEventListener('click', async () => { await ruf('abmelden', {}); history.replaceState(null, '', location.pathname); await lade(); status('Abgemeldet.'); });
   // Menü
   $('s-form').addEventListener('submit', async ev => { ev.preventDefault(); const m = $('s-meld');
-    if (!$('s-betreff').value.trim() || !$('s-text').value.trim()) return void (m.textContent = 'Bitte beide Felder ausfüllen.');
+    if (!$('s-betreff').value.trim() || !$('s-text').value.trim()) return void (m.textContent = an('{Füll|Füllen Sie} bitte beide Felder aus.'));
     let dateien; try { dateien = await liesAnhaenge($('s-datei')); } catch(e){ return void (m.textContent = String(e)); }
     const knopf = ev.target.querySelector('button[type=submit]'); knopf.disabled = true; m.textContent = dateien.length ? 'Wird hochgeladen …' : '';
     const a = await ruf('support', {aktion: 'neu', betreff: $('s-betreff').value, text: $('s-text').value, freigabe: $('s-frei').checked, dateien}); knopf.disabled = false;
-    if (!a.ok) return void (m.textContent = a.d.fehler === 'voll' ? 'Es sind schon fünf Anfragen offen. Bitte dort weiterschreiben.' : a.d.fehler === 'datei' ? 'Eine Datei ließ sich nicht annehmen. Möglich sind Fotos und PDF bis 8 MB.' : fehler(a));
+    if (!a.ok) return void (m.textContent = a.d.fehler === 'voll' ? an('Es sind schon fünf Anfragen offen. {Schreib|Schreiben Sie} bitte dort weiter.') : a.d.fehler === 'datei' ? 'Eine Datei ließ sich nicht annehmen. Möglich sind Fotos und PDF bis 8 MB.' : fehler(a));
     meineTickets = a.d.tickets; ich.freigabe_bis = a.d.freigabe_bis; $('s-betreff').value = ''; $('s-text').value = ''; $('s-datei').value = ''; $('s-frei').checked = false; zeichneSupport(); m.textContent = 'Die Anfrage ist beim Support. Die Antwort steht hier, und es kommt ein Hinweis per E-Mail.'; });
   $('vertretung-ende').addEventListener('click', async () => { await ruf('kunden', {aktion: 'zurueck'}); fallOffen = 0; location.hash = '#kunden'; await lade(); window.scrollTo(0, 0); });
   $('betreuung-ende').addEventListener('click', async () => { const a = await ruf('betreuung', {ende: true}); if (!a.ok) return void ($('betreuung-meld').textContent = fehler(a)); ich = a.d; fuelle(); });
@@ -1449,7 +1452,7 @@
     telefon: $('n-tel').value, erinnern: $('n-mail').checked, whatsapp: $('n-wa').checked});
   $('n-form').addEventListener('submit', async ev => {
     ev.preventDefault();
-    if ($('n-wa').checked && $('n-tel').value.replace(/\D/g, '').length < 7) return void ($('n-status').textContent = 'Für WhatsApp bitte die Mobilnummer eintragen, zum Beispiel +49 170 1234567.');
+    if ($('n-wa').checked && $('n-tel').value.replace(/\D/g, '').length < 7) return void ($('n-status').textContent = an('Für WhatsApp {trag|tragen Sie} bitte {deine|Ihre} Mobilnummer ein, zum Beispiel +49 170 1234567.'));
     const a = await ruf('briefdaten', angaben());
     if (!a.ok) return void ($('n-status').textContent = fehler(a));
     ich = a.d; fuelle(); $('n-status').textContent = 'Gespeichert.';
@@ -1477,7 +1480,7 @@
   });
   $('e-form').addEventListener('submit', async ev => {
     ev.preventDefault(); const neu = $('e-neu').value.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(neu)) return void ($('e-status').textContent = FEHLER.email);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(neu)) return void ($('e-status').textContent = an(FEHLER.email));
     $('e-status').textContent = 'Einen Moment …'; const a = await ruf('email', {email: neu});
     if (!a.ok) return void ($('e-status').textContent = fehler(a));
     $('e-status').textContent = ''; $('e-hinweis').textContent = 'An ' + neu + ' ist ein Code unterwegs. Er gilt ' + (a.d.minuten || 15) + ' Minuten.';
@@ -1498,12 +1501,12 @@
       const a = await ruf('bild', {daten: c.toDataURL('image/jpeg', 0.85).split(',')[1]});
       if (!a.ok) throw new Error(fehler(a));
       ich = a.d; bildSetzen(); $('p-status').textContent = 'Das Bild ist gespeichert.';
-    } catch(e){ $('p-status').textContent = e.message && FEHLER.bild !== e.message && /[.]$/.test(e.message) ? e.message : FEHLER.bild; }
+    } catch(e){ $('p-status').textContent = an(e.message && FEHLER.bild !== e.message && /[.]$/.test(e.message) ? e.message : FEHLER.bild); }
   });
   $('p-weg').addEventListener('click', async () => { const a = await ruf('bild', {daten: ''}); if (a.ok){ ich = a.d; bildSetzen(); $('p-status').textContent = 'Das Bild ist entfernt.'; } });
   let sicher = false;
   $('c-loeschen').addEventListener('click', async () => {
-    if (!sicher){ sicher = true; $('c-loeschen').textContent = 'Wirklich löschen'; $('c-status').textContent = 'Der gespeicherte Check wird endgültig gelöscht. Zum Bestätigen noch einmal antippen.'; return; }
+    if (!sicher){ sicher = true; $('c-loeschen').textContent = 'Wirklich löschen'; $('c-status').textContent = an('Der gespeicherte Check wird endgültig gelöscht. {Tipp|Tippen Sie} zum Bestätigen noch einmal.'); return; }
     sicher = false; $('c-loeschen').textContent = 'Gespeicherten Check löschen';
     const a = await ruf('check', {check: null}); if (!a.ok) return void ($('c-status').textContent = fehler(a));
     await lade(); $('c-status').textContent = 'Der gespeicherte Check ist gelöscht.';

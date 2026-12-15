@@ -171,7 +171,8 @@ def mail_einladung(konto, link, wer):
         ('%s hat für dich ein Konto bei Mein Financial Navigator angelegt. Dort liegen deine Unterlagen und Fälle.' if du
          else '%s hat für Sie ein Konto bei Mein Financial Navigator angelegt. Dort liegen Ihre Unterlagen und Fälle.') % wer, '',
         'Zum Konto:', link, '',
-        'Der Link gilt %d Tage und nur einmal. Danach genügt auf der Seite die E-Mail-Adresse: Es kommt ein neuer Link oder Code, ein Passwort gibt es nicht.' % EINLADUNG_TAGE, '',
+        ('Der Link gilt %d Tage und nur einmal. Danach meldest du dich auf der Seite mit deiner E-Mail-Adresse an: Du bekommst einen neuen Link oder Code, ein Passwort gibt es nicht.' if du
+         else 'Der Link gilt %d Tage und nur einmal. Danach melden Sie sich auf der Seite mit Ihrer E-Mail-Adresse an: Sie bekommen einen neuen Link oder Code, ein Passwort gibt es nicht.') % EINLADUNG_TAGE, '',
         ('Unter „Meine Daten“ siehst du, wer dein Konto mitbetreut, und kannst das jederzeit beenden.' if du
          else 'Unter „Meine Daten“ sehen Sie, wer Ihr Konto mitbetreut, und können das jederzeit beenden.'),
         ('Wenn du damit nichts anfangen kannst, ignoriere diese E-Mail bitte.' if du else 'Wenn Sie damit nichts anfangen können, ignorieren Sie diese E-Mail bitte.'), '',
@@ -195,7 +196,7 @@ def mail_text(konto, link, code):
         gruss, '',
         ('hier ist dein Zugang zu Mein Financial Navigator.' if du else 'hier ist Ihr Zugang zu Mein Financial Navigator.'), '',
         'Direkt anmelden:', link, '',
-        ('Oder diesen Code auf der Seite eintragen: %s' % code), '',
+        (('Oder trag diesen Code auf der Seite ein: %s' if du else 'Oder tragen Sie diesen Code auf der Seite ein: %s') % code), '',
         'Link und Code gelten %d Minuten und nur einmal.' % ZUGANG_MINUTEN,
         ('Wenn du das nicht angefordert hast, kannst du diese E-Mail ignorieren.' if du
          else 'Wenn Sie das nicht angefordert haben, können Sie diese E-Mail ignorieren.'), '',
@@ -211,7 +212,7 @@ def mail_wechsel(konto, code):
     zeilen = [gruss, '',
         ('diese Adresse soll deine neue E-Mail-Adresse bei Mein Financial Navigator werden.' if du
          else 'diese Adresse soll Ihre neue E-Mail-Adresse bei Mein Financial Navigator werden.'), '',
-        'Zum Bestätigen diesen Code auf der Seite eintragen: %s' % code, '',
+        ('Trag zum Bestätigen diesen Code auf der Seite ein: %s' if du else 'Tragen Sie zum Bestätigen diesen Code auf der Seite ein: %s') % code, '',
         'Der Code gilt %d Minuten.' % ZUGANG_MINUTEN,
         ('Wenn du das nicht angefordert hast, kannst du diese E-Mail ignorieren.' if du
          else 'Wenn Sie das nicht angefordert haben, können Sie diese E-Mail ignorieren.'), '',

@@ -81,7 +81,7 @@ body:not([data-frei]) .gruppe-anrede{display:none}
   <img src="/logo/schufahelp-emblem-dunkel.svg" alt="SchufaHelp, ein Projekt von Financial Navigator">
   <div class="titel"><span class="marke">Financial Navigator · SchufaHelp</span><h1>Der kostenlose SCHUFA-Check</h1></div>
 </header>
-<p class="einleitung">Erst ein paar kurze Fragen, dann die Einträge, dann die Ampel: was weg kann, was noch läuft und was sich tun lässt. Prototyp zum Durchklicken.</p>
+<p class="einleitung" data-t="Erst ein paar kurze Fragen, dann {deine|Ihre} Einträge, dann die Ampel: was weg kann, was noch läuft und was {du|Sie} tun {kannst|können}. Prototyp zum Durchklicken."></p>
 
 <p id="konto-leiste" hidden><span id="konto-wer"></span><a href="/#uebersicht">Zurück zu Mein Bereich</a><span class="status" id="konto-stand" role="status"></span></p>
 
@@ -99,13 +99,13 @@ body:not([data-frei]) .gruppe-anrede{display:none}
 <section id="hochladen" aria-labelledby="h-hoch" hidden>
   <h2 id="h-hoch">Auskunft hochladen</h2>
   <div class="inhalt">
-    <p>Die Auskunft als PDF oder je Seite ein Foto, höchstens 30 Seiten. Fotos bitte gerade, scharf und ohne Schatten.</p>
+    <p data-t="{Lade deine|Laden Sie Ihre} Auskunft als PDF hoch oder je Seite ein Foto, höchstens 30 Seiten. {Mach|Machen Sie} die Fotos bitte gerade, scharf und ohne Schatten."></p>
     <ul class="dateien" id="dateien"></ul>
     <label for="f-datei"><span id="t-datei">Datei oder Fotos auswählen</span>
       <input id="f-datei" type="file" accept="image/*,application/pdf" multiple>
     </label>
     <label class="haken" for="f-ok"><input id="f-ok" type="checkbox"> Ich bin einverstanden, dass die Datei zum Auslesen an unseren Server und von dort an den KI-Dienst der Hetzner Online GmbH in Deutschland übertragen wird. Sie wird nur ausgelesen und danach nicht gespeichert.</label>
-    <div class="warten" id="warten" role="status" hidden><div class="rad" aria-hidden="true"></div><p><strong>Die Auskunft wird ausgelesen.</strong><br><span id="warte-zeit">Das kann bei vielen Seiten ein bis zwei Minuten dauern.</span></p></div>
+    <div class="warten" id="warten" role="status" hidden><div class="rad" aria-hidden="true"></div><p><strong data-t="{Deine|Ihre} Auskunft wird ausgelesen."></strong><br><span id="warte-zeit">Das kann bei vielen Seiten ein bis zwei Minuten dauern.</span></p></div>
     <p id="lese-status" role="status" aria-live="polite"></p>
   </div>
   <div class="aktionen"><button type="button" class="zweit" id="b-tippen">Lieber selbst eintippen</button><button type="button" id="b-lesen">Auskunft auslesen</button></div>
@@ -155,7 +155,7 @@ body:not([data-frei]) .gruppe-anrede{display:none}
   </div>
   <div class="tor" id="tor">
     <div class="inhalt">
-      <p>Die Auswertung je Eintrag mit Löschtermin und passendem Brief gibt es per E-Mail, dazu unsere Tipps.</p>
+      <p data-t="{Du bekommst|Sie bekommen} die Auswertung je Eintrag mit Löschtermin und passendem Brief per E-Mail, dazu unsere Tipps."></p>
       <div class="reihe3">
         <div class="f" role="radiogroup" aria-labelledby="t-anrede"><span class="etikett" id="t-anrede">Anrede</span><div class="wahl"><label><input id="a-du" type="radio" name="anrede" value="du">Du</label><label><input id="a-sie" type="radio" name="anrede" value="sie">Sie</label></div></div>
         <label for="f-vorname">Vorname
@@ -253,7 +253,7 @@ function bewerte(e, alle, heute){
       r={farbe:'gruen', termin:ende3, text: schnell ? 'Ausgleich innerhalb von 100 Tagen, aber {deine|Ihre} Liste enthält weitere Negativdaten. Es gilt voraussichtlich die Regelfrist von drei Jahren.' : 'Es gilt voraussichtlich die Regelfrist von drei Jahren ab dem Ausgleich.'};
     }
   } else if (e.typ==='offen'){
-    r={farbe:'grau', termin:null, text:'Für offene Forderungen lässt sich kein Löschtermin berechnen. Die Frist von drei Jahren beginnt mit jeder neuen Meldung von vorn.', brief:'S4 Erledigung nachmelden, sobald bezahlt ist'};
+    r={farbe:'grau', termin:null, text:'Für offene Forderungen gibt es keinen festen Löschtermin. Die Frist von drei Jahren beginnt mit jeder neuen Meldung von vorn.', brief:'S4 Erledigung nachmelden, sobald bezahlt ist'};
   } else if (e.typ==='rsb'){
     const ende = plusMonate(e.stichtag,6);
     r = heute>=ende ? {farbe:'rot', termin:ende, text:'Die Frist von sechs Monaten nach der Restschuldbefreiung ist nach {deinen|Ihren} Angaben abgelaufen. Das gilt auch für die davon umfassten Forderungen.', brief:'S3 Löschung nach Fristablauf'}
@@ -316,13 +316,13 @@ if (typeof document !== 'undefined'){
   }
 
   function zeichne(){
-    const erg = eintraege.map(e => fehlt(e) ? {farbe:'grau', termin:null, text:'Für diesen Eintrag fehlt ein Datum. Bitte bearbeiten und ergänzen.'} : bewerte(e, eintraege, heute));
+    const erg = eintraege.map(e => fehlt(e) ? {farbe:'grau', termin:null, text:'Für diesen Eintrag fehlt ein Datum. {Trag|Tragen Sie} es bitte über „Bearbeiten“ nach.'} : bewerte(e, eintraege, heute));
     const zahl = {rot:0, gelb:0, gruen:0, grau:0};
     erg.forEach(r => zahl[r.farbe]++);
     $('kacheln').innerHTML = Object.keys(FARBEN).map(f => '<div class="kachel '+f+'"><b>'+zahl[f]+'</b><span>'+FARBEN[f]+'</span></div>').join('');
     $('tor').hidden = freigeschaltet || eintraege.length===0;
     const liste = $('liste'); liste.textContent = '';
-    if (!eintraege.length){ const li=document.createElement('li'); li.className='klein'; li.textContent='Noch kein Eintrag. Oben lässt sich der erste hinzufügen.'; liste.append(li); }
+    if (!eintraege.length){ const li=document.createElement('li'); li.className='klein'; li.textContent=an('Noch kein Eintrag. Oben {kannst du|können Sie} den ersten hinzufügen.'); liste.append(li); }
     eintraege.forEach((e,i) => {
       const r = erg[i], t = TYPEN[e.typ];
       const li = document.createElement('li'); li.className = 'eintrag ' + (freigeschaltet ? 'k-'+r.farbe : 'k-offen');
@@ -396,7 +396,7 @@ if (typeof document !== 'undefined'){
       bezahlt:e.bezahlt, bestritten:e.bestritten, falsch:e.falsch, unbekannt:e.unbekannt, pruefen:e.pruefen, notiz:e.notiz}));
     document.body.dataset.stufe = 'check'; $('hochladen').hidden = false;
     $('weg-hinweis').textContent = alt.length ? an('Das ist {dein|Ihr} gespeicherter Check. Änderungen werden automatisch im Konto gespeichert.')
-      : an('Noch kein Check gespeichert. Auskunft hochladen oder Einträge eintippen. Alles wird automatisch in {deinem|Ihrem} Konto gespeichert.');
+      : an('Noch kein Check gespeichert. {Lade deine|Laden Sie Ihre} Auskunft hoch oder {tipp|tippen Sie} die Einträge ein. Alles wird automatisch in {deinem|Ihrem} Konto gespeichert.');
     geladen = alt.length > 0; einstellen(); zeichne(); geladen = true;
   }
 
@@ -405,21 +405,21 @@ if (typeof document !== 'undefined'){
     ev.preventDefault();
     const typ = $('f-typ').value, t = TYPEN[typ];
     const m = $('f-meldung').value, s = $('f-stichtag').value;
-    if ((t.t1 && !m) || (t.t2 && !s)){ $('f-fehler').textContent='Bitte das Datum eintragen. Es steht in der Datenkopie.'; return; }
+    if ((t.t1 && !m) || (t.t2 && !s)){ $('f-fehler').textContent=an('{Trag|Tragen Sie} bitte das Datum ein. Es steht in der Datenkopie.'); return; }
     const e = {typ, partner:$('f-partner').value.trim(), meldung: t.t1 ? datum(m) : null, stichtag: t.t2 ? datum(s) : null,
       bezahlt:$('f-bezahlt').checked && typ==='sv', bestritten:$('f-bestritten').checked && !!t.negativ, falsch:$('f-falsch').checked, unbekannt:$('f-unbekannt').checked};
-    if (e.meldung && e.stichtag && e.stichtag < e.meldung){ $('f-fehler').textContent='Der Ausgleich liegt vor der Meldung. Bitte die beiden Daten prüfen.'; return; }
-    if ((e.meldung||e.stichtag) > heute){ $('f-fehler').textContent='Das Datum liegt in der Zukunft. Bitte die Eingabe prüfen.'; return; }
+    if (e.meldung && e.stichtag && e.stichtag < e.meldung){ $('f-fehler').textContent=an('Der Ausgleich liegt vor der Meldung. {Prüfe|Prüfen Sie} bitte die beiden Daten.'); return; }
+    if ((e.meldung||e.stichtag) > heute){ $('f-fehler').textContent=an('Das Datum liegt in der Zukunft. {Prüfe|Prüfen Sie} bitte die Eingabe.'); return; }
     $('f-fehler').textContent=''; eintraege.push(e); $('formular').reset(); felder(); zeichne();
   });
   $('b-mail').addEventListener('click', () => {
     const vor = $('f-vorname').value.trim(), nach = $('f-nachname').value.trim(), v = $('f-mail').value.trim();
     const wahl = document.querySelector('input[name="anrede"]:checked');
-    const fehler = t => { $('mail-fehler').textContent = t; };
-    if (!vor) return fehler('Bitte den Vornamen eintragen.');
-    if (!wahl) return fehler('Bitte Du oder Sie wählen.');
+    const fehler = t => { $('mail-fehler').textContent = an(t); };
+    if (!vor) return fehler('{Trag|Tragen Sie} bitte {deinen|Ihren} Vornamen ein.');
+    if (!wahl) return fehler('{Wähl|Wählen Sie} bitte „Du“ oder „Sie“.');
     if (wahl.value==='sie' && !nach) return fehler('Für die Anrede per Sie bitte auch den Nachnamen eintragen.');
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return fehler('Bitte eine gültige E-Mail-Adresse eintragen, zum Beispiel name@beispiel.de.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return fehler('{Trag|Tragen Sie} bitte eine gültige E-Mail-Adresse ein, zum Beispiel name@beispiel.de.');
     fehler(''); anrede = wahl.value; merke.setz('fn-anrede', anrede); freigeschaltet = true;
     $('gruss').textContent = anrede==='du' ? 'Hallo ' + vor + ', hier ist deine Auswertung.' : 'Guten Tag ' + vor + ' ' + nach + ', hier ist Ihre Auswertung.';
     $('gruss').hidden = false; document.body.dataset.frei = '1'; einstellen(); zeichne();
@@ -432,17 +432,17 @@ if (typeof document !== 'undefined'){
   $('b-mitglied').addEventListener('click', () => { $('angebot-status').textContent = an('Vorgemerkt. Sobald der Verein besteht, {bekommst du|bekommen Sie} das Angebot per E-Mail. Im Prototyp wird noch nichts gespeichert oder verschickt.'); });
   $('b-ohne').addEventListener('click', () => { $('angebot-status').textContent = an('In Ordnung. {Du bekommst|Sie bekommen} die Briefe ohne den Zusatz. Die Mitgliedschaft bleibt später jederzeit möglich.'); });
   const FRAGEN = {
-    auskunft:{nr:1, titel:'Liegt die aktuelle SCHUFA-Auskunft schon vor?', hinweis:'Gemeint ist die kostenlose Datenkopie der SCHUFA, nicht die Bonitätsauskunft für Vermieter.',
+    auskunft:{nr:1, titel:'{Hast du deine|Haben Sie Ihre} aktuelle SCHUFA-Auskunft schon?', hinweis:'Gemeint ist die kostenlose Datenkopie der SCHUFA, nicht die Bonitätsauskunft für Vermieter.',
       wahl:[['datei','Ja, als Datei oder Foto'],['papier','Ja, auf Papier'],['nein','Nein, noch nicht']]},
-    holen:{nr:0, titel:'So kommt die Auskunft ins Haus', hinweis:'Die SCHUFA schickt auf Antrag eine kostenlose Datenkopie (Art. 15 DSGVO). Die Bestellung geht online bei der SCHUFA oder per Brief, die Antwort kommt per Post. Der Check lässt sich schon jetzt mit eigenen Angaben ausprobieren.',
+    holen:{nr:0, titel:'So {bekommst du deine|bekommen Sie Ihre} Auskunft', hinweis:'Die SCHUFA schickt {dir|Ihnen} auf Antrag eine kostenlose Datenkopie (Art. 15 DSGVO). {Du bestellst|Sie bestellen} sie online bei der SCHUFA oder per Brief, die Antwort kommt per Post. Den Check {kannst du|können Sie} schon jetzt mit eigenen Angaben ausprobieren.',
       wahl:[['weiter','Verstanden, weiter']]},
-    negativ:{nr:2, titel:'Ist schon ein negativer Eintrag bekannt?', hinweis:'Zum Beispiel eine gemeldete Forderung, ein gekündigter Kredit oder ein Eintrag im Schuldnerverzeichnis.',
+    negativ:{nr:2, titel:'{Kennst du|Kennen Sie} schon einen negativen Eintrag?', hinweis:'Zum Beispiel eine gemeldete Forderung, ein gekündigter Kredit oder ein Eintrag im Schuldnerverzeichnis.',
       wahl:[['ja','Ja'],['nein','Nein'],['unklar','Weiß ich nicht']]},
     anlass:{nr:3, titel:'Was war der Anlass?', hinweis:'',
-      wahl:[['kredit','Ein Kredit oder eine Finanzierung wurde abgelehnt'],['vertrag','Ein Vertrag wurde abgelehnt','Handy, Miete oder Konto'],['alt','Alte Einträge sollen weg'],['pruefen','Einfach einmal prüfen']]},
-    bezahlt:{nr:4, titel:'Ist die Forderung inzwischen bezahlt?', hinweis:'Das entscheidet, ab wann die Frist läuft.',
+      wahl:[['kredit','Mir wurde ein Kredit oder eine Finanzierung abgelehnt'],['vertrag','Mir wurde ein Vertrag abgelehnt','Handy, Miete oder Konto'],['alt','Ich will alte Einträge loswerden'],['pruefen','Ich will einfach einmal prüfen']]},
+    bezahlt:{nr:4, titel:'{Hast du|Haben Sie} die Forderung inzwischen bezahlt?', hinweis:'Das entscheidet, ab wann die Frist läuft.',
       wahl:[['ja','Ja, vollständig'],['teil','Teilweise'],['nein','Nein'],['mehrere','Es sind mehrere, unterschiedlich']]},
-    weg:{nr:5, titel:'Wie sollen die Einträge in den Check kommen?', hinweis:'Am genauesten ist die hochgeladene Auskunft. Sie wird nur ausgelesen und nicht gespeichert.',
+    weg:{nr:5, titel:'Wie {willst du deine|wollen Sie Ihre} Einträge in den Check bringen?', hinweis:'Am genauesten ist es, wenn {du deine|Sie Ihre} Auskunft {hochlädst|hochladen}. Sie wird nur ausgelesen und nicht gespeichert.',
       wahl:[['upload','Auskunft hochladen oder fotografieren','Empfohlen'],['hand','Einträge selbst eintippen'],['spaeter','Später hochladen','Jetzt nur ansehen, wie der Check arbeitet']]}
   };
   const antworten = {}; let pfad = ['auskunft'];
@@ -459,8 +459,8 @@ if (typeof document !== 'undefined'){
     const gesamt = antworten.negativ && antworten.negativ!=='ja' ? 4 : 5;
     const nr = f.nr===5 && gesamt===4 ? 4 : f.nr;
     $('frage-nr').textContent = f.nr ? 'Frage ' + nr + ' von ' + gesamt : 'Hinweis';
-    $('frage-titel').textContent = f.titel;
-    $('frage-hinweis').textContent = f.hinweis; $('frage-hinweis').hidden = !f.hinweis;
+    $('frage-titel').textContent = an(f.titel);
+    $('frage-hinweis').textContent = an(f.hinweis); $('frage-hinweis').hidden = !f.hinweis;
     const box = $('antworten'); box.textContent = '';
     f.wahl.forEach(([wert, text, zusatz], i) => {
       const b = document.createElement('button'); b.type = 'button'; b.className = (id==='weg' && i===0) ? '' : 'zweit';
@@ -500,11 +500,11 @@ if (typeof document !== 'undefined'){
   });
   $('b-tippen').addEventListener('click', () => { $('hochladen').hidden = true; $('h-neu').scrollIntoView(); });
   $('b-lesen').addEventListener('click', async () => {
-    const status = t => { $('lese-status').textContent = t; };
+    const status = t => { $('lese-status').textContent = an(t); };
     const wahl = gewaehlt.slice();
-    if (!wahl.length) return status('Bitte zuerst eine Datei oder Fotos auswählen.');
-    if (wahl.length>30) return status('Bitte höchstens 30 Dateien auf einmal.');
-    if (!$('f-ok').checked) return status('Bitte zuerst das Häkchen zur Übertragung setzen.');
+    if (!wahl.length) return status('{Wähl|Wählen Sie} bitte zuerst eine Datei oder Fotos aus.');
+    if (wahl.length>30) return status('{Wähl|Wählen Sie} bitte höchstens 30 Dateien auf einmal.');
+    if (!$('f-ok').checked) return status('{Setz|Setzen Sie} bitte zuerst das Häkchen zur Übertragung.');
     $('b-lesen').disabled = true; status('');
     const beginn = Date.now(); $('warte-zeit').textContent = 'Das kann bei vielen Seiten ein bis zwei Minuten dauern.'; $('warten').hidden = false;
     const uhr = setInterval(() => { $('warte-zeit').textContent = 'Seit ' + Math.round((Date.now()-beginn)/1000) + ' Sekunden. Das kann bei vielen Seiten ein bis zwei Minuten dauern.'; }, 1000);
@@ -513,21 +513,21 @@ if (typeof document !== 'undefined'){
       for (const d of wahl){
         if (d.type==='application/pdf') dateien.push({art:'application/pdf', daten: await alsBase64(d)});
         else if (d.type.startsWith('image/')) dateien.push({art:'image/jpeg', daten: await verkleinern(d)});
-        else throw new Error('Bitte Fotos oder ein PDF auswählen.');
+        else throw new Error('{Wähl|Wählen Sie} bitte Fotos oder ein PDF aus.');
       }
       const bereit = await fetch('/api/bereit', {cache:'no-store'}).then(r => r.ok ? r.json() : null).catch(() => null);
       if (!bereit || !bereit.bereit) throw new Error('Die Erkennung ist auf dem Server noch nicht eingerichtet.');
       const antwort = await fetch('/api/einlesen', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({dateien})});
       const erg = await antwort.json().catch(() => ({}));
       if (!antwort.ok) throw new Error((erg.fehler || 'Die Erkennung hat nicht funktioniert.') + (erg.schritt ? ' [Stelle: ' + erg.schritt + (erg.art ? ', ' + erg.art : '') + ']' : ''));
-      if (!erg.ist_schufa || !erg.eintraege.length) throw new Error('Darin war keine SCHUFA-Auskunft zu erkennen. Bitte ein anderes Foto versuchen oder die Einträge eintippen.');
+      if (!erg.ist_schufa || !erg.eintraege.length) throw new Error('Darin war keine SCHUFA-Auskunft zu erkennen. {Versuch|Versuchen Sie} bitte ein anderes Foto oder {tipp|tippen Sie} die Einträge ein.');
       const neu = erg.eintraege.filter(e => TYPEN[e.typ]).map(e => {
         const x = {typ:e.typ, partner:e.partner, meldung: TYPEN[e.typ].t1 && e.meldung ? datum(e.meldung) : null, stichtag: TYPEN[e.typ].t2 && e.stichtag ? datum(e.stichtag) : null, notiz:e.unsicher ? e.notiz : ''};
         x.pruefen = e.unsicher || fehlt(x); return x;
       });
       const laufend = erg.eintraege.filter(e => e.typ==='laufend').length, unklar = erg.eintraege.filter(e => e.typ==='unbekannt').length;
       eintraege = neu; if (!konto){ freigeschaltet = false; $('gruss').hidden = true; delete document.body.dataset.frei; } zeichne();
-      status((neu.length===1 ? 'Ein Eintrag' : neu.length + ' Einträge') + ' erkannt. Bitte jeden kurz mit der Auskunft vergleichen.' + (laufend ? (laufend===1 ? ' Ein laufender Vertrag ohne Störung ist weggelassen' : ' ' + laufend + ' laufende Verträge ohne Störung sind weggelassen') + ', dafür läuft keine Frist.' : '') + (unklar ? (unklar===1 ? ' Ein Eintrag ließ sich nicht zuordnen.' : ' ' + unklar + ' Einträge ließen sich nicht zuordnen.') : ''));
+      status((neu.length===1 ? 'Ein Eintrag' : neu.length + ' Einträge') + ' erkannt. {Vergleich|Vergleichen Sie} bitte jeden kurz mit {deiner|Ihrer} Auskunft.' + (laufend ? (laufend===1 ? ' Ein laufender Vertrag ohne Störung ist weggelassen' : ' ' + laufend + ' laufende Verträge ohne Störung sind weggelassen') + ', dafür läuft keine Frist.' : '') + (unklar ? (unklar===1 ? ' Ein Eintrag ließ sich nicht zuordnen.' : ' ' + unklar + ' Einträge ließen sich nicht zuordnen.') : ''));
       gewaehlt = []; zeigeDateien(); $('h-liste').scrollIntoView();
     } catch (f) { status(f.message || 'Die Erkennung hat nicht funktioniert.'); }
     clearInterval(uhr); $('warten').hidden = true; $('b-lesen').disabled = false;
@@ -535,9 +535,9 @@ if (typeof document !== 'undefined'){
   function starteCheck(){
     document.body.dataset.stufe = 'check';
     $('hochladen').hidden = antworten.weg!=='upload';
-    $('weg-hinweis').textContent = antworten.weg==='upload' ? 'Unten stehen noch Beispieleinträge. Nach dem Auslesen werden sie durch die erkannten Einträge ersetzt.'
-      : antworten.weg==='hand' ? 'Unten stehen Beispieleinträge. Sie lassen sich entfernen und durch eigene ersetzen.'
-      : 'Unten stehen Beispieleinträge, damit sichtbar wird, wie der Check arbeitet.';
+    $('weg-hinweis').textContent = an(antworten.weg==='upload' ? 'Unten stehen noch Beispieleinträge. Nach dem Auslesen werden sie durch {deine|Ihre} erkannten Einträge ersetzt.'
+      : antworten.weg==='hand' ? 'Unten stehen Beispieleinträge. {Du kannst|Sie können} sie entfernen und durch {deine|Ihre} eigenen ersetzen.'
+      : 'Unten stehen Beispieleinträge. So {siehst du|sehen Sie}, wie der Check arbeitet.');
     window.scrollTo(0, 0);
   }
   $('zurueck').addEventListener('click', () => { if (pfad.length>1){ pfad.pop(); zeigeFrage(true); } });
