@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein Financial Navigator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=f790928922">
+<link rel="stylesheet" href="/seite.css?v=b9dec952c4">
 </head>
 <body>
 <main>
@@ -1017,13 +1017,15 @@
         bS.disabled = true; m.textContent = 'Einen Moment …'; const fehlerText = await speichern(y); if (fehlerText){ bS.disabled = false; m.textContent = fehlerText; } else tippt = false; });
       return fo; };
     // Beleg hinzufügen und die Nachfrage „Stimmt das?“
+    // Steht schon etwas im Fall, sitzt das Hochladen unter der Liste: dort geht der Fall weiter.
+    const dazu = el('div', {klasse: 'dazu'}); inh.append(dazu);
     const q = schlange && schlange.fall === f.id ? schlange : null, wahlB = el('input', {type: 'file', id: 'fb-datei', accept: 'application/pdf,image/jpeg,image/png,message/rfc822,.eml,.docx', multiple: '', hidden: ''});
     wahlB.addEventListener('change', () => { const d = [...wahlB.files]; wahlB.value = ''; belegeDazu(d, f.id); });
     const hL = el('input', {type: 'checkbox', id: 'fb-lesen'}); hL.checked = lesenAn(); hL.addEventListener('change', () => { try { localStorage.setItem('fn-auslesen', hL.checked ? '1' : '0'); } catch(e){} });
-    inh.append(el('label', {klasse: 'plus', for: 'fb-datei'}, el('b', {text: '＋ Beleg hinzufügen'}), el('span', {text: 'Foto, PDF, E-Mail oder Word-Datei, auch mehrere auf einmal. Die App liest sie und sortiert sie nach Datum ein.'})), wahlB,
+    dazu.append(el('label', {klasse: 'plus', for: 'fb-datei'}, el('b', {text: f.eintraege.length ? '＋ Nächsten Beleg hinzufügen' : '＋ Beleg hinzufügen'}), el('span', {text: f.eintraege.length ? 'Kommt eine Antwort oder ein neues Schreiben, hier hochladen: Foto, PDF, E-Mail oder Word-Datei. Die App liest es und reiht es nach Datum ein.' : 'Foto, PDF, E-Mail oder Word-Datei, auch mehrere auf einmal. Die App liest sie und sortiert sie nach Datum ein.'})), wahlB,
       el('label', {klasse: 'haken klein', for: 'fb-lesen'}, hL, ' Belege auslesen lassen. Dazu geht die Datei an unseren Server und von dort an den KI-Dienst der Hetzner Online GmbH in Deutschland. Dort wird sie nur ausgelesen und nicht gespeichert.'));
     if (schonDa.length){ const zu = el('button', {type: 'button', klasse: 'leise', text: 'Verstanden'}); zu.addEventListener('click', () => { schonDa = []; zeichneAkte(); });
-      inh.append(el('div', {klasse: 'achtung schon-da', id: 'schon-da'}, el('b', {text: schonDa.length === 1 ? 'Dieser Beleg kam doppelt. Er wird nur einmal abgelegt.' : 'Diese Belege kamen doppelt. Jeder wird nur einmal abgelegt.'}),
+      dazu.append(el('div', {klasse: 'achtung schon-da', id: 'schon-da'}, el('b', {text: schonDa.length === 1 ? 'Dieser Beleg kam doppelt. Er wird nur einmal abgelegt.' : 'Diese Belege kamen doppelt. Jeder wird nur einmal abgelegt.'}),
         el('ul', {}, ...schonDa.map(d => el('li', {text: d.name + ': ' + d.text + (d.wartet ? ' – dasselbe Schriftstück steckt in einer anderen Datei Ihrer Auswahl und wird gleich abgefragt' : ' – steht schon in der Liste')}))), el('span', {klasse: 'klein', text: 'Das passiert, wenn derselbe Brief zweimal im Ordner liegt, etwa als Word-Datei und als Scan. '}), zu)); }
     if (q && (q.karten.length || q.liest)){ const k = q.karten[0], karte = el('div', {klasse: 'frage', id: 'frage'}), weiter = a => { q.karten.shift(); q.fertig++; if (!q.karten.length && !q.liest){ schlange = null; if (q.doppelt) fallMeld = q.doppelt === 1 ? 'Ein Beleg war doppelt und wurde weggelassen.' : q.doppelt + ' Belege waren doppelt und wurden weggelassen.'; } tippt = false; if (a){ akte = a.d.faelle; } zeichneAkte(); const fr = $('frage'); if (fr) fr.scrollIntoView({block: 'nearest'}); };
       const ablegen = async x => { const a = await legeAb(f.id, x, k); if (!a.ok) return akteFehler(a); weiter(a); return ''; };
@@ -1045,7 +1047,7 @@
         const fehlt = !x.datum || (x.art === 'zahlung' && !x.betrag);
         if (!fehlt) knopf('Ja, stimmt', '', async b => { b.disabled = true; m.textContent = 'Einen Moment …'; const t = await ablegen(x); if (t){ b.disabled = false; m.textContent = t; } });
         knopf(fehlt ? 'Fehlendes eintragen' : 'Ändern', fehlt ? '' : 'zweit', () => aendere(x)); knopf('Weglassen', 'leise', () => weiter(null)); }
-      inh.append(karte); }
+      dazu.append(karte); }
     // Die Schritte: alle Belege und Briefe nach Datum, durchnummeriert
     const belegZu = e => f.dateien.find(da => da.id === e.beleg) || f.dateien.find(da => da.eintrag === e.id), punkte = [];
     const zeileS = (art, klasse, titel, datum, text, rest) => ({art, klasse, inhalt: el('div', {}, el('div', {klasse: 'wann', text: datum}), el('div', {klasse: 'was', text: titel}), text ? el('div', {klasse: 'zeile', text}) : null, ...rest)});
@@ -1074,7 +1076,7 @@
     if (dp.length){ const bD = el('button', {type: 'button', klasse: 'zweit', text: dp.length === 1 ? 'Den doppelten Schritt entfernen' : 'Die ' + dp.length + ' doppelten Schritte entfernen'});
       bD.addEventListener('click', async () => { bD.disabled = true; let a = null; for (const e of dp){ const r = await ruf('akte', {aktion: 'eintrag_loeschen', eintrag: e.id}); if (r.ok) a = r; } if (a) fertig(a, 'Die doppelten Schritte sind entfernt.'); });
       inh.append(el('div', {klasse: 'achtung doppelte'}, (dp.length === 1 ? 'Ein Beleg steht' : dp.length + ' Belege stehen') + ' mehrfach in der Liste, weil er in mehreren Dateien vorkam. ', bD)); }
-    inh.append(liste, mehr, det);
+    inh.append(liste, mehr, det); if (punkte.length) liste.after(dazu);
     // Ablage und Notiz
     const meldD = el('p', {klasse: 'status', role: 'status'}), dl = el('ul', {klasse: 'dateien'});
     f.dateien.forEach(da => { const weg = el('button', {type: 'button', klasse: 'zweit', text: 'Entfernen', 'aria-label': da.name + ' entfernen'}); weg.addEventListener('click', () => akteRuf('akte-datei', {aktion: 'loeschen', datei: da.id}, 'Die Datei ist entfernt.', meldD));

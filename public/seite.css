@@ -450,3 +450,4 @@ ul.anhaenge li::before{content:"📎 "}
 #offen .aktionen button.zweit+button{flex:1 1 40%}
 @media (min-width:700px){#offen .karten{grid-template-columns:1fr 1fr}}
 .fuss{justify-content:center}
+.dazu{display:flex;flex-direction:column;gap:10px}.dazu:empty{display:none}
