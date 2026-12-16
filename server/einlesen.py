@@ -21,7 +21,7 @@ JE_ANFRAGE = 4
 MASS = os.environ.get("INFERENCE_MASS", "low")
 PRO_STUNDE = int(os.environ.get("EINLESEN_PRO_STUNDE", "400"))
 BILDTYPEN = {"image/jpeg", "image/png", "image/webp"}
-TYPEN = {"ausgeglichen", "offen", "rsb", "sv", "anfrage", "vertrag", "laufend", "unbekannt"}
+TYPEN = {"ausgeglichen", "offen", "rsb", "sv", "anfrage", "vertrag", "konto", "inso", "insoab", "laufend", "unbekannt"}
 
 AUFTRAG = """Du liest eine SCHUFA-Datenkopie (Auskunft nach Art. 15 DSGVO) aus. Die Bilder sind Seiten des Dokuments, möglicherweise nur ein Teil davon.
 Gib ausschließlich JSON zurück, ohne Erklärung, in dieser Form:
@@ -36,7 +36,10 @@ Regeln:
   "rsb": Restschuldbefreiung erteilt. "stichtag" ist das Datum der Erteilung.
   "sv": Eintrag aus dem Schuldnerverzeichnis (zum Beispiel Vermögensauskunft, Haftbefehl). "stichtag" ist das Datum der Eintragung.
   "anfrage": Anfrage eines Unternehmens. "stichtag" ist das Datum der Anfrage.
-  "vertrag": Vertrag ohne Zahlungsstörung, der beendet oder erledigt ist. "stichtag" ist das Datum der Beendigung.
+  "vertrag": Kredit oder anderer Vertrag ohne Zahlungsstörung, der beendet, erledigt oder zurückgezahlt ist, aber kein Girokonto und keine Kreditkarte. "stichtag" ist das Datum der Beendigung.
+  "konto": Girokonto, Kreditkarte, Basiskonto oder Pfändungsschutzkonto ohne Zahlungsstörung, das beendet oder gekündigt ist. "stichtag" ist das Datum der Beendigung.
+  "inso": Insolvenzverfahren, das eröffnet und noch nicht beendet ist. Beide Daten sind null.
+  "insoab": Insolvenzantrag abgewiesen oder Restschuldbefreiung versagt. "stichtag" ist das Datum der Entscheidung.
   "laufend": Vertrag ohne Zahlungsstörung, der noch läuft. Beide Daten sind null.
   "unbekannt": alles, was sich nicht sicher zuordnen lässt.
 - "partner" ist der Name des meldenden Unternehmens oder Gerichts, höchstens 60 Zeichen.

@@ -498,6 +498,7 @@
     let xs = art('S3');
     if (xs.length){
       const grund = x => { const e = x.e, d = e.stichtag || e.meldung;
+        if (x.r.grund) return x.r.grund;
         if (e.typ === 'ausgeglichen') return e.stichtag && heute >= plusJahre(e.stichtag, 3)
           ? 'Die Forderung wurde am ' + de(e.stichtag) + ' ausgeglichen. Die Speicherfrist von drei Jahren nach Ziffer IV.1 b der Verhaltensregeln der deutschen Wirtschaftsauskunfteien ist abgelaufen.'
           : 'Die Forderung wurde am ' + de(e.stichtag) + ' ausgeglichen, also innerhalb von 100 Tagen nach der Einmeldung vom ' + de(e.meldung) + '. Weitere Negativdaten und Daten aus dem Schuldnerverzeichnis oder aus Insolvenzbekanntmachungen liegen zu meiner Person nicht vor. Nach Ziffer IV.1 b der Verhaltensregeln der deutschen Wirtschaftsauskunfteien endet die Speicherung damit nach 18 Monaten. Diese Frist ist abgelaufen.';
@@ -513,7 +514,7 @@
     xs = art('S2');
     if (xs.length) aus.push({fall: falltitel('S2', xs), kurz: 'S2 Berichtigung', titel: 'S2 Falsche Daten berichtigen lassen', hinweis: 'Ohne Beleg fragt die Auskunftei beim meldenden Unternehmen nach. Ein Beleg beschleunigt die Sache deutlich.',
       teile: blatt(SCHUFA, 'Berichtigung unrichtiger Daten, Ihre Datenkopie vom ' + kopie, [
-        'in Ihrer Datenkopie vom ' + kopie + ' sind folgende Angaben zu meiner Person unrichtig:', liste(xs, () => 'Richtig ist: [Korrektur]. Den Nachweis füge ich bei: [Beleg].'),
+        'in Ihrer Datenkopie vom ' + kopie + ' sind folgende Angaben zu meiner Person unrichtig:', liste(xs, x => x.r.grund || 'Richtig ist: [Korrektur]. Den Nachweis füge ich bei: [Beleg].'),
         'Ich verlange die unverzügliche Berichtigung (Art. 16 DSGVO). Bis die Richtigkeit geklärt ist, verlange ich die Einschränkung der Verarbeitung dieser Daten (Art. 18 Abs. 1 Buchstabe a DSGVO).',
         'Bitte unterrichten Sie die Empfänger, denen Sie die unrichtigen Daten übermittelt haben (Art. 19 DSGVO), und bestätigen Sie mir die Berichtigung innerhalb eines Monats mit einer aktualisierten Datenkopie.', ident])});
     xs = art('S4');
