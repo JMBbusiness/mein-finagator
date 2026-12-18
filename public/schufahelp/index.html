@@ -6,7 +6,7 @@
 <title>Fristenrechner: Wann wird mein SCHUFA-Eintrag gelöscht? · SchufaHelp</title>
 <meta name="description" content="Kostenloser Fristenrechner: Löschdatum für jeden SCHUFA-Eintrag berechnen. Datenkopie hochladen oder Eintrag selbst eingeben, Ergebnis als Ampel.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=a1f6e43ebf">
+<link rel="stylesheet" href="/seite.css?v=4005778c97">
 <style>
 body:not([data-frei]) .gruppe-anrede{display:none}
 .check{display:flex;flex-direction:column;gap:16px}
@@ -285,6 +285,7 @@ section.abschluss .status{color:#fff}
 
 
 </main>
+<script src="/kopf.js?v=1"></script>
 <script>
 const STAND = '16.12.2026';   // Stand der Fristen-Tabelle im Projektdokument
 const TYPEN = {
@@ -600,7 +601,7 @@ if (typeof document !== 'undefined'){
     konto = k; anrede = k.anrede; merke.setz('fn-anrede', anrede); freigeschaltet = true;
     $('gruss').textContent = anrede==='du' ? 'Hallo ' + k.vorname + ', hier ist dein Fristencheck.' : 'Guten Tag ' + k.vorname + ' ' + k.nachname + ', hier ist Ihr Fristencheck.';
     $('gruss').hidden = false; document.body.dataset.frei = '1';
-    $('konto-wer').textContent = 'Angemeldet: ' + k.email; $('konto-leiste').hidden = false;
+    $('konto-wer').textContent = 'Angemeldet: ' + k.email; $('konto-leiste').hidden = false; window.fnKopf(k, 'schufa');
     const c = await holen('check'); const alt = c && c.check && Array.isArray(c.check.eintraege) ? c.check.eintraege.filter(e => TYPEN[e.typ]) : [];
     kopieDatum = c && c.check && typeof c.check.kopie === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(c.check.kopie) ? datum(c.check.kopie) : null;
     eintraege = alt.map(e => ({typ:e.typ, partner:e.partner, meldung:e.meldung ? datum(e.meldung) : null, stichtag:e.stichtag ? datum(e.stichtag) : null,

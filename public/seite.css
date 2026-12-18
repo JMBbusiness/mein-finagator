@@ -543,3 +543,6 @@ ol.wege>li span.erledigt-zeile.spaet{color:var(--rot)}
 /* Mein Konto: Darstellung */
 .wahl3{display:flex;gap:6px;flex-wrap:wrap}
 .wahl3 button[aria-pressed="true"]{background:var(--knopf);color:var(--knopf-ink)}
+
+/* Check-Seiten für Angemeldete: Seitentitel unter der Reiterzeile */
+.seitentitel{font:600 17px var(--display);color:var(--head);margin:0}
