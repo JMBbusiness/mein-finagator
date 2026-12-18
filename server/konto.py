@@ -60,7 +60,7 @@ MAX_DATEIEN = 40     # je Fall
 MAX_ANHANG = 3       # Dateien je Support-Nachricht
 MAX_ANHANG_TICKET = 15
 MAX_EREIGNISSE = 200  # je Fall
-EREIGNIS_ARTEN = ('rechnung', 'eingang', 'gericht', 'zahlung', 'ausgang', 'nachweis')
+EREIGNIS_ARTEN = ('rechnung', 'eingang', 'gericht', 'zahlung', 'erstattung', 'ausgang', 'nachweis')   # erstattung: Geld zurückerhalten
 ROLLEN = ('Gläubiger', 'Inkassobüro', 'Kanzlei', 'Gericht', 'Gerichtsvollzieher', 'Auskunftei', 'Sonstige')
 DATEI_ARTEN = {'application/pdf': b'%PDF', 'image/jpeg': b'\xff\xd8\xff', 'image/png': b'\x89PNG'}
 ERGEBNISSE = ('', 'erledigt', 'teilweise', 'abgelehnt', 'rueckfrage')
@@ -889,7 +889,7 @@ class Dienst(BaseHTTPRequestHandler):
                 if isinstance(f, dict):
                     tag = lambda w: w if isinstance(w, str) and ISO_RE.match(w) else ''
                     art, datum = f.get('art'), tag(f.get('datum'))
-                    if art not in EREIGNIS_ARTEN or not datum or (art == 'zahlung' and not self.cent(f.get('betrag'))): return self.antwort(400, {'fehler': 'angaben'})
+                    if art not in EREIGNIS_ARTEN or not datum or (art in ('zahlung', 'erstattung') and not self.cent(f.get('betrag'))): return self.antwort(400, {'fehler': 'angaben'})
                     t = lambda n, grenze: str(f.get(n, '')).strip()[:grenze]
                     v.execute('UPDATE ereignis SET art=?, datum=?, titel=?, von=?, an=?, betrag=?, az=?, frist=?, konto=?, zweck=?, rechnung=?, haupt=?, bezug=?, bezug_datum=? WHERE id=?',
                               (art, datum, t('titel', 200), t('von', 160), t('an', 160), self.cent(f.get('betrag')), t('az', 200), tag(f.get('frist')), t('konto', 80), t('zweck', 300),
@@ -996,9 +996,20 @@ class Dienst(BaseHTTPRequestHandler):
         tag = lambda w: w if isinstance(w, str) and ISO_RE.match(w) else ''
         fall = v.execute('SELECT id FROM fall WHERE id=? AND konto_id=?', (d.get('fall') if isinstance(d.get('fall'), int) else 0, k['id'])).fetchone()
         if not fall: return self.antwort(404, {'fehler': 'keins'})
+        # Beleg nachreichen: die Datei kommt zu einem Schritt, der schon von Hand eingetragen ist
+        if isinstance(d.get('eintrag'), int) and not isinstance(d.get('eintrag'), bool) and d.get('eintrag'):
+            alt = v.execute('SELECT id, beleg FROM ereignis WHERE id=? AND konto_id=? AND fall_id=?', (d['eintrag'], k['id'], fall['id'])).fetchone()
+            if not alt: return self.antwort(404, {'fehler': 'keins'})
+            if alt['beleg'] and v.execute('SELECT 1 FROM akte_datei WHERE id=? AND konto_id=?', (alt['beleg'], k['id'])).fetchone(): return self.antwort(400, {'fehler': 'angaben'})
+            if v.execute('SELECT COUNT(*) FROM akte_datei WHERE fall_id=? AND konto_id=?', (fall['id'], k['id'])).fetchone()[0] >= MAX_DATEIEN: return self.antwort(400, {'fehler': 'voll'})
+            datei = self.datei_pruefen(d)
+            if not datei: return self.antwort(400, {'fehler': 'datei'})
+            did = v.execute('INSERT INTO akte_datei(fall_id, konto_id, ereignis_id, name, typ, daten, angelegt) VALUES(?,?,?,?,?,?,?)', (fall['id'], k['id'], alt['id']) + datei + (int(time.time()),)).lastrowid
+            v.execute('UPDATE ereignis SET beleg=? WHERE id=?', (did, alt['id']))
+            return self.antwort(200, {'faelle': self.faelle(v, k), 'fall': fall['id'], 'eintrag': alt['id'], 'datei': did})
         art, datum = d.get('art'), tag(d.get('datum'))
         if art not in EREIGNIS_ARTEN or not datum: return self.antwort(400, {'fehler': 'angaben'})
-        if art == 'zahlung' and not self.cent(d.get('betrag')): return self.antwort(400, {'fehler': 'angaben'})
+        if art in ('zahlung', 'erstattung') and not self.cent(d.get('betrag')): return self.antwort(400, {'fehler': 'angaben'})
         if v.execute('SELECT COUNT(*) FROM ereignis WHERE fall_id=? AND konto_id=?', (fall['id'], k['id'])).fetchone()[0] >= MAX_EREIGNISSE: return self.antwort(400, {'fehler': 'voll'})
         datei, vorhanden = None, 0
         if isinstance(d.get('beleg'), int) and d.get('beleg'):

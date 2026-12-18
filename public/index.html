@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein FinaGator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=52bce0c141">
+<link rel="stylesheet" href="/seite.css?v=4c082a0fdd">
 </head>
 <body>
 <main>
@@ -297,6 +297,7 @@
     ungueltig:'Der Code oder Link ist falsch oder abgelaufen. {Fordere|Fordern Sie} bitte einen neuen an.', versand:'Die E-Mail konnte nicht verschickt werden. {Probier|Probieren Sie} es bitte später noch einmal.',
     mail:'Der Versand ist noch nicht eingerichtet.', gleich:'Das ist schon die aktuelle Adresse.', angaben:'{Gib|Geben Sie} bitte Vorname und Anrede an, bei „Sie“ auch den Nachnamen.',
     bild:'Das Bild konnte nicht übernommen werden. {Versuch|Versuchen Sie} bitte ein anderes.', anmelden:'Die Anmeldung ist abgelaufen. {Melde dich|Melden Sie sich} bitte neu an.'};
+  let handOffen = 0;
   let ich = null, check = null, adresse = '', gewaehlt = 0, akte = [], fallOffen = 0, akteFilter = 'alle', akteBereich = '', fallForm = false, fallBrief = -1, fallAuf = '', fallMeld = '', akteNeu = false, wissen = [], wThema = '', wSuche = '';
   const offenV = new Set();
   const ruf = (pfad, daten) => fetch('/konto/' + pfad, daten === undefined ? {cache:'no-store', credentials:'same-origin'} :
@@ -567,7 +568,7 @@
   const azListe = s => String(s || '').split(/[;\n]/).map(x => x.trim()).filter(Boolean);
   const azGleich = (a, b) => { a = azNorm(a); b = azNorm(b); return a.length >= 4 && b.length >= 4 && (a === b || (Math.min(a.length, b.length) >= 8 && (a.startsWith(b) || b.startsWith(a)))); };
   const azFall = f => f.beteiligte.flatMap(b => azListe(b.az));
-  const ART = {eingang:'Schreiben erhalten', gericht:'Schreiben vom Gericht oder Gerichtsvollzieher', zahlung:'Zahlung', ausgang:'Eigenes Schreiben verschickt'};
+  const ART = {eingang:'Schreiben erhalten', gericht:'Schreiben vom Gericht oder Gerichtsvollzieher', zahlung:'Zahlung', erstattung:'Geld zurückerhalten', ausgang:'Eigenes Schreiben verschickt'};
   const ROLLEN = ['Gläubiger', 'Inkassobüro', 'Kanzlei', 'Gericht', 'Gerichtsvollzieher', 'Auskunftei', 'Sonstige'];
   const rolleZu = name => /gerichtsvollzieh|obergerichtsvollzieh/i.test(name) ? 'Gerichtsvollzieher' : /gericht/i.test(name) ? 'Gericht' : /inkasso|forderungsmanagement|collect/i.test(name) ? 'Inkassobüro' : /anw[aä]lt|kanzlei|rechtsanw/i.test(name) ? 'Kanzlei' : /schufa|creditreform|crif|auskunftei|boniversum/i.test(name) ? 'Auskunftei' : 'Sonstige';
   const fallName = f => 'Fall ' + f.nr + ' („' + f.titel + '“)';
@@ -756,8 +757,8 @@
       teile: w => svAntrag(absender, name, bd.ort, dt(heute), {land: w.land, grund: w.grund, anordnung: w.anordnung ? de(w.anordnung) : '', text: (w.text || '').trim(), geb: bd.geburtsdatum ? de(bd.geburtsdatum) : '',
         glaeubiger: glaeub ? glaeub.name : '', vertreter: gegen.name && (!glaeub || wort1(glaeub.name) !== wort1(gegen.name)) ? gegen.name + (gegen.az ? ' (Zeichen ' + azListe(gegen.az)[0] + ')' : '') : '',
         gv: gvPost ? (gvPost.von || '') : '', az: gvPost ? (azListe(gvPost.az).find(x => /DR\s*II/i.test(x)) || '') : '', nachweise: anlagen.filter(x => !/^mein Schreiben/.test(x))})};
-    if (wege){ const zahl = f.eintraege.filter(e => e.art === 'zahlung').reduce((x, e) => x + (e.betrag || 0), 0), lg = wege.lg;
-      const orient = 'Zur Orientierung aus der Akte: eingetragene Zahlungen ' + euro(zahl) + (f.forderung ? ', Hauptforderung ' + euro(f.forderung) : '') + '.';
+    if (wege){ const zahl = f.eintraege.filter(e => e.art === 'zahlung').reduce((x, e) => x + (e.betrag || 0), 0), lg = wege.lg, zur = f.eintraege.filter(e => e.art === 'erstattung').reduce((x, e) => x + (e.betrag || 0), 0);
+      const orient = 'Zur Orientierung aus der Akte: eingetragene Zahlungen ' + euro(zahl) + (zur ? ', davon schon zurückerhalten ' + euro(zur) : '') + (f.forderung ? ', Hauptforderung ' + euro(f.forderung) : '') + '.';
       // Eigene Schreiben an diese Stelle, auf die laut Akte nichts kam, und Zahlungen vor der ersten Gerichtspost: beides steht als Tatsache im Brief
       const gw = wort1(gegen.name || f.gegenueber), eigene = [...f.briefe.map(x => x.verschickt), ...f.eintraege.filter(e => e.art === 'ausgang' && (!e.an || !gw || wort1(e.an) === gw)).map(e => e.datum)].filter(Boolean).sort(), kam = f.eintraege.some(e => e.art === 'eingang' && eigene.length && e.datum > eigene[0]);
       const erste = f.eintraege.filter(e => e.art === 'gericht').map(e => e.datum).sort()[0], vorher = f.eintraege.filter(e => e.art === 'zahlung' && erste && e.datum < erste).reduce((x, e) => x + (e.betrag || 0), 0);
@@ -898,7 +899,7 @@
   async function pdfBauen(ids, meld, knopf){
     knopf.disabled = true; meld.textContent = 'Einen Moment …';
     try {
-      await skript('/pdf-lib.min.js'); await skript('/akte-pdf.js?v=8');
+      await skript('/pdf-lib.min.js'); await skript('/akte-pdf.js?v=9');
       const bd = ich.briefdaten || {}, wahl = akte.filter(g => ids.includes(g.id)).sort((a, b) => (beginn(a) || '9').localeCompare(beginn(b) || '9'));
       const bytes = await window.aktePdf({person: {mitglied: ich.mitglied, mitglied_nr: ich.mitglied_nr || '', name: (ich.vorname + ' ' + ich.nachname).trim(), zeilen: [bd.strasse, [bd.plz, bd.ort].filter(Boolean).join(' ')].filter(Boolean)}, stand: de(isoHeute()),
         faelle: wahl.map(g => { const s = stand(g); return {f: g, kurz: s.kurz, schritt: s.schritt, hinweise: alleHinweise(g)}; }),
@@ -911,7 +912,7 @@
     knopf.disabled = false;
   }
   // ---- Belege hochladen: lesen lassen, nachfragen, als Schritt ablegen
-  const ARTNAME = {rechnung: 'Rechnung', zahlung: 'Zahlung', eingang: 'Brief erhalten', gericht: 'Vom Gericht', ausgang: 'Mein Brief', nachweis: 'Nachweis'};
+  const ARTNAME = {rechnung: 'Rechnung', zahlung: 'Zahlung', erstattung: 'Geld zurück', eingang: 'Brief erhalten', gericht: 'Vom Gericht', ausgang: 'Mein Brief', nachweis: 'Nachweis'};
   // Keine Aktenzeichen: Rechnungsnummern und Sendungsnummern von Einschreiben
   const keinAz = (nr, rechnung) => (rechnung && rgGleich(nr, rechnung)) || /^R[A-Z]\s?[\d\s.]{8,}\s?\d?DE/i.test(nr.trim());
   let schlange = null, tippt = false, schrittAuf = 0, schonDa = [];   // schonDa: Meldungen zu Belegen, die es im Fall bereits gibt
@@ -1000,7 +1001,7 @@
       ({r, grund} = await frageBeleg(d));
       // E-Mail: aus Kopf und Text wird ein PDF-Blatt, das wie jeder Beleg in der Akte liegt
       if (d.typ === 'message/rfc822' || d.typ === WORD){ const wort = d.typ === WORD; if (!r || !r.mail) return {d: null, grund: grund || (wort ? 'Die Word-Datei ließ sich nicht lesen.' : 'Die E-Mail ließ sich nicht lesen.'), r: null};
-        try { await skript('/pdf-lib.min.js'); await skript('/akte-pdf.js?v=8'); const bytes = await window.mailPdf(r.mail); let bin = ''; for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+        try { await skript('/pdf-lib.min.js'); await skript('/akte-pdf.js?v=9'); const bytes = await window.mailPdf(r.mail); let bin = ''; for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
           d = {name: ((wort ? '' : 'E-Mail ') + (r.mail.betreff || d.name)).replace(/[\\/:*?"<>|]/g, ' ').slice(0, 90) + '.pdf', typ: 'application/pdf', daten: btoa(bin)}; }
         catch(e){ return {d: null, grund: 'Die Datei ließ sich nicht als Beleg aufbereiten.', r: null}; } }
       return {d, grund, r}; };
@@ -1238,8 +1239,9 @@
       inh.append(el('div', {klasse: 'abgleich-box'}, el('span', {klasse: 'etikett', text: 'Passt nicht zusammen'}), ul, el('p', {klasse: 'klein', text: an('Die App vergleicht nur Nummern, Beträge und Daten. Was das bedeutet, {kannst du|können Sie} selbst prüfen oder anwaltlich klären lassen.')}))); }
     // Beträge
     const zahlungen = f.eintraege.filter(e => e.art === 'zahlung'), summe = zahlungen.reduce((x, e) => x + (e.betrag || 0), 0), gef = f.eintraege.filter(e => (e.art === 'eingang' || e.art === 'gericht') && e.betrag).slice(-1)[0];
-    if (f.bereich === 'inkasso' || f.forderung || gef || zahlungen.length){ const zz = (wert, text) => el('div', {klasse: 'zahl'}, el('b', {text: wert}), el('span', {text}));
-      det.append(el('div', {klasse: 'zahlen drei'}, zz(f.forderung ? euro(f.forderung) : '–', 'Hauptforderung'), zz(gef ? euro(gef.betrag) : '–', gef ? 'zuletzt verlangt am ' + de(gef.datum) : 'zuletzt verlangt'), zz(euro(summe), zahlungen.length === 1 ? 'gezahlt in 1 Zahlung' : 'gezahlt in ' + zahlungen.length + ' Zahlungen'))); }
+    const zurueck = f.eintraege.filter(e => e.art === 'erstattung'), zurueckSumme = zurueck.reduce((x, e) => x + (e.betrag || 0), 0);
+    if (f.bereich === 'inkasso' || f.forderung || gef || zahlungen.length || zurueck.length){ const zz = (wert, text) => el('div', {klasse: 'zahl'}, el('b', {text: wert}), el('span', {text}));
+      det.append(el('div', {klasse: 'zahlen drei'}, zz(f.forderung ? euro(f.forderung) : '–', 'Hauptforderung'), zz(gef ? euro(gef.betrag) : '–', gef ? 'zuletzt verlangt am ' + de(gef.datum) : 'zuletzt verlangt'), zz(euro(summe), (zahlungen.length === 1 ? 'gezahlt in 1 Zahlung' : 'gezahlt in ' + zahlungen.length + ' Zahlungen') + (zurueck.length ? ', davon ' + euro(zurueckSumme) + ' zurückerhalten' : '')))); }
     // Beteiligte und Aktenzeichen
     const betKopf = el('div', {klasse: 'zeile2'}, el('span', {klasse: 'etikett', text: 'Beteiligte und Aktenzeichen'})), bBet = el('button', {type: 'button', klasse: 'leise', text: 'Bearbeiten', 'aria-expanded': String(fallAuf === 'bet')}); betKopf.append(bBet);
     const betTab = el('table', {klasse: 'bet'}); f.beteiligte.forEach(b => betTab.append(el('tr', {}, el('th', {scope: 'row', text: b.rolle}), el('td', {text: b.name || '–'}), el('td', {text: b.az || '–'}))));
@@ -1264,14 +1266,14 @@
       const [f1, iD] = feld('fx-datum', 'Datum auf dem Beleg', 'date', x.datum, '170px'), [f2, iB] = feld('fx-betrag', 'Betrag in €', 'text', centEin(x.betrag), '150px'), [f3, iW] = feld('fx-wer', 'Von wem?', 'text', ''), [f4, iT] = feld('fx-titel', 'Worum geht es?', 'text', x.titel || ''),
         [f5, iN] = feld('fx-az', 'Aktenzeichen auf dem Beleg', 'text', x.az || ''), [f6, iR] = feld('fx-rechnung', 'Rechnungsnummer', 'text', x.rechnung || '', '200px'), [f7, iF] = feld('fx-frist', 'Frist im Brief', 'date', x.frist || '', '170px');
       iB.inputMode = 'decimal'; iW.maxLength = 160; iT.maxLength = 200; iN.maxLength = 200; iR.maxLength = 80; let vorher = sA.value; const werFeld = a => a === 'zahlung' || a === 'ausgang' ? 'an' : 'von'; iW.value = x[werFeld(vorher)] || '';
-      const sicht = () => { const a = sA.value; f3.firstChild.textContent = a === 'zahlung' ? 'An wen gezahlt?' : a === 'ausgang' ? 'An wen?' : 'Von wem?'; f4.hidden = a === 'zahlung'; f7.hidden = a === 'zahlung'; f2.firstChild.textContent = a === 'zahlung' ? 'Gezahlter Betrag in €' : a === 'rechnung' ? 'Rechnungsbetrag in €' : 'Verlangter Betrag in €'; f2.hidden = a === 'ausgang' || a === 'nachweis'; f5.hidden = a === 'nachweis'; f6.hidden = a === 'nachweis'; if (a === 'nachweis') f7.hidden = true; };
+      const sicht = () => { const a = sA.value, geld = a === 'zahlung' || a === 'erstattung'; f1.firstChild.textContent = x.vonHand ? 'Datum' : 'Datum auf dem Beleg'; f3.firstChild.textContent = a === 'zahlung' ? 'An wen gezahlt?' : a === 'erstattung' ? 'Von wem erhalten?' : a === 'ausgang' ? 'An wen?' : 'Von wem?'; f4.hidden = geld; f7.hidden = geld; f2.firstChild.textContent = a === 'zahlung' ? 'Gezahlter Betrag in €' : a === 'erstattung' ? 'Erhaltener Betrag in €' : a === 'rechnung' ? 'Rechnungsbetrag in €' : 'Verlangter Betrag in €'; f2.hidden = a === 'ausgang' || a === 'nachweis'; f5.hidden = a === 'nachweis'; f6.hidden = a === 'nachweis'; if (a === 'nachweis') f7.hidden = true; };
       sA.addEventListener('change', sicht); sicht();
       const m = el('p', {klasse: 'status', role: 'status'}), bS = el('button', {type: 'submit', text: 'Speichern'}), bA = el('button', {type: 'button', klasse: 'zweit', text: 'Abbrechen'});
       const fo = el('form', {klasse: 'vform ohne frageform', novalidate: ''}, el('div', {klasse: 'zeile-f'}, fA, f1, f2), el('div', {klasse: 'zeile-f'}, f3, f4), el('div', {klasse: 'zeile-f'}, f5, f6, f7), el('div', {klasse: 'knoepfe rechts'}, m, bA, bS));
       bA.addEventListener('click', () => { tippt = false; abbrechen(); });
       fo.addEventListener('submit', async ev => { ev.preventDefault(); const a = sA.value, betrag = centAus(iB.value);
-        if (!iD.value) return void (m.textContent = an('{Trag|Tragen Sie} bitte das Datum ein, das auf dem Beleg steht.')); if (a === 'zahlung' && !betrag) return void (m.textContent = an('{Trag|Tragen Sie} bitte den gezahlten Betrag ein.'));
-        const y = Object.assign({}, x, {art: a, datum: iD.value, betrag: a === 'ausgang' ? null : betrag, titel: a === 'zahlung' ? '' : iT.value, az: iN.value, rechnung: iR.value, frist: a === 'zahlung' ? '' : iF.value});
+        if (!iD.value) return void (m.textContent = an(x.vonHand ? '{Trag|Tragen Sie} bitte das Datum ein.' : '{Trag|Tragen Sie} bitte das Datum ein, das auf dem Beleg steht.')); if ((a === 'zahlung' || a === 'erstattung') && !betrag) return void (m.textContent = an('{Trag|Tragen Sie} bitte den Betrag ein.'));
+        const y = Object.assign({}, x, {art: a, datum: iD.value, betrag: a === 'ausgang' ? null : betrag, titel: a === 'zahlung' || a === 'erstattung' ? '' : iT.value, az: iN.value, rechnung: iR.value, frist: a === 'zahlung' || a === 'erstattung' ? '' : iF.value}); delete y.vonHand;
         if (werFeld(a) === 'an'){ y.an = iW.value; if (werFeld(vorher) === 'von') y.von = ''; } else { y.von = iW.value; if (werFeld(vorher) === 'an') y.an = ''; }
         if (a === 'rechnung') y.haupt = betrag || y.haupt;
         bS.disabled = true; m.textContent = 'Einen Moment …'; const fehlerText = await speichern(y); if (fehlerText){ bS.disabled = false; m.textContent = fehlerText; } else tippt = false; });
@@ -1279,11 +1281,18 @@
     // Beleg hinzufügen und die Nachfrage „Stimmt das?“
     // Steht schon etwas im Fall, sitzt das Hochladen unter der Liste: dort geht der Fall weiter.
     const dazu = el('div', {klasse: 'dazu'}); inh.append(dazu);
+    // Schritt ohne Beleg eintragen, etwa eine Zahlung oder eine Erstattung, von der es noch keinen Beleg gibt
+    const handHalter = el('div', {klasse: 'hand'}), bHand = el('button', {type: 'button', klasse: 'zweit', text: 'Schritt von Hand eintragen'});
+    const handAuf = () => { handOffen = f.id; handHalter.textContent = '';
+      handHalter.append(el('p', {klasse: 'klein', text: an('Für alles, wozu {du|Sie} noch keinen Beleg {hast|haben}: eine Zahlung, Geld, das zurückgekommen ist, ein Brief. Den Beleg {kannst du|können Sie} später beim Schritt nachreichen.')}),
+        formular({art: 'erstattung', datum: isoHeute(), vonHand: true}, async y => { const a = await ruf('akte-eintrag', Object.assign({fall: f.id}, felderAus(y))); if (!a.ok) return akteFehler(a); handOffen = 0; fertig(a, 'Der Schritt ist eingetragen. Den Beleg ' + an('{kannst du|können Sie}') + ' dort später nachreichen.'); return ''; }, () => { handOffen = 0; zeichneAkte(); })); };
+    bHand.addEventListener('click', handAuf); if (handOffen === f.id && !tippt) handAuf();
     const q = schlange && schlange.fall === f.id ? schlange : null, wahlB = el('input', {type: 'file', id: 'fb-datei', accept: 'application/pdf,image/jpeg,image/png,message/rfc822,.eml,.docx', multiple: '', hidden: ''});
     wahlB.addEventListener('change', () => { const d = [...wahlB.files]; wahlB.value = ''; belegeDazu(d, f.id); });
     const hL = el('input', {type: 'checkbox', id: 'fb-lesen'}); hL.checked = lesenAn(); hL.addEventListener('change', () => { try { localStorage.setItem('fn-auslesen', hL.checked ? '1' : '0'); } catch(e){} });
     dazu.append(el('label', {klasse: 'plus', for: 'fb-datei'}, el('b', {text: f.eintraege.length ? '＋ Nächsten Beleg hinzufügen' : '＋ Beleg hinzufügen'}), el('span', {text: f.eintraege.length ? 'Kommt eine Antwort oder ein neues Schreiben, hier hochladen: Foto, PDF, E-Mail oder Word-Datei. Die App liest es und reiht es nach Datum ein.' : 'Foto, PDF, E-Mail oder Word-Datei, auch mehrere auf einmal. Die App liest sie und sortiert sie nach Datum ein.'})), wahlB,
       el('label', {klasse: 'haken klein', for: 'fb-lesen'}, hL, ' Belege auslesen lassen. Dazu geht die Datei an unseren Server und von dort an den KI-Dienst der Hetzner Online GmbH in Deutschland. Dort wird sie nur ausgelesen und nicht gespeichert.'));
+    dazu.append(el('div', {klasse: 'hand-zeile'}, el('span', {klasse: 'klein', text: 'Noch kein Beleg da?'}), bHand), handHalter);
     if (schonDa.length){ const zu = el('button', {type: 'button', klasse: 'leise', text: 'Verstanden'}); zu.addEventListener('click', () => { schonDa = []; zeichneAkte(); });
       dazu.append(el('div', {klasse: 'achtung schon-da', id: 'schon-da'}, el('b', {text: schonDa.length === 1 ? 'Dieser Beleg kam doppelt. Er wird nur einmal abgelegt.' : 'Diese Belege kamen doppelt. Jeder wird nur einmal abgelegt.'}),
         el('ul', {}, ...schonDa.map(d => el('li', {text: d.name + ': ' + d.text + (d.wartet ? ' – dasselbe Schriftstück steckt in einer anderen Datei Ihrer Auswahl und wird gleich abgefragt' : ' – steht schon in der Liste')}))), el('span', {klasse: 'klein', text: 'Das passiert, wenn derselbe Brief zweimal im Ordner liegt, etwa als Word-Datei und als Scan. '}), zu)); }
@@ -1329,20 +1338,29 @@
       let sicherB = false; bWeg.addEventListener('click', async () => { if (!sicherB){ sicherB = true; bWeg.textContent = 'Wirklich entfernen'; return; } const a = await ruf('akte', {aktion: 'brief_loeschen', brief: b.id}); if (a.ok) fertig(a, 'Der Brief ist aus dem Fall entfernt.'); });
       punkte.push([b.verschickt, zeileS('Mein Brief', 'ich', (b.kurz || b.titel).replace(/^S\d /, ''), de(b.verschickt), 'an ' + b.empfaenger + ' · ' + (b.ergebnis ? 'Antwort: ' + ERG[b.ergebnis] : b.antwort_am ? 'Antwort am ' + de(b.antwort_am) : b.frist < heute ? 'keine Antwort bis ' + de(b.frist) : 'Antwort erbeten bis ' + de(b.frist)), [zeileB, schauB, formB]), null]); });
     f.eintraege.forEach(e => { const z2 = el('div', {klasse: 'zeile2'}), da = belegZu(e), halter = el('div');
-      const titel = e.art === 'rechnung' ? (e.von || 'Rechnung') : e.art === 'nachweis' ? (e.titel || 'Nachweis') + (e.von ? ' · ' + e.von : '') : e.art === 'zahlung' ? euro(e.betrag || 0) + ' bezahlt' : (e.titel || 'Brief') + (e.art !== 'ausgang' && e.von ? ' von ' + e.von : '');
+      const titel = e.art === 'rechnung' ? (e.von || 'Rechnung') : e.art === 'nachweis' ? (e.titel || 'Nachweis') + (e.von ? ' · ' + e.von : '') : e.art === 'zahlung' ? euro(e.betrag || 0) + ' bezahlt' : e.art === 'erstattung' ? euro(e.betrag || 0) + ' zurückerhalten' : (e.titel || 'Brief') + (e.art !== 'ausgang' && e.von ? ' von ' + e.von : '');
       const text = (e.art === 'rechnung' ? [e.betrag ? euro(e.betrag) : '', e.rechnung ? 'Rechnung ' + e.rechnung : '', e.frist ? 'zahlbar bis ' + de(e.frist) : '']
         : e.art === 'zahlung' ? [e.an ? 'an ' + e.an : '', e.konto, e.zweck ? 'Zweck: ' + e.zweck : '']
+        : e.art === 'erstattung' ? [e.von ? 'von ' + e.von : '', e.az ? 'Az. ' + e.az : '', da ? '' : 'Beleg fehlt noch']
         : e.art === 'ausgang' ? [e.an ? 'an ' + e.an : '', e.az ? 'Az. ' + e.az : '', f.eintraege.some(y => (y.art === 'eingang' || y.art === 'gericht') && y.datum > e.datum) ? '' : 'noch keine Antwort']
         : e.art === 'nachweis' ? []
         : [e.betrag ? 'verlangt ' + euro(e.betrag) : '', e.az ? 'Az. ' + e.az : '', e.frist ? 'Frist ' + de(e.frist) + (e.erledigt ? ' (erledigt)' : '') : '']).filter(Boolean).join(' · ');
       const schauE = el('div', {klasse: 'belegschau'}), bSym = da ? el('button', {type: 'button', klasse: 'belegknopf', 'aria-label': 'Beleg ansehen', title: 'Beleg ansehen', 'aria-expanded': 'false'}) : null, bSehen = da ? el('button', {type: 'button', klasse: 'leise', text: 'Beleg ansehen', 'aria-expanded': 'false'}) : null;
       if (da){ bSym.innerHTML = SYM_BELEG; const um = () => { const auf = !schauE.firstChild; if (auf) belegSchau(schauE, {id: da.id}, 1); else schauE.textContent = ''; bSehen.textContent = auf ? 'Beleg schließen' : 'Beleg ansehen'; bSym.setAttribute('aria-expanded', String(auf)); bSehen.setAttribute('aria-expanded', String(auf)); }; bSym.addEventListener('click', um); bSehen.addEventListener('click', um); z2.append(bSehen); }
+      if (!da){ const wahlN = el('input', {type: 'file', accept: 'application/pdf,image/jpeg,image/png', hidden: ''}), bN2 = el('button', {type: 'button', klasse: 'leise', text: 'Beleg nachreichen'});
+        bN2.addEventListener('click', () => wahlN.click());
+        wahlN.addEventListener('change', async () => { const d0 = wahlN.files[0]; wahlN.value = ''; if (!d0) return; bN2.disabled = true; bN2.textContent = 'Wird hochgeladen …';
+          const daten = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => ok(''); r.readAsDataURL(d0); });
+          const a = daten ? await ruf('akte-eintrag', {fall: f.id, eintrag: e.id, name: d0.name, typ: d0.type, daten}) : {ok: false, d: {fehler: 'datei'}};
+          if (!a.ok){ bN2.disabled = false; bN2.textContent = 'Beleg nachreichen'; return void (meld.textContent = a.d.fehler === 'datei' ? 'Die Datei ließ sich nicht annehmen. Möglich sind Fotos und PDF bis 8 MB.' : akteFehler(a)); }
+          fertig(a, 'Der Beleg liegt jetzt beim Schritt.'); });
+        z2.append(bN2, wahlN); }
       const bAe = el('button', {type: 'button', klasse: 'leise', text: 'Ändern'}); z2.append(bAe);
       if ((e.art === 'eingang' || e.art === 'gericht') && e.frist){ const bE = el('button', {type: 'button', klasse: 'leise', text: e.erledigt ? 'Frist wieder offen' : 'Frist erledigt'}); bE.addEventListener('click', () => aendern({aktion: 'eintrag_aendern', eintrag: e.id, erledigt: !e.erledigt}, e.erledigt ? 'Die Frist ist wieder offen.' : 'Die Frist ist erledigt.')); z2.append(bE); }
       const bW = el('button', {type: 'button', klasse: 'leise', text: 'Entfernen'}); let sicherE = false; bW.addEventListener('click', () => { if (!sicherE){ sicherE = true; bW.textContent = 'Wirklich entfernen'; return; } aendern({aktion: 'eintrag_loeschen', eintrag: e.id}, 'Der Schritt ist entfernt.'); }); z2.append(bW);
       const oeffne = () => { schrittAuf = e.id; halter.textContent = ''; if (da && !schauE.firstChild) bSehen.click(); halter.append(formular(e, async y => { const a = await ruf('akte', {aktion: 'eintrag_aendern', eintrag: e.id, felder: felderAus(y)}); if (!a.ok) return akteFehler(a); schrittAuf = 0; fertig(a, 'Der Schritt ist geändert.'); return ''; }, () => { schrittAuf = 0; zeichneAkte(); })); };
       bAe.addEventListener('click', oeffne); if (schrittAuf === e.id && !tippt) oeffne();
-      punkte.push([e.datum, zeileS(ARTNAME[e.art], e.art === 'zahlung' ? 'geld' : e.art === 'ausgang' ? 'ich' : e.art === 'gericht' ? 'rot-art' : '', titel, de(e.datum), text, [...(zuSchritt.get(e.id) || []), z2, halter, schauE]), bSym]); });
+      punkte.push([e.datum, zeileS(ARTNAME[e.art], e.art === 'zahlung' || e.art === 'erstattung' ? 'geld' : e.art === 'ausgang' ? 'ich' : e.art === 'gericht' ? 'rot-art' : '', titel, de(e.datum), text, [...(zuSchritt.get(e.id) || []), z2, halter, schauE]), bSym]); });
     punkte.sort((a, b) => a[0].localeCompare(b[0]));
     const liste = el('ol', {klasse: 'schritte'}, ...punkte.map((pk, i) => el('li', {}, el('div', {klasse: 'links'}, el('span', {klasse: 'nr', text: String(i + 1)}), el('span', {klasse: 'art ' + pk[1].klasse, text: pk[1].art}), pk[2] || null), pk[1].inhalt)));
     liste.append(el('li', {}, el('div', {klasse: 'links'}, el('span', {klasse: 'nr ' + (f.abgeschlossen ? 'gut' : 'kommt'), text: f.abgeschlossen ? '✓' : String(punkte.length + 1)})), el('div', {}, el('div', {klasse: 'was leise-t', text: f.abgeschlossen ? 'Fall abgeschlossen' : 'Als Nächstes: ' + (s.frist ? 'Antwort abwarten, Frist ' + s.zusatz : s.schritt + (s.zusatz ? ', ' + s.zusatz : ''))}))));

@@ -576,3 +576,9 @@ ul.fristen li.f-spaet .tagf b,ul.fristen li.f-spaet .tagf span{color:var(--rot)}
 ul.fristen li.f-nah .tagf b{color:var(--gelb)}
 ul.fristen button{font-size:12px;padding:5px 10px;white-space:nowrap}
 @media (max-width:560px){ul.fristen li{grid-template-columns:1fr auto}ul.fristen .tagf{grid-column:1 / -1}}
+
+/* Schritt von Hand eintragen */
+.hand-zeile{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.hand-zeile button{font-size:12.5px;padding:6px 12px}
+.hand{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.hand:empty{display:none}

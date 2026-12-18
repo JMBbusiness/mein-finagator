@@ -7,7 +7,7 @@ window.aktePdf = async function (d) {
   const NAVY = rgb(0, 0.078, 0.247), GOLD = rgb(0.784, 0.588, 0.239), GRAU = rgb(0.36, 0.4, 0.47), LINIE = rgb(0.82, 0.85, 0.9), HELL = rgb(0.955, 0.965, 0.98);
   const de = iso => { if (!iso) return ''; const [j, m, t] = iso.split('-'); return t + '.' + m + '.' + j; };
   const euro = c => (c / 100).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' EUR';
-  const ART = { nachweis: 'Nachweis', rechnung: 'Rechnung', eingang: 'Eingang', gericht: 'Eingang (Gericht / GV)', zahlung: 'Zahlung', ausgang: 'Ausgang' };
+  const ART = { nachweis: 'Nachweis', rechnung: 'Rechnung', eingang: 'Eingang', gericht: 'Eingang (Gericht / GV)', zahlung: 'Zahlung', erstattung: 'Erstattung erhalten', ausgang: 'Ausgang' };
   const ERG = { erledigt: 'erledigt wie verlangt', teilweise: 'teilweise erledigt', abgelehnt: 'abgelehnt', rueckfrage: 'Rückfrage der Gegenseite' };
   const fort = t => { if (d.fortschritt) d.fortschritt(t); };
 
@@ -113,7 +113,7 @@ window.aktePdf = async function (d) {
       tabelle([{ t: 'Rolle', w: 22 }, { t: 'Name', w: 43 }, { t: 'Aktenzeichen', w: 35 }], f.beteiligte.map(b => [b.rolle, b.name, b.az]), 'Keine Beteiligten eingetragen.');
 
       const zahlungen = f.eintraege.filter(e => e.art === 'zahlung'), summe = zahlungen.reduce((s, e) => s + (e.betrag || 0), 0);
-      const gefordert = f.eintraege.filter(e => e.art !== 'zahlung' && e.art !== 'ausgang' && e.betrag).slice(-1)[0];
+      const gefordert = f.eintraege.filter(e => e.art !== 'zahlung' && e.art !== 'erstattung' && e.art !== 'ausgang' && e.betrag).slice(-1)[0];
       kopf('Beträge');
       tabelle([{ t: 'Angabe', w: 45 }, { t: 'Betrag', w: 20 }, { t: 'Quelle', w: 35 }], [
         ['Hauptforderung', f.forderung ? euro(f.forderung) : 'nicht eingetragen', 'Eintragung im Fall'],
@@ -137,7 +137,7 @@ window.aktePdf = async function (d) {
         if (b.antwort_am || b.ergebnis) verlauf.push([b.antwort_am || b.frist, [de(b.antwort_am) || 'ohne Datum', 'Antwort', b.empfaenger, 'Ergebnis laut Eintragung: ' + (ERG[b.ergebnis] || 'noch offen'), '']]);
       });
       f.eintraege.forEach(e => verlauf.push([e.datum, [de(e.datum), ART[e.art], e.art === 'zahlung' ? (e.von || '') : e.art === 'ausgang' ? 'an ' + (e.an || '') : (e.von || ''),
-        [e.art === 'zahlung' ? 'Zahlung über ' + euro(e.betrag || 0) + (e.an ? ' an ' + e.an : '') : e.titel, e.az ? 'Az.: ' + e.az : '', e.rechnung ? 'Rechnung: ' + e.rechnung : '', e.haupt ? 'Hauptforderung: ' + euro(e.haupt) : '', e.art !== 'zahlung' && e.betrag ? 'Verlangter Betrag: ' + euro(e.betrag) : '', e.bezug_datum ? 'Beruft sich auf: ' + (e.bezug || 'Schriftstück') + ' vom ' + de(e.bezug_datum) : '',
+        [e.art === 'zahlung' ? 'Zahlung über ' + euro(e.betrag || 0) + (e.an ? ' an ' + e.an : '') : e.art === 'erstattung' ? 'Erstattung über ' + euro(e.betrag || 0) + ' erhalten' : e.titel, e.az ? 'Az.: ' + e.az : '', e.rechnung ? 'Rechnung: ' + e.rechnung : '', e.haupt ? 'Hauptforderung: ' + euro(e.haupt) : '', e.art !== 'zahlung' && e.art !== 'erstattung' && e.betrag ? 'Verlangter Betrag: ' + euro(e.betrag) : '', e.bezug_datum ? 'Beruft sich auf: ' + (e.bezug || 'Schriftstück') + ' vom ' + de(e.bezug_datum) : '',
           e.frist ? 'Frist oder Termin: ' + de(e.frist) + (e.erledigt ? ' (als erledigt markiert)' : '') : ''].filter(Boolean).join('\n'), nrZu(f, e.id, 0)]]));
       verlauf.sort((a, b) => a[0].localeCompare(b[0]));
       kopf('Verlauf');
