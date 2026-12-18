@@ -518,3 +518,11 @@ ol.wege>li span.erledigt-zeile.spaet{color:var(--rot)}
 
 .faelle td .pille{display:inline-block;line-height:1.35;padding:2px 7px}
 .faelle td small.frist-rot{color:var(--rot);font-weight:700;font-size:13px}
+
+/* Mein Konto: Foto mit Beschriftung, darunter das Menü */
+.kopf .ich{display:flex;flex-direction:column;align-items:center;gap:3px;top:10px}
+.ich-wort{font:600 10px var(--body);letter-spacing:.04em;color:#fff;background:none;border:0;padding:0;cursor:pointer;white-space:nowrap}
+.ich-menue{top:64px}
+.ich-menue a small{float:right;color:var(--muted);font-size:12px;margin-left:12px}
+@media (max-width:480px){.reiter{flex-wrap:nowrap;justify-content:space-between;gap:0}.reiter a{padding:7px 4px;font-size:12.5px}}
+@media (max-width:359px){.reiter{flex-wrap:wrap;justify-content:flex-start}}

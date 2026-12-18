@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein FinaGator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=95e11bb327">
+<link rel="stylesheet" href="/seite.css?v=92b138f6ec">
 </head>
 <body>
 <main>
@@ -13,18 +13,13 @@
   <img src="/logo/financial-navigator-emblem-dunkel.svg" alt="FinaGator">
   <div class="titel"><span class="marke" id="kopf-marke">FinaGator</span><h1 id="kopf-titel">Mein FinaGator</h1></div>
   <div class="ich" id="ich" hidden>
-    <button type="button" class="ich-knopf" id="ich-knopf" aria-haspopup="true" aria-expanded="false" aria-controls="ich-menue" aria-label="Mein Bereich: Menü öffnen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="4.2" fill="currentColor"/><path d="M3.5 21c0-4.7 3.8-7.6 8.5-7.6s8.5 2.9 8.5 7.6z" fill="currentColor"/></svg></button>
-    <nav class="ich-menue" id="ich-menue" aria-label="Mein Bereich" hidden>
+    <button type="button" class="ich-knopf" id="ich-knopf" aria-haspopup="true" aria-expanded="false" aria-controls="ich-menue" aria-label="Mein Konto: Menü öffnen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="4.2" fill="currentColor"/><path d="M3.5 21c0-4.7 3.8-7.6 8.5-7.6s8.5 2.9 8.5 7.6z" fill="currentColor"/></svg></button>
+    <button type="button" class="ich-wort" id="ich-wort" tabindex="-1" aria-hidden="true">Mein Konto</button>
+    <nav class="ich-menue" id="ich-menue" aria-label="Mein Konto" hidden>
       <div class="wer" id="ich-wer"></div>
-      <a href="#uebersicht">Übersicht</a>
-      <a href="#schufa">SCHUFA &amp; Co.</a>
-      <a href="#inkasso">INKASSO</a>
-      <a href="#akte">Meine Akte</a>
-      <a href="#wissen">Wissen</a>
-      <a href="#mitglied">Mitgliedschaft</a>
       <a href="#daten">Meine Daten</a>
-      <a href="#support">Support</a>
-      <a href="#kunden" class="nur-verwalter" hidden>Kunden</a>
+      <a href="#mitglied">Mitgliedschaft<small id="ich-mg"></small></a>
+      <a href="#kunden" class="nur-verwalter" hidden>Kunden verwalten</a>
       <a href="/hinweise.html">Rechtliche Hinweise</a>
       <button type="button" id="k-ab">Abmelden</button>
     </nav>
@@ -66,7 +61,7 @@
 
 <div id="bereich" hidden>
 <nav class="reiter" aria-label="Bereiche">
-  <a href="#uebersicht">Übersicht</a><a href="#schufa">SCHUFA &amp; Co.</a><a href="#inkasso">INKASSO</a><a href="#akte" data-m>Meine Akte</a><a href="#wissen" data-m>Wissen</a><a href="#mitglied">Mitgliedschaft</a><a href="#daten">Meine Daten</a><a href="#support">Support</a><a href="#kunden" class="nur-verwalter" hidden>Kunden</a>
+  <a href="#uebersicht">Übersicht</a><a href="#schufa">SCHUFA &amp; Co.</a><a href="#inkasso">INKASSO</a><a href="#akte" data-m>Meine Akte</a><a href="#wissen" data-m>Wissen</a><a href="#support">Support</a>
 </nav>
 
 <div class="adminleiste vertretung" id="vertretung" hidden role="group" aria-label="Arbeit im Kundenkonto">
@@ -327,6 +322,7 @@
     const stufe = ich.mitglied ? 'mitglied' : ich.briefpaket ? 'paket' : 'ohne';
     document.querySelectorAll('#admin-leiste [data-stufe]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.stufe === stufe)));
     $('ich-wer').textContent = ich.vertretung ? 'Kundenkonto: ' + (ich.vorname + ' ' + ich.nachname).trim() : 'Angemeldet: ' + ich.email;
+    $('ich-mg').textContent = ich.mitglied ? (ich.mitglied_nr || 'Mitglied') : 'noch kein Mitglied';
     bildSetzen();
     $('u-gruss').textContent = du ? 'Hallo ' + name : 'Guten Tag ' + name;
     $('u-text').textContent = an('Das ist {dein|Ihr} persönlicher Bereich. Hier {findest du|finden Sie} {deinen|Ihren} SCHUFA-Check mit den Briefen, {deine|Ihre} Akte und {deine|Ihre} Daten.');
@@ -1492,7 +1488,7 @@
     meineTickets = a.d.tickets; ich.freigabe_bis = a.d.freigabe_bis; $('s-betreff').value = ''; $('s-text').value = ''; $('s-datei').value = ''; $('s-frei').checked = false; zeichneSupport(); m.textContent = 'Die Anfrage ist beim Support. Die Antwort steht hier, und es kommt ein Hinweis per E-Mail.'; });
   $('vertretung-ende').addEventListener('click', async () => { await ruf('kunden', {aktion: 'zurueck'}); fallOffen = 0; location.hash = '#kunden'; await lade(); window.scrollTo(0, 0); });
   $('betreuung-ende').addEventListener('click', async () => { const a = await ruf('betreuung', {ende: true}); if (!a.ok) return void ($('betreuung-meld').textContent = fehler(a)); ich = a.d; fuelle(); });
-  $('ich-knopf').addEventListener('click', () => menue($('ich-menue').hidden));
+  $('ich-knopf').addEventListener('click', () => menue($('ich-menue').hidden)); $('ich-wort').addEventListener('click', () => menue($('ich-menue').hidden));
   document.addEventListener('click', ev => { if (!$('ich').contains(ev.target)) menue(false); });
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('ich-menue').hidden){ menue(false); $('ich-knopf').focus(); } });
   // Meine Daten

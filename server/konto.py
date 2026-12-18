@@ -189,8 +189,8 @@ def mail_einladung(konto, link, wer):
         'Zum Konto:', link, '',
         ('Der Link gilt %d Tage und nur einmal. Danach meldest du dich auf der Seite mit deiner E-Mail-Adresse an: Du bekommst einen neuen Link oder Code, ein Passwort gibt es nicht.' if du
          else 'Der Link gilt %d Tage und nur einmal. Danach melden Sie sich auf der Seite mit Ihrer E-Mail-Adresse an: Sie bekommen einen neuen Link oder Code, ein Passwort gibt es nicht.') % EINLADUNG_TAGE, '',
-        ('Unter „Meine Daten“ siehst du, wer dein Konto mitbetreut, und kannst das jederzeit beenden.' if du
-         else 'Unter „Meine Daten“ sehen Sie, wer Ihr Konto mitbetreut, und können das jederzeit beenden.'),
+        ('Unter „Mein Konto“ bei „Meine Daten“ siehst du, wer dein Konto mitbetreut, und kannst das jederzeit beenden.' if du
+         else 'Unter „Mein Konto“ bei „Meine Daten“ sehen Sie, wer Ihr Konto mitbetreut, und können das jederzeit beenden.'),
         ('Wenn du damit nichts anfangen kannst, ignoriere diese E-Mail bitte.' if du else 'Wenn Sie damit nichts anfangen können, ignorieren Sie diese E-Mail bitte.'), '',
         'FinaGator', SEITE]
     return ('Dein Konto bei Mein FinaGator' if du else 'Ihr Konto bei Mein FinaGator'), '\n'.join(zeilen) + '\n'
@@ -244,7 +244,7 @@ def mail_frist(konto, anzahl):
         ('In der Akte steht, wie es weitergehen kann: zum Beispiel mit einem Folgebrief oder mit der Übergabe der ganzen Akte als PDF an eine Anwältin oder einen Anwalt. Ist inzwischen eine Antwort gekommen, trag sie dort bitte ein.' if du
          else 'In der Akte steht, wie es weitergehen kann: zum Beispiel mit einem Folgebrief oder mit der Übergabe der ganzen Akte als PDF an eine Anwältin oder einen Anwalt. Ist inzwischen eine Antwort gekommen, tragen Sie sie dort bitte ein.'), '',
         'Zur Akte:', SEITE + '/#briefe', '',
-        ('Diese Erinnerung kannst du unter „Meine Daten“ abschalten.' if du else 'Diese Erinnerung können Sie unter „Meine Daten“ abschalten.'), '',
+        ('Diese Erinnerung kannst du unter „Mein Konto“ bei „Meine Daten“ abschalten.' if du else 'Diese Erinnerung können Sie unter „Mein Konto“ bei „Meine Daten“ abschalten.'), '',
         'FinaGator', SEITE]
     return 'Antwortfrist abgelaufen', '\n'.join(zeilen) + '\n'
 
@@ -256,7 +256,7 @@ def mail_termin(konto, anzahl):
     zeilen = [gruss, '', was + ' läuft in den nächsten Tagen eine Frist ab oder steht ein Termin an.', '',
         ('Bitte sieh in der Akte nach, was bis wann zu tun ist.' if du else 'Bitte sehen Sie in der Akte nach, was bis wann zu tun ist.'), '',
         'Zur Akte:', SEITE + '/#akte', '',
-        ('Diese Erinnerung kannst du unter „Meine Daten“ abschalten.' if du else 'Diese Erinnerung können Sie unter „Meine Daten“ abschalten.'), '',
+        ('Diese Erinnerung kannst du unter „Mein Konto“ bei „Meine Daten“ abschalten.' if du else 'Diese Erinnerung können Sie unter „Mein Konto“ bei „Meine Daten“ abschalten.'), '',
         'FinaGator', SEITE]
     return 'Eine Frist läuft ab', '\n'.join(zeilen) + '\n'
 
