@@ -25,7 +25,7 @@ TYPEN = {"ausgeglichen", "offen", "rsb", "sv", "anfrage", "vertrag", "konto", "i
 
 AUFTRAG = """Du liest eine SCHUFA-Datenkopie (Auskunft nach Art. 15 DSGVO) aus. Die Bilder sind Seiten des Dokuments, möglicherweise nur ein Teil davon.
 Gib ausschließlich JSON zurück, ohne Erklärung, in dieser Form:
-{"ist_schufa": true, "eintraege": [{"typ": "...", "partner": "...", "meldung": "JJJJ-MM-TT oder null", "stichtag": "JJJJ-MM-TT oder null", "unsicher": false, "notiz": ""}]}
+{"ist_schufa": true, "auskunft_datum": "JJJJ-MM-TT oder null", "eintraege": [{"typ": "...", "partner": "...", "meldung": "JJJJ-MM-TT oder null", "stichtag": "JJJJ-MM-TT oder null", "unsicher": false, "notiz": ""}]}
 
 Regeln:
 - Lies nur ab, was im Dokument steht. Rate nichts. Bewerte nichts und gib keine Empfehlung.
@@ -42,6 +42,7 @@ Regeln:
   "insoab": Insolvenzantrag abgewiesen oder Restschuldbefreiung versagt. "stichtag" ist das Datum der Entscheidung.
   "laufend": Vertrag ohne Zahlungsstörung, der noch läuft. Beide Daten sind null.
   "unbekannt": alles, was sich nicht sicher zuordnen lässt.
+- "auskunft_datum" ist das Datum, an dem die SCHUFA die Auskunft erstellt hat (Datum des Anschreibens oder „Stand“). Steht es nicht auf diesen Seiten, null.
 - "partner" ist der Name des meldenden Unternehmens oder Gerichts, höchstens 60 Zeichen.
 - Daten immer als JJJJ-MM-TT. Fehlt der Tag, nimm den Ersten des Monats und setze "unsicher" auf true.
 - Setze "unsicher" auf true, wenn ein Datum oder die Zuordnung schlecht lesbar oder unklar ist, und schreib in "notiz" in wenigen Worten, was unklar ist.
@@ -342,7 +343,8 @@ def saeubern(text):
             try: teile.append(json.loads(t))
             except ValueError: pass
         if not teile and "ist_schufa" not in text: raise ValueError("keine JSON-Antwort")
-        roh = {"ist_schufa": bool(teile), "eintraege": teile}
+        gefunden = re.search(r'"auskunft_datum"\s*:\s*"(\d{4}-\d{2}-\d{2})"', text)
+        roh = {"ist_schufa": bool(teile), "eintraege": teile, "auskunft_datum": gefunden.group(1) if gefunden else None}
     aus = []
     for e in (roh.get("eintraege") or [])[:80]:
         if not isinstance(e, dict): continue
@@ -350,7 +352,8 @@ def saeubern(text):
         d = lambda v: v if isinstance(v, str) and DATUM.match(v) else None
         aus.append({"typ": typ, "partner": str(e.get("partner") or "")[:60], "meldung": d(e.get("meldung")),
                     "stichtag": d(e.get("stichtag")), "unsicher": bool(e.get("unsicher")), "notiz": str(e.get("notiz") or "")[:120]})
-    return {"ist_schufa": bool(roh.get("ist_schufa", bool(aus))), "eintraege": aus}
+    stand = roh.get("auskunft_datum")
+    return {"ist_schufa": bool(roh.get("ist_schufa", bool(aus))), "eintraege": aus, "auskunft_datum": stand if isinstance(stand, str) and DATUM.match(stand) else None}
 
 class Bedienung(BaseHTTPRequestHandler):
     server_version = "einlesen"
@@ -411,10 +414,11 @@ class Bedienung(BaseHTTPRequestHandler):
             with ThreadPoolExecutor(max_workers=4) as werk:
                 texte = list(werk.map(frage_ki, pakete))
             schritt = "antwort"
-            ergebnis = {"ist_schufa": False, "eintraege": []}; gesehen = set()
+            ergebnis = {"ist_schufa": False, "eintraege": [], "auskunft_datum": None}; gesehen = set()
             for text in texte:
                 teil = saeubern(text)
                 ergebnis["ist_schufa"] = ergebnis["ist_schufa"] or teil["ist_schufa"]
+                ergebnis["auskunft_datum"] = ergebnis["auskunft_datum"] or teil.get("auskunft_datum")
                 for e in teil["eintraege"]:
                     k = (e["typ"], e["partner"].lower(), e["meldung"], e["stichtag"])
                     if k not in gesehen: gesehen.add(k); ergebnis["eintraege"].append(e)

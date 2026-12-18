@@ -68,20 +68,54 @@ details.mehr{display:flex;flex-direction:column;gap:8px}
 .gesamt p{margin:0;font-size:13.5px}
 .gesamt b{display:block;font-size:17px;color:var(--head);margin-bottom:2px}
 .tor{border-top:1px solid var(--line)}
-.liste{list-style:none;margin:0;padding:0!important;display:flex;flex-direction:column;gap:10px}
-.eintrag{border:1px solid var(--line);border-radius:10px;font-size:13.5px;overflow:hidden;background:var(--paper)}
-.eintrag .o{display:grid;grid-template-columns:44px 1fr;gap:14px;align-items:center;padding:12px 14px}
-.eintrag .d{font:700 19px/1.15 var(--body);color:var(--head);font-variant-numeric:tabular-nums}
-.eintrag .st{font-size:12.5px;font-weight:700;margin:1px 0 5px;background:none!important;padding:0!important;border:0!important}
+.alt{background:var(--gelb-bg);color:var(--gelb);border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);border-radius:8px;padding:9px 12px;font-size:12.5px;margin:0}
+.drei{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.drei>div{background:var(--paper);border:1px solid var(--line);border-top:4px solid var(--grau);border-radius:10px;padding:12px 14px}
+.drei b{display:block;font:800 28px/1.1 var(--body);font-variant-numeric:tabular-nums}
+.drei strong{display:block;font-size:13.5px;color:var(--head);margin-top:2px}
+.drei span{display:block;font-size:12px;color:var(--muted);margin-top:3px}
+.drei .rot{border-top-color:var(--rot)}.drei .rot b{color:var(--rot)}
+.drei .gelb{border-top-color:var(--gold)}.drei .gelb b{color:var(--gelb)}
+.drei .gruen{border-top-color:var(--gruen)}.drei .gruen b{color:var(--gruen)}
+h3.zw{font:700 15px var(--body);color:var(--head);margin:4px 0 0}
+.liste{list-style:none;margin:0;padding:0!important;display:flex;flex-direction:column;gap:12px}
+.eintrag{border:1px solid var(--line);border-left:5px solid var(--grau);border-radius:10px;font-size:13.5px;background:var(--paper);padding:14px 16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 1px 3px rgba(11,42,69,.06)}
+.eintrag.rot,.eintrag.gelb,.eintrag.gruen,.eintrag.grau{color:var(--ink);background:var(--paper)}
+.eintrag .u p{color:var(--muted)}
+.eintrag.rot{border-left-color:var(--rot)}.eintrag.gelb{border-left-color:var(--gold)}.eintrag.gruen{border-left-color:var(--gruen)}
+.eintrag .o{display:flex;flex-wrap:wrap;gap:12px 16px;justify-content:space-between;align-items:center}
+.eintrag .li{flex:1 1 300px;min-width:0}
+.eintrag .kz{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.marke-f{font-size:11px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;padding:3px 10px;border-radius:99px;background:var(--grau-bg);color:var(--grau)}
+.marke-f.rot{background:var(--rot-bg);color:var(--rot)}.marke-f.gelb{background:var(--gelb-bg);color:var(--gelb)}.marke-f.gruen{background:var(--gruen-bg);color:var(--gruen)}
+.eintrag .nr{font-size:12px;color:var(--muted)}
+.eintrag .w{font-size:15.5px;font-weight:700;color:var(--head);margin-top:6px;overflow-wrap:anywhere}
+.eintrag .a{font-size:12.5px;color:var(--muted);margin-top:3px;font-variant-numeric:tabular-nums}
+.eintrag .re{display:flex;flex-direction:column;align-items:flex-end;gap:5px;text-align:right;margin-left:auto}
+.eintrag .re small{font-size:12px;color:var(--muted)}
+.eintrag .d{font:800 19px/1.15 var(--body);color:var(--gruen);font-variant-numeric:tabular-nums}
+.eintrag .d.neutral{color:var(--muted)}
+.eintrag .st{font-size:12.5px;font-weight:700;background:none!important;padding:0!important;border:0!important}
 .st.rot{color:var(--rot)}.st.gelb{color:var(--gelb)}.st.gruen{color:var(--gruen)}.st.grau{color:var(--grau)}
-.eintrag .w{font-weight:650;color:var(--head)}
-.eintrag .a{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
-.eintrag .u{border-top:1px solid var(--line);padding:10px 14px;display:flex;flex-direction:column;gap:8px}
+.eintrag .re button,.eintrag .re a.haupt{font-size:13px;font-weight:700;padding:8px 14px;border-radius:7px;flex:none}
+.eintrag .re .rand,.eintrag .re a.haupt{background:transparent;color:var(--head);border:2px solid var(--knopf);padding:7px 14px;text-decoration:none}
+.balken{background:var(--line);border-radius:99px;height:8px;overflow:hidden}
+.balken i{display:block;height:8px;background:var(--gruen);border-radius:99px}
+.eintrag .u{display:flex;flex-direction:column;gap:8px}
 .eintrag .u p{margin:0;font-size:12.5px}
-.eintrag .u .haupt{width:100%;text-align:center;padding:8px 10px;font-size:13px}
-.eintrag .u a.haupt{display:block;text-decoration:none;border-radius:6px;border:1px solid var(--knopf);color:var(--head);font-weight:600}
+.eintrag .u .haupt{align-self:flex-start;padding:7px 12px;font-size:12.5px}
 .eintrag .neben{display:flex;gap:14px;justify-content:flex-end}
 .eintrag .neben button{background:none;border:0;padding:0;font:400 12px var(--body);color:var(--muted);text-decoration:underline;cursor:pointer}
+section.abschluss{background:var(--band);color:#fff;border-color:var(--band);border-radius:12px;padding:20px 22px;display:flex;flex-wrap:wrap;gap:16px 24px;justify-content:space-between;align-items:center}
+section.abschluss h2{color:#fff;font:800 18px var(--body);padding:0;border:0;margin:0 0 6px}
+section.abschluss .ab-l{flex:1 1 340px;min-width:0}
+section.abschluss p{color:var(--band-muted);font-size:13px;margin:0 0 6px}
+section.abschluss ul{margin:0;padding-left:18px;color:var(--band-muted);font-size:12.5px}
+section.abschluss .ab-r{display:flex;flex-direction:column;align-items:flex-end;gap:6px;margin-left:auto}
+section.abschluss #b-kauf{background:var(--gold);border-color:var(--gold);color:#0b2a45;font-size:15px;font-weight:800;padding:12px 20px;border-radius:8px}
+section.abschluss .preis{font-size:12px;color:var(--band-muted);margin:0;font-weight:400}
+section.abschluss .status{color:#fff}
+@media (max-width:560px){.drei{grid-template-columns:1fr}.drei>div{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center}.drei b{grid-row:span 2}.eintrag .re{align-items:flex-start;text-align:left;margin-left:0;width:100%}section.abschluss .ab-r{align-items:stretch;width:100%}section.abschluss .preis{text-align:center}}
 .pruefen{font:600 11px var(--body);color:var(--gelb);background:var(--gelb-bg);border-radius:4px;padding:1px 7px;white-space:nowrap;margin-left:6px}
 .jn{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
 .jn:last-of-type{border-bottom:0}
@@ -167,7 +201,7 @@ details.mehr{display:flex;flex-direction:column;gap:8px}
       </details>
       <div class="sofort" id="sofort" aria-live="polite" hidden></div>
     </div>
-    <div class="aktionen"><p class="fehler" id="f-fehler" role="alert"></p><button type="submit">In meinen Fristenkalender übernehmen</button></div>
+    <div class="aktionen"><p class="fehler" id="f-fehler" role="alert"></p><button type="submit">In meinen Fristencheck übernehmen</button></div>
   </form>
 </section>
 
@@ -182,11 +216,15 @@ details.mehr{display:flex;flex-direction:column;gap:8px}
 </section>
 
 <section id="kalender" aria-labelledby="h-kal" hidden tabindex="-1">
-  <h2 id="h-kal" data-t="{Dein|Ihr} Fristenkalender"></h2>
+  <h2 id="h-kal" data-t="{Dein|Ihr} Fristencheck"></h2>
   <div class="inhalt">
     <p id="gruss" hidden></p>
     <p class="klein" id="weg-hinweis" hidden></p>
+    <p class="klein" id="kopf-zeile"></p>
+    <p class="alt" id="alt" hidden></p>
     <div class="gesamt" id="gesamt" aria-live="polite"></div>
+    <div class="drei" id="drei" aria-label="Zusammenfassung"></div>
+    <p class="klein" id="ohne-datum" hidden></p>
   </div>
   <div class="tor" id="tor" hidden>
     <div class="inhalt">
@@ -208,19 +246,20 @@ details.mehr{display:flex;flex-direction:column;gap:8px}
     <div class="aktionen"><p class="fehler" id="mail-fehler" role="alert"></p><button type="button" id="b-mail">Auswertung anzeigen</button></div>
   </div>
   <div class="inhalt">
+    <h3 class="zw" id="h-liste" data-t="{Deine|Ihre} Einträge, sortiert nach Dringlichkeit"></h3>
     <ul class="liste" id="liste"></ul>
     <p class="klein">Fristen von SCHUFA &amp; Co., Stand <span id="stand"></span>. Taggenau gerechnet aus den eingetragenen Angaben. Keine Rechtsberatung, keine Prüfung des Einzelfalls. <a href="/hinweise.html">Rechtliche Hinweise</a></p>
   </div>
 </section>
 
-<section id="paket" aria-labelledby="h-paket" hidden tabindex="-1">
-  <h2 id="h-paket">Die passenden Briefe</h2>
-  <div class="inhalt">
+<section id="paket" class="abschluss" aria-labelledby="h-paket" hidden tabindex="-1">
+  <div class="ab-l">
+    <h2 id="h-paket"></h2>
     <p id="paket-text"></p>
     <ul id="briefe"></ul>
-    <p class="preis" id="preis">Briefpaket: 27 € einmalig</p>
+    <p class="status" id="kauf-hinweis" role="status"></p>
   </div>
-  <div class="aktionen"><p class="status" id="kauf-hinweis" role="status"></p><button type="button" id="b-kauf">Briefpaket ansehen</button></div>
+  <div class="ab-r"><button type="button" id="b-kauf"></button><p class="preis" id="preis"></p></div>
 </section>
 
 <section class="mitglied" id="angebot" aria-labelledby="h-angebot" hidden tabindex="-1">
@@ -249,7 +288,7 @@ details.mehr{display:flex;flex-direction:column;gap:8px}
 
 </main>
 <script>
-const STAND = '16.12.2026';
+const STAND = '16.12.2026';   // Stand der Fristen-Tabelle im Projektdokument
 const TYPEN = {
   ausgeglichen:{name:'Erledigte Forderung', t1:'Gemeldet am', t2:'Bezahlt am', negativ:true},
   offen:{name:'Offene Forderung', t1:'Zuletzt gemeldet am', t2:null, negativ:true},
@@ -350,7 +389,7 @@ function lage(r, heute){
 
 if (typeof document !== 'undefined'){
   const heute = new Date(); heute.setHours(12,0,0,0);
-  let eintraege = [];
+  let eintraege = [], kopieDatum = null;
   let freigeschaltet = false, offeneFrage = -1;
   const $ = id => document.getElementById(id);
   const neu = (tag, klasse, text) => { const x = document.createElement(tag); if (klasse) x.className = klasse; if (text != null) x.textContent = text; return x; };
@@ -459,23 +498,50 @@ if (typeof document !== 'undefined'){
       : 'Für {deine|Ihre} Einträge gibt es noch kein Löschdatum.';
     $('gesamt').innerHTML = ampel(ges, 104);
     const gp = neu('p'); gp.append(neu('b', '', an(ges ? '{Deine|Ihre} Ampel steht auf ' + FARBEN[ges] + '.' : '{Deine|Ihre} Ampel ist aus.')), an(satz) + (gesperrt ? an(' Die Löschdaten je Eintrag {siehst du|sehen Sie} nach der Anmeldung.') : '')); $('gesamt').append(gp);
-    // Einträge, geordnet nach Dringlichkeit
+    // Kopfzeile, Alter der Datenkopie, drei Zusammenfassungen
+    const n = eintraege.length;
+    $('kopf-zeile').textContent = (kopieDatum ? 'Datenkopie vom ' + zeig(kopieDatum) + ' · ' : '') + 'ausgewertet am ' + zeig(heute) + ' · ' + (n===1 ? 'ein Eintrag' : n + ' Einträge');
+    const alter = kopieDatum ? Math.floor((heute - kopieDatum)/864e5) : 0, wochen = Math.floor(alter/7);
+    $('alt').hidden = alter < 14;
+    $('alt').textContent = an('{Deine|Ihre} Datenkopie ist ' + wochen + ' Wochen alt. Einträge, die seitdem dazugekommen sind, sieht dieser Check nicht. Für ein aktuelles Ergebnis {lad|laden Sie} eine neuere Datenkopie hoch.');
+    const drei = $('drei'); drei.textContent = '';
+    [['rot', 'Jetzt handeln', '{Du kannst|Sie können} die Löschung sofort verlangen'], ['gelb', 'Vorzeitig möglich', 'Früher raus mit einem Brief oder Antrag'], ['gruen', 'Läuft von selbst ab', 'Löschdatum steht fest, nur abwarten']].forEach(([f, titel, unter]) => {
+      const k = neu('div', f); k.append(neu('b', '', String(zahl[f])), neu('strong', '', titel), neu('span', '', an(unter))); drei.append(k); });
+    $('ohne-datum').hidden = !zahl.grau;
+    $('ohne-datum').textContent = an((zahl.grau===1 ? 'Ein Eintrag hat' : zahl.grau + ' Einträge haben') + ' noch kein Löschdatum. Was fehlt, steht beim Eintrag.');
+    // Einträge, geordnet nach Dringlichkeit: rot, gold, grün, dann ohne Datum
     const rang = {rot:0, gelb:1, gruen:2, grau:3};
     const folge = eintraege.map((e,i) => i).sort((a,b) => rang[erg[a].farbe]-rang[erg[b].farbe] || ((erg[a].termin||0)-(erg[b].termin||0)));
-    const liste = $('liste'); liste.textContent = '';
-    folge.forEach(i => {
-      const e = eintraege[i], r = erg[i], t = TYPEN[e.typ], li = neu('li', 'eintrag');
-      const o = neu('div', 'o'); o.innerHTML = ampel(gesperrt || r.farbe==='grau' ? '' : r.farbe, 112);
-      const rechts = neu('div');
-      rechts.append(neu('div', 'd', gesperrt ? 'Löschdatum' : r.termin ? zeig(r.termin) : 'Kein Löschdatum'), neu('div', 'st ' + (gesperrt ? 'grau' : r.farbe), gesperrt ? 'nach der Anmeldung sichtbar' : lage(r, heute)));
-      const w = neu('div', 'w', e.partner || 'Ohne Namen'); if (e.pruefen) w.append(neu('span', 'pruefen', 'Bitte prüfen'));
-      rechts.append(w, neu('div', 'a', [t.name, e.meldung && t.t1 ? t.t1.toLowerCase() + ' ' + zeig(e.meldung) : '', e.stichtag && t.t2 ? (t.z2 || t.t2.toLowerCase()) + ' ' + zeig(e.stichtag) : ''].filter(Boolean).join(' · ')));
-      o.append(rechts); li.append(o);
+    const tageText = t => t===1 ? 'einem Tag' : t + ' Tagen';
+    const etikett = (e, r) => r.farbe==='rot' ? (r.frage ? 'Meldung zweifelhaft' : e.typ==='konto' ? 'Sollte gelöscht sein' : 'Frist abgelaufen')
+      : r.farbe==='gelb' ? (!r.kurz || r.kurz.startsWith('früher') ? 'Vorzeitig möglich' : r.kurz)
+      : r.farbe==='gruen' ? (e.typ==='vertrag' ? 'Positivmerkmal' : 'Läuft ab')
+      : r.frage ? (meldeFertig(e.melde) ? 'Offen, Frist beginnt mit Zahlung' : 'Meldung noch prüfen') : fehlt(e) ? 'Datum fehlt' : 'Ohne Löschdatum';
+    const liste = $('liste'); liste.textContent = ''; $('h-liste').hidden = !n;
+    folge.forEach((i, platz) => {
+      const e = eintraege[i], r = erg[i], t = TYPEN[e.typ], f = gesperrt ? 'grau' : r.farbe, li = neu('li', 'eintrag ' + f);
+      const o = neu('div', 'o'), links = neu('div', 'li'), rechts = neu('div', 're'), kz = neu('div', 'kz');
+      kz.append(neu('span', 'marke-f ' + f, gesperrt ? 'Nach der Anmeldung' : etikett(e, r)), neu('span', 'nr', 'Eintrag ' + (platz+1) + ' · ' + t.name));
+      if (e.pruefen) kz.append(neu('span', 'pruefen', 'Bitte prüfen'));
+      links.append(kz, neu('div', 'w', t.name + ' – ' + (e.partner || 'ohne Namen')),
+        neu('div', 'a', [e.meldung && t.t1 ? t.t1 + ' ' + zeig(e.meldung) : '', e.stichtag && t.t2 ? t.t2 + ' ' + zeig(e.stichtag) : ''].filter(Boolean).join(' · ')));
+      const tage = r.termin ? Math.round(Math.abs(heute - r.termin)/864e5) : 0;
+      const briefKnopf = rand => { const b = neu('button', rand ? 'rand' : '', r.brief.startsWith('S6') ? 'Antrag vorbereiten' : 'Brief: ' + briefName(r.brief)); b.type = 'button'; b.addEventListener('click', zumBrief); return b; };
+      const fragenAuf = r.frage && offeneFrage===i;
+      if (gesperrt){ rechts.append(neu('small', '', 'Löschdatum'), neu('div', 'd neutral', 'nach der Anmeldung')); }
+      else if (r.farbe==='gruen'){ rechts.append(neu('small', '', 'Wird gelöscht am'), neu('div', 'd', zeig(r.termin)), neu('small', '', 'noch ' + (tage===1 ? 'ein Tag' : tage + ' Tage'))); }
+      else if (r.farbe==='rot'){ rechts.append(neu('div', 'st rot', r.frage ? 'Kein Löschdatum nötig' : r.kurz ? r.kurz.charAt(0).toUpperCase() + r.kurz.slice(1) : tage ? 'Seit ' + tageText(tage) + ' überfällig' : 'Heute abgelaufen')); if (r.brief && !fragenAuf) rechts.append(briefKnopf(false)); }
+      else if (r.farbe==='gelb'){ const frueher = r.termin && r.termin > heute ? Math.round((r.termin - heute)/864e5/30.44) : 0;
+        rechts.append(neu('div', 'st gelb', frueher > 1 ? 'Bis zu ' + frueher + ' Monate früher raus' : r.termin && r.termin <= heute ? 'Verkürzte Frist seit ' + tageText(tage) + ' um' : 'Mit einem Brief zu klären')); if (r.brief) rechts.append(briefKnopf(true)); }
+      else { rechts.append(neu('small', '', 'Löschdatum'), neu('div', 'd neutral', r.frage ? 'offen' : fehlt(e) ? 'fehlt' : 'entfällt')); if (r.brief && !fragenAuf) rechts.append(briefKnopf(true)); }
+      o.append(links, rechts); li.append(o);
+      const start = e.stichtag || e.meldung;
+      if (!gesperrt && r.farbe==='gruen' && start && r.termin > start){ const anteil = Math.max(3, Math.min(100, Math.round((heute - start)/(r.termin - start)*100))), bk = neu('div', 'balken'), bi = neu('i'); bi.style.width = anteil + '%'; bk.append(bi); bk.setAttribute('role', 'img'); bk.setAttribute('aria-label', anteil + ' Prozent der Frist sind um'); li.append(bk); }
       const u = neu('div', 'u');
       if (e.notiz) u.append(neu('p', 'klein', 'Beim Auslesen unklar: ' + e.notiz));
       if (!gesperrt){
         u.append(neu('p', '', an(r.text)));
-        if (r.frage && offeneFrage===i){
+        if (fragenAuf){
           const m = e.melde || (e.melde = {});
           MELDE.forEach(([k, frage]) => {
             const z = neu('div', 'jn'), kn = neu('div'); z.append(neu('span', '', an(frage)));
@@ -484,10 +550,9 @@ if (typeof document !== 'undefined'){
           });
           const zu = neu('button', 'haupt zweit', meldeFertig(m) ? 'Fragen schließen' : 'Später beantworten'); zu.type = 'button'; zu.addEventListener('click', () => { offeneFrage = -1; zeichne(); }); u.append(zu);
         } else if (r.frage){
-          const b = neu('button', 'haupt' + (meldeFertig(e.melde) ? ' zweit' : ''), meldeFertig(e.melde) ? 'Antworten ändern' : 'Meldung prüfen'); b.type = 'button'; b.addEventListener('click', () => { offeneFrage = i; zeichne(); }); u.append(b);
+          const b = neu('button', 'haupt' + (meldeFertig(e.melde) ? ' zweit' : ''), meldeFertig(e.melde) ? 'Antworten ändern' : 'Meldung prüfen: fünf kurze Fragen'); b.type = 'button'; b.addEventListener('click', () => { offeneFrage = i; zeichne(); }); u.append(b);
         }
-        if (r.brief && !(r.frage && offeneFrage===i)){ const b = neu('button', 'haupt', 'Brief „' + briefName(r.brief) + '“ ansehen'); b.type = 'button'; b.addEventListener('click', zumBrief); u.append(b); }
-        else if (r.farbe==='gruen' && r.termin){ const a = neu('a', 'haupt', 'Im Kalender merken'); a.href = kalenderDatei(e, r); a.download = 'schufa-loeschdatum.ics'; u.append(a); }
+        if (r.farbe==='gruen' && r.termin){ const a = neu('a', 'haupt zweit knopf', 'Im Kalender merken'); a.href = kalenderDatei(e, r); a.download = 'schufa-loeschdatum.ics'; u.append(a); }
       }
       const neben = neu('div', 'neben'), aendern = neu('button', '', 'Bearbeiten'), wegK = neu('button', '', 'Entfernen'); aendern.type = wegK.type = 'button';
       wegK.addEventListener('click', () => { eintraege.splice(i,1); offeneFrage = -1; zeichne(); });
@@ -508,9 +573,11 @@ if (typeof document !== 'undefined'){
     const jeArt = code => erg.filter(r => r.brief && r.brief.startsWith(code)).length;
     const stueck = briefe.length + jeArt('S4') + Math.max(0, jeArt('S6') - 1);
     const anzahl = stueck===1 ? 'ein Brief' : stueck + ' Briefe';
-    $('paket-text').textContent = an('Aus {deinem|Ihrem} Fristenkalender ' + (stueck===1 ? 'entsteht ' : 'entstehen ') + anzahl + ', fertig ausgefüllt mit {deinen|Ihren} Angaben:');
-    $('preis').textContent = konto && konto.briefpaket ? 'Briefpaket: gekauft, ' + anzahl : 'Briefpaket: ' + anzahl + ' für 27 € einmalig';
-    $('b-kauf').textContent = konto && konto.briefpaket ? 'Zu meinem Briefpaket' : 'Briefpaket ansehen';
+    $('h-paket').textContent = an(stueck===1 ? '{Dein|Ihr} Brief ist vorbereitet' : '{Deine|Ihre} ' + stueck + ' Briefe sind vorbereitet');
+    $('paket-text').textContent = an('Ausgefüllt mit {deinen|Ihren} Angaben und den Daten aus diesem Check. {Du druckst|Sie drucken} sie aus und {verschickst|verschicken} sie selbst.');
+    const hat = konto && konto.briefpaket;
+    $('preis').textContent = hat ? 'Schon gekauft' : 'Einmalzahlung · kein Abo';
+    $('b-kauf').textContent = hat ? 'Zu meinem Briefpaket' : '„SCHUFA-Briefpaket“ holen · 27 €';
     sichern(erg, briefe);
   }
   let konto = null, geladen = false, uhrSichern = null;
@@ -522,7 +589,7 @@ if (typeof document !== 'undefined'){
       ergebnis: eintraege.map((e,i) => { const t = TYPEN[e.typ];
         return {partner:e.partner||'', art:t.name, farbe:erg[i].farbe, text:erg[i].text, brief:erg[i].brief||'', grund:erg[i].grund||'', termin:iso(erg[i].termin),
           zeile:[t.name, e.partner||'ohne Namen', t.t1 && e.meldung ? t.t1 + ' ' + zeig(e.meldung) : '', t.t2 && e.stichtag ? t.t2 + ' ' + zeig(e.stichtag) : ''].filter(Boolean).join(', ')}; }),
-      briefe: briefe};
+      briefe: briefe, kopie: iso(kopieDatum)};
     clearTimeout(uhrSichern); $('konto-stand').textContent = '';
     uhrSichern = setTimeout(() => {
       fetch('/konto/check', {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify({check: eintraege.length ? check : null})})
@@ -533,10 +600,11 @@ if (typeof document !== 'undefined'){
     const holen = pfad => fetch('/konto/' + pfad, {cache:'no-store', credentials:'same-origin'}).then(r => r.ok ? r.json() : null).catch(() => null);
     const k = await holen('ich'); if (!k || !k.angemeldet) return;
     konto = k; anrede = k.anrede; merke.setz('fn-anrede', anrede); freigeschaltet = true;
-    $('gruss').textContent = anrede==='du' ? 'Hallo ' + k.vorname + ', hier ist dein Fristenkalender.' : 'Guten Tag ' + k.vorname + ' ' + k.nachname + ', hier ist Ihr Fristenkalender.';
+    $('gruss').textContent = anrede==='du' ? 'Hallo ' + k.vorname + ', hier ist dein Fristencheck.' : 'Guten Tag ' + k.vorname + ' ' + k.nachname + ', hier ist Ihr Fristencheck.';
     $('gruss').hidden = false; document.body.dataset.frei = '1';
     $('konto-wer').textContent = 'Angemeldet: ' + k.email; $('konto-leiste').hidden = false;
     const c = await holen('check'); const alt = c && c.check && Array.isArray(c.check.eintraege) ? c.check.eintraege.filter(e => TYPEN[e.typ]) : [];
+    kopieDatum = c && c.check && typeof c.check.kopie === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(c.check.kopie) ? datum(c.check.kopie) : null;
     eintraege = alt.map(e => ({typ:e.typ, partner:e.partner, meldung:e.meldung ? datum(e.meldung) : null, stichtag:e.stichtag ? datum(e.stichtag) : null,
       bezahlt:e.bezahlt, bestritten:e.bestritten, teil:e.teil, falsch:e.falsch, unbekannt:e.unbekannt, pruefen:e.pruefen, notiz:e.notiz, melde:e.melde || undefined}));
     $('weg-hinweis').textContent = alt.length ? an('Das ist {dein|Ihr} gespeicherter Check. Änderungen werden automatisch im Konto gespeichert.') : '';
@@ -560,7 +628,7 @@ if (typeof document !== 'undefined'){
     if (wahl.value==='sie' && !nach) return fehler('Für die Anrede per Sie tragen Sie bitte auch Ihren Nachnamen ein.');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return fehler('{Trag|Tragen Sie} bitte eine gültige E-Mail-Adresse ein, zum Beispiel name@beispiel.de.');
     fehler(''); anrede = wahl.value; merke.setz('fn-anrede', anrede); freigeschaltet = true;
-    $('gruss').textContent = anrede==='du' ? 'Hallo ' + vor + ', hier ist dein Fristenkalender.' : 'Guten Tag ' + vor + ' ' + nach + ', hier ist Ihr Fristenkalender.';
+    $('gruss').textContent = anrede==='du' ? 'Hallo ' + vor + ', hier ist dein Fristencheck.' : 'Guten Tag ' + vor + ' ' + nach + ', hier ist Ihr Fristencheck.';
     $('gruss').hidden = false; document.body.dataset.frei = '1'; einstellen(); zeichne();
   });
   $('b-kauf').addEventListener('click', () => {
@@ -621,6 +689,7 @@ if (typeof document !== 'undefined'){
         x.pruefen = e.unsicher || fehlt(x); return x;
       });
       const laufend = erg.eintraege.filter(e => e.typ==='laufend').length, unklar = erg.eintraege.filter(e => e.typ==='unbekannt').length;
+      kopieDatum = erg.auskunft_datum ? datum(erg.auskunft_datum) : null; if (kopieDatum && kopieDatum > heute) kopieDatum = null;
       eintraege = neu; if (!konto){ freigeschaltet = false; $('gruss').hidden = true; delete document.body.dataset.frei; } zeichne();
       status((neu.length===1 ? 'Ein Eintrag' : neu.length + ' Einträge') + ' erkannt. {Vergleich|Vergleichen Sie} bitte jeden kurz mit {deiner|Ihrer} Auskunft.' + (laufend ? (laufend===1 ? ' Ein laufender Vertrag ohne Störung ist weggelassen' : ' ' + laufend + ' laufende Verträge ohne Störung sind weggelassen') + ', dafür läuft keine Frist.' : '') + (unklar ? (unklar===1 ? ' Ein Eintrag ließ sich nicht zuordnen.' : ' ' + unklar + ' Einträge ließen sich nicht zuordnen.') : ''));
       gewaehlt = []; zeigeDateien(); $('kalender').scrollIntoView({behavior:'smooth', block:'start'});
