@@ -6,7 +6,7 @@
 <title>Fristenrechner: Wann wird mein SCHUFA-Eintrag gelöscht? · SchufaHelp</title>
 <meta name="description" content="Kostenloser Fristenrechner: Löschdatum für jeden SCHUFA-Eintrag berechnen. Datenkopie hochladen oder Eintrag selbst eingeben, Ergebnis als Ampel.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=a65c04d4af">
+<link rel="stylesheet" href="/seite.css?v=5009a61255">
 <style>
 body:not([data-frei]) .gruppe-anrede{display:none}
 .check{display:flex;flex-direction:column;gap:16px}
@@ -541,7 +541,7 @@ if (typeof document !== 'undefined'){
       if (!gesperrt){
         u.append(neu('p', '', an(r.text)));
         const inAkte = TYPEN[e.typ].negativ ? fallZu(e.partner) : null;
-        if (inAkte){ const l = neu('a', 'liegt', an('✓ Liegt als Fall ' + inAkte.nr + ' in {deiner|Ihrer} Akte. Zur Akte')); l.href = '/#akte'; u.append(l); }
+        if (inAkte){ const l = neu('a', 'liegt', an('Liegt als Fall ' + inAkte.nr + ' in {deiner|Ihrer} Akte. Zur Akte')); l.href = '/#akte'; u.append(l); }
         if (fragenAuf){
           const m = e.melde || (e.melde = {});
           MELDE.forEach(([k, frage]) => {

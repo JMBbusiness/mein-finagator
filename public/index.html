@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein FinaGator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=a65c04d4af">
+<link rel="stylesheet" href="/seite.css?v=5009a61255">
 </head>
 <body>
 <main>
@@ -441,9 +441,9 @@
     if (!check){
       $('c-text').textContent = an('Es ist noch kein Check gespeichert. Solange {du angemeldet bist|Sie angemeldet sind}, wird der Check beim Bearbeiten automatisch hier gespeichert.');
       $('c-oeffnen').textContent = 'SCHUFA-Check starten'; $('c-kacheln').hidden = true;
-      akte.filter(g => g.schufa_stand).forEach(g => { const li = document.createElement('li'), b = el('button', {type: 'button', klasse: 'zweit', text: 'Fall ' + g.nr + ' öffnen'});
+      akte.filter(g => g.schufa_stand).forEach(g => { const li = document.createElement('li'); li.dataset.fall = String(g.id); const b = el('button', {type: 'button', klasse: 'zweit', text: 'Fall ' + g.nr + ' öffnen'});
         b.addEventListener('click', () => { fallOffen = g.id; fallAuf = ''; location.hash = '#akte'; });
-        li.append(el('div', {klasse: 'zeile'}, el('b', {text: g.gegenueber || g.titel}), el('span', {klasse: 'klein', text: 'Offene Forderung'})), el('div', {klasse: 'zeile weiter'}, b, el('span', {klasse: 'liegt', text: an('✓ Aus dem SCHUFA-Check vom ' + tag(g.schufa_stand) + ' übernommen. Liegt als Fall ' + g.nr + ' in {deiner|Ihrer} Akte.')}))); cl.append(li); });
+        li.append(el('div', {klasse: 'zeile'}, el('b', {text: g.gegenueber || g.titel}), el('span', {klasse: 'klein', text: 'Offene Forderung'})), el('div', {klasse: 'zeile weiter'}, b, el('span', {klasse: 'liegt', text: an('Aus dem SCHUFA-Check vom ' + tag(g.schufa_stand) + ' übernommen. Liegt als Fall ' + g.nr + ' in {deiner|Ihrer} Akte.')}))); cl.append(li); });
     } else {
       $('c-text').textContent = 'Gespeichert am ' + tag(ich.check_stand) + '. Die Ampel ist der Stand von diesem Tag. Beim Öffnen wird neu gerechnet.';
       $('c-oeffnen').textContent = 'Check öffnen und bearbeiten'; $('c-kacheln').hidden = false;
@@ -451,7 +451,7 @@
       (check.ergebnis || []).forEach(r => { if (zahl[r.farbe] !== undefined) zahl[r.farbe]++; });
       Object.keys(FARBEN).forEach(f => { const d = document.createElement('div'); d.className = 'kachel ' + f; const b = document.createElement('b'); b.textContent = zahl[f]; const sp = document.createElement('span'); sp.textContent = FARBEN[f]; d.append(b, sp); $('c-kacheln').append(d); });
       (check.ergebnis || []).forEach((r, i) => {
-        const li = document.createElement('li'), z = document.createElement('div'); z.className = 'zeile';
+        const li = document.createElement('li'), z = document.createElement('div'); z.className = 'zeile'; li.dataset.wort = wort1(r.partner); if ((check.eintraege[i] || {}).typ === 'offen') li.dataset.offen = '1';
         const p = document.createElement('span'); p.className = 'pille ' + (FARBEN[r.farbe] ? r.farbe : 'grau'); p.textContent = FARBEN[r.farbe] || 'Grau';
         const w = document.createElement('b'); w.textContent = r.partner || 'Ohne Namen'; const art = document.createElement('span'); art.className = 'klein'; art.textContent = r.art || '';
         z.append(p, w, art); const t = document.createElement('span'); t.textContent = an(r.text || ''); li.append(z, t);
@@ -465,7 +465,7 @@
             if (!a.ok){ b.disabled = false; return void (st.textContent = akteFehler(a)); }
             const id = a.d.fall, a2 = await ruf('akte', {aktion: 'aendern', fall: id, notiz: ('Aus dem SCHUFA-Check vom ' + tag(ich.check_stand) + ': ' + (r.zeile || wer)).slice(0, 2000)}); if (a2.ok) a = a2;
             akte = a.d.faelle; fallOffen = id; fallAuf = ''; fallBrief = -1; fallMeld = 'Der INKASSO-Fall ist angelegt. Als Erstes die Forderungsaufstellung verlangen oder vorhandene Schreiben eintragen.'; fuelle(); location.hash = '#akte'; });
-          if (da) li.append(el('div', {klasse: 'zeile weiter'}, b, el('span', {klasse: 'liegt', text: an('✓ Liegt als Fall ' + da.nr + ' in {deiner|Ihrer} Akte' + (da.schufa_stand ? ', übernommen am ' + tag(da.angelegt) : '') + '.')}), st));
+          if (da) li.append(el('div', {klasse: 'zeile weiter'}, b, el('span', {klasse: 'liegt', text: an('Liegt als Fall ' + da.nr + ' in {deiner|Ihrer} Akte' + (da.schufa_stand ? ', übernommen am ' + tag(da.angelegt) : '') + '.')}), st));
           else li.append(el('div', {klasse: 'zeile weiter'}, b, el('span', {klasse: 'klein', text: ich.mitglied ? an('Forderung klären: Nachweise verlangen, Zahlungen und Schreiben ablegen, Vergleich vorschlagen.') : an('In der Mitgliedschaft enthalten: Forderung in der Akte klären, Nachweise verlangen, Vergleich vorschlagen.')}), st)); }
         if ((check.eintraege[i] || {}).typ !== 'offen'){ const dazu = ich.mitglied ? fallZu(r.partner) : null;
           if (dazu){ const b = el('button', {type: 'button', klasse: 'zweit', text: 'Fall ' + dazu.nr + ' öffnen'}); b.addEventListener('click', () => { fallOffen = dazu.id; fallAuf = ''; location.hash = '#akte'; });
@@ -713,6 +713,12 @@
   const checkZu = f => { if (!check) return null; const ws = [f.gegenueber, ...f.beteiligte.map(b => b.name)].map(wort1).filter(Boolean); const i = (check.ergebnis || []).findIndex(r => ws.includes(wort1(r.partner))); return i < 0 ? null : check.ergebnis[i]; };
   // Steht dieser Fall in der SCHUFA? Entweder aus dem Check übernommen oder im gespeicherten Check gefunden.
   const schufaZu = f => f.bereich !== 'inkasso' ? '' : f.schufa_stand ? 'Übernommen aus dem SCHUFA-Check vom ' + tag(f.schufa_stand) : checkZu(f) ? 'Steht im SCHUFA-Check vom ' + tag(ich.check_stand) : '';
+  // Vom Fall zum Eintrag im SCHUFA-Check springen und ihn dort hervorheben
+  const zumSchufaEintrag = f => { const ws = [f.gegenueber, ...f.beteiligte.map(b => b.name)].map(wort1).filter(Boolean);
+    scOffen = 'check'; location.hash = '#schufa';
+    setTimeout(() => { zeichneSchufaCo(); const alle = [...document.querySelectorAll('#c-liste li')]; alle.forEach(x => x.classList.remove('markiert'));
+      const ziel = alle.find(x => x.dataset.fall === String(f.id)) || alle.find(x => x.dataset.offen && ws.includes(x.dataset.wort)) || alle.find(x => ws.includes(x.dataset.wort)) || $('sc-check');
+      if (ziel.tagName === 'LI') ziel.classList.add('markiert'); ziel.scrollIntoView({block: 'center', behavior: 'smooth'}); }, 120); };
   const fallZu = partner => { const w = wort1(partner); return w ? akte.find(g => g.bereich === 'inkasso' && [g.gegenueber, ...g.beteiligte.map(b => b.name)].map(wort1).includes(w)) : null; };
   function inkassoBriefe(f, wege){
     const bd = ich.briefdaten || {}, name = (ich.vorname + ' ' + ich.nachname).trim(), v = f.briefe[f.briefe.length - 1];
@@ -1132,7 +1138,7 @@
         const knopf = el('button', {type: 'button', klasse: 'fallwahl', 'aria-expanded': String(offen)}, el('span', {klasse: 'fallnr', text: 'Fall ' + f.nr}), f.titel);
         const tr = el('tr', {klasse: 'k-' + s.farbe + (offen ? ' gewaehlt' : '')},
           el('td', {}, knopf, el('small', {text: [f.gegenueber ? (f.bereich === 'inkasso' ? '' : 'an ') + f.gegenueber : '', az ? 'Az. ' + az : '', start ? 'seit ' + de(start) : '', n === 1 ? '1 Schritt' : n + ' Schritte'].filter(Boolean).join(' · ')})),
-          el('td', {'data-t': 'Bereich'}, el('span', {klasse: 'bereich' + (f.bereich === 'inkasso' ? ' ink' : ''), text: BEREICH[f.bereich] || f.bereich}), schufaZu(f) ? el('span', {klasse: 'bereich schufa-m', title: schufaZu(f), text: '✓ SCHUFA-Eintrag'}) : null),
+          el('td', {'data-t': 'Bereich'}, el('span', {klasse: 'bereich' + (f.bereich === 'inkasso' ? ' ink' : ''), text: BEREICH[f.bereich] || f.bereich}), schufaZu(f) ? (() => { const b = el('button', {type: 'button', klasse: 'bereich schufa-m', title: schufaZu(f) + '. Eintrag im SCHUFA-Check zeigen', text: '! SCHUFA-Eintrag'}); b.addEventListener('click', ev => { ev.stopPropagation(); zumSchufaEintrag(f); }); return b; })() : null),
           el('td', {'data-t': 'Stand'}, el('span', {klasse: 'pille ' + s.farbe, text: s.kurz}), (n2 => n2 ? el('small', {klasse: 'unst', text: n2 === 1 ? '1 Hinweis' : n2 + ' Hinweise'}) : null)(alleHinweise(f).length)),
           el('td', {'data-t': 'Nächster Schritt'}, s.schritt, s.zusatz ? el('small', s.frist ? {klasse: 'frist-rot', text: s.zusatz} : {text: s.zusatz}) : null));
         tr.addEventListener('click', () => { fallOffen = offen ? 0 : f.id; fallForm = false; fallBrief = -1; fallAuf = ''; zeichneAkte(); if (!offen){ $('fall').scrollIntoView({block: 'nearest', behavior: 'smooth'}); const h = $('fall-titel'); if (h) h.focus({preventScroll: true}); } });
@@ -1154,7 +1160,7 @@
     { const zeile = el('p', {klasse: 'fallzeile'}), fest = () => { zeile.textContent = '';
         const bN = el('button', {type: 'button', klasse: 'leise', id: 'fall-name-knopf', text: 'Namen der Akte ändern'}); bN.addEventListener('click', offen);
         zeile.append(el('span', {text: [f.forderung ? 'Forderung ' + euro(f.forderung) : '', start ? 'seit ' + de(start) : 'noch ohne Belege'].filter(Boolean).join(' · ')}), bN);
-        if (schufaZu(f)){ const l = el('a', {href: '#schufa', klasse: 'schufa-zeile', text: '✓ SCHUFA-Eintrag: ' + schufaZu(f)}); zeile.append(l); } },
+        if (schufaZu(f)){ const l = el('button', {type: 'button', klasse: 'schufa-zeile', text: '! SCHUFA-Eintrag: ' + schufaZu(f) + '. Eintrag zeigen'}); l.addEventListener('click', () => zumSchufaEintrag(f)); zeile.append(l); } },
       offen = () => { tippt = true; zeile.textContent = '';
         const ein = el('input', {type: 'text', id: 'fall-name', maxlength: '120', value: f.titel, 'aria-label': 'Name der Akte'}), bS = el('button', {type: 'button', text: 'Speichern'}), bA = el('button', {type: 'button', klasse: 'zweit', text: 'Abbrechen'});
         const sichern = () => { const t = ein.value.trim(); if (!t) return void (meld.textContent = an('{Trag|Tragen Sie} bitte einen Namen ein.')); if (t === f.titel){ tippt = false; return fest(); } bS.disabled = true; aendern({aktion: 'aendern', fall: f.id, titel: t}, 'Der Name der Akte ist geändert.'); };
