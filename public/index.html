@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein FinaGator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=aa4c69e114">
+<link rel="stylesheet" href="/seite.css?v=52bce0c141">
 </head>
 <body>
 <main>
@@ -61,7 +61,7 @@
 
 <div id="bereich" hidden>
 <nav class="reiter" aria-label="Bereiche">
-  <a href="#uebersicht">Übersicht</a><a href="#schufa">SCHUFA &amp; Co.</a><a href="#inkasso">INKASSO</a><a href="#akte" data-m>Meine Akte</a><a href="#wissen" data-m>Wissen</a><a href="#support">Support</a>
+  <a href="#uebersicht">Übersicht</a><a href="#schufa">SCHUFA &amp; Co.</a><a href="#inkasso">INKASSO</a><a href="#akte" data-m>Akte &amp; Fristen</a><a href="#wissen" data-m>Wissen</a><a href="#support">Support</a>
 </nav>
 
 <div class="adminleiste vertretung" id="vertretung" hidden role="group" aria-label="Arbeit im Kundenkonto">
@@ -132,6 +132,7 @@
 
 <div class="ansicht" id="v-akte" hidden>
   <div class="zahlen" id="akte-zahlen" hidden></div>
+  <section id="fristen" hidden><h2>Meine Fristen</h2><div class="inhalt"><p class="klein" id="fristen-text"></p><ul class="fristen" id="fristen-liste"></ul></div></section>
   <section id="akte"><h2 tabindex="-1" id="akte-titel">Meine Akte <span class="marke-m" id="akte-marke"><svg viewBox="0 0 24 24" aria-hidden="true" width="13" height="13"><path d="M7 10V8a5 5 0 0 1 10 0v2h1.2c.4 0 .8.4.8.8v8.400000000000002c0 .4-.4.8-.8.8H5.8a.8.8 0 0 1-.8-.8v-8.400000000000002c0-.4.4-.8.8-.8zm2.200000000000002 0h5.6V8a2.800000000000002 2.800000000000002 0 0 0-5.6 0z" fill="currentColor"/></svg> In der Mitgliedschaft enthalten</span></h2>
     <div id="akte-neu" hidden></div>
     <div class="inhalt"><p id="akte-text"></p>
@@ -1123,6 +1124,24 @@
     const zahl = (n, text, warn) => el('div', {klasse: 'zahl' + (warn && n ? ' warn' : '')}, el('b', {text: String(n)}), el('span', {text}));
     $('akte-zahlen').replaceChildren(zahl(akte.length, akte.length === 1 ? 'Fall insgesamt' : 'Fälle insgesamt'), zahl(akte.filter(f => st.get(f.id).ueber).length, 'Frist abgelaufen', true),
       zahl(akte.filter(f => st.get(f.id).gruppe === 'laeuft').length, 'laufen'), zahl(akte.filter(f => st.get(f.id).gruppe === 'erledigt').length, 'erledigt'));
+    // Meine Fristen: alle laufenden Fristen aus allen offenen Fällen, nach Datum
+    { const heuteF = isoHeute(), zeilen = [];
+      akte.forEach(f => { if (st.get(f.id).gruppe === 'erledigt') return;
+        // eigene Briefe: je Empfänger der jüngste Brief ohne eingetragene Antwort
+        const jeEmpf = new Map(); f.briefe.forEach(b => { const alt = jeEmpf.get(b.empfaenger); if (!alt || b.verschickt >= alt.verschickt) jeEmpf.set(b.empfaenger, b); });
+        jeEmpf.forEach(b => { if (!(b.antwort_am || b.ergebnis)) zeilen.push({d: b.frist, f, was: 'Antwort erwartet von ' + b.empfaenger, zu: (b.kurz || b.titel).replace(/^S\d /, '') + ', verschickt am ' + de(b.verschickt)}); });
+        // Fristen aus Schreiben der Gegenseite oder des Gerichts, solange nicht erledigt und nicht beantwortet
+        const eigen = [...f.briefe.map(b => b.verschickt), ...f.eintraege.filter(x => x.art === 'zahlung' || x.art === 'ausgang').map(x => x.datum)];
+        f.eintraege.forEach(x => { if (x.frist && !x.erledigt && (x.art === 'gericht' || (x.art === 'eingang' && !eigen.some(d => d >= x.datum)))) zeilen.push({d: x.frist, f, was: an(x.art === 'gericht' ? 'Frist oder Termin vom Gericht' : 'Frist der Gegenseite: bis dahin {musst du|müssen Sie} reagieren'), zu: (x.titel || 'Schreiben') + (x.von ? ' von ' + x.von : '') + ' vom ' + de(x.datum)}); }); });
+      zeilen.sort((a, b) => a.d.localeCompare(b.d));
+      $('fristen').hidden = !akte.length; const fl = $('fristen-liste'); fl.textContent = '';
+      const ab = zeilen.filter(z => z.d < heuteF).length;
+      $('fristen-text').textContent = !zeilen.length ? 'Zurzeit läuft keine Frist.' : (zeilen.length === 1 ? 'Eine Frist' : zeilen.length + ' Fristen') + ' aus allen offenen Fällen, die nächste zuerst.' + (ab ? ' ' + (ab === 1 ? 'Eine ist' : ab + ' sind') + ' abgelaufen.' : '');
+      zeilen.forEach(z => { const r = tage(heuteF, z.d), spaet = r < 0, bald = !spaet && r <= 7;
+        const knopf = el('button', {type: 'button', klasse: 'zweit', text: 'Fall ' + z.f.nr + ' öffnen'});
+        knopf.addEventListener('click', () => { fallOffen = z.f.id; fallForm = false; fallBrief = -1; fallAuf = ''; akteFilter = 'alle'; akteBereich = ''; zeichneAkte(); $('fall').scrollIntoView({block: 'start', behavior: 'smooth'}); });
+        fl.append(el('li', {klasse: spaet ? 'f-spaet' : bald ? 'f-nah' : ''}, el('div', {klasse: 'tagf'}, el('b', {text: de(z.d)}), el('span', {text: spaet ? (r === -1 ? 'seit einem Tag abgelaufen' : 'seit ' + (-r) + ' Tagen abgelaufen') : r === 0 ? 'heute' : r === 1 ? 'morgen' : 'in ' + r + ' Tagen'})),
+          el('div', {klasse: 'wasf'}, el('b', {text: z.was}), el('span', {text: 'Fall ' + z.f.nr + ' · ' + z.f.titel + ' · ' + z.zu})), knopf)); }); }
     const chip = (text, n, aktiv, klick) => { const b = el('button', {type: 'button', 'aria-pressed': String(aktiv), text: text + ' ' + n}); b.addEventListener('click', klick); return b; };
     const zaehl = g => akte.filter(f => g === 'alle' || st.get(f.id).gruppe === g).length;
     $('akte-filter').replaceChildren(

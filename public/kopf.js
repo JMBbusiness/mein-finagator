@@ -28,7 +28,7 @@ window.fnKopf = function(k, aktiv){
   ich.append(knopf, wort, menue); kopf.append(ich);
   // Reiterzeile
   const reiter = neu('nav', {class: 'reiter', 'aria-label': 'Bereiche'});
-  [['uebersicht', 'Übersicht'], ['schufa', 'SCHUFA & Co.'], ['inkasso', 'INKASSO'], ['akte', 'Meine Akte'], ['wissen', 'Wissen'], ['support', 'Support']].forEach(([id, name]) => {
+  [['uebersicht', 'Übersicht'], ['schufa', 'SCHUFA & Co.'], ['inkasso', 'INKASSO'], ['akte', 'Akte & Fristen'], ['wissen', 'Wissen'], ['support', 'Support']].forEach(([id, name]) => {
     const a = neu('a', {href: '/#' + id}, name); if (id === aktiv) a.setAttribute('aria-current', 'page'); reiter.append(a); });
   kopf.after(reiter);
   let nach = reiter;
