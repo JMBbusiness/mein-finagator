@@ -900,7 +900,9 @@
       'Bitte bestätigen Sie mir die Löschung schriftlich.', 'Mit freundlichen Grüßen', '\n' + name]; };
   const wort1 = t => ((t || '').toLowerCase().match(/[a-zäöüß]{3,}/) || [''])[0], gegenGleich = (a, b) => { const x = wort1(gegenVon(a)), y = wort1(gegenVon(b)); return !x || !y || x === y; };
   const doppelt = (a, b) => a.art === b.art && !!a.datum && a.datum === b.datum && (a.betrag || 0) === (b.betrag || 0) && gegenGleich(a, b) && (a.art === 'zahlung' || a.art === 'rechnung' || (!azListe(a.az).length && !azListe(b.az).length ? (a.titel || '').slice(0, 12).toLowerCase() === (b.titel || '').slice(0, 12).toLowerCase() : azListe(a.az).some(x => azListe(b.az).some(y => azGleich(x, y)))));
-  const doppelteIn = f => { const weg = []; f.eintraege.forEach((e, i) => { if (f.eintraege.slice(0, i).some(v => !weg.includes(v) && doppelt(v, e))) weg.push(e); }); return weg; };
+  // Eine E-Mail und der Brief dazu sind zwei Belege, auch wenn Datum und Aktenzeichen gleich sind. Aus E-Mails erzeugte Belege heißen „E-Mail ….pdf“.
+  const mailName = n => /^E-Mail /.test(n || ''), mailEintrag = (f, e) => { const d = e && e.beleg ? (f.dateien || []).find(x => x.id === e.beleg) : null; return !!d && mailName(d.name); };
+  const doppelteIn = f => { const weg = []; f.eintraege.forEach((e, i) => { if (f.eintraege.slice(0, i).some(v => !weg.includes(v) && doppelt(v, e) && mailEintrag(f, v) === mailEintrag(f, e))) weg.push(e); }); return weg; };
   // Beleg im Fenster zeigen: PDF oder Foto, aus dem Hochgeladenen oder aus der Akte
   function belegSchau(ziel, quelle, seite){
     ziel.textContent = ''; ziel.append(el('p', {klasse: 'klein', text: 'Der Beleg wird geladen …'}));
@@ -924,8 +926,8 @@
       clearTimeout(uhr); if (!nochmal) break; }
     return {r, grund}; }
   // Was es im Fall oder in der Warteschlange schon gibt, kommt nicht noch einmal
-  function ohneDoppelte(q, neu, ausser){ const da = (akte.find(g => g.id === q.fall) || {eintraege: []}).eintraege, frisch = [];
-    neu.forEach(n => { const inAkte = n.x && da.find(e => doppelt(e, n.x)), alt = inAkte || (n.x && (q.karten.concat(frisch).find(k => k !== ausser && k.x && doppelt(k.x, n.x)) || {}).x);
+  function ohneDoppelte(q, neu, ausser){ const fall = akte.find(g => g.id === q.fall) || {eintraege: [], dateien: []}, da = fall.eintraege, frisch = [];
+    neu.forEach(n => { const inAkte = n.x && da.find(e => doppelt(e, n.x) && mailEintrag(fall, e) === mailName(n.name)), alt = inAkte || (n.x && (q.karten.concat(frisch).find(k => k !== ausser && k.x && doppelt(k.x, n.x) && mailName(k.name) === mailName(n.name)) || {}).x);
       if (alt){ q.doppelt++; schonDa.push({name: n.name, wartet: !inAkte, text: ARTNAME[alt.art] + ' vom ' + de(alt.datum) + (alt.betrag ? ' über ' + euro(alt.betrag) : ''), id: alt.id || 0}); } else frisch.push(n); });
     return frisch; }
   const kartenAus = (gruppe, r, grund) => r && r.belege && r.belege.length ? r.belege.map(b => ({gruppe, x: ausBeleg(b), name: gruppe.datei.name, luecke: !!r.luecke})) : [{gruppe, x: null, name: gruppe.datei.name, grund: grund || (r && r.lesbar === false ? 'Auf dem Blatt war nichts zu erkennen.' : '')}];
