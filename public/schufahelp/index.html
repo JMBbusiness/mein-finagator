@@ -282,9 +282,7 @@ section.abschluss .status{color:#fff}
 
 </div>
 <p class="fuss"><a href="/">Startseite</a><a href="/impressum.html">Impressum</a><a href="/datenschutz.html">Datenschutz</a><a href="/hinweise.html">Rechtliche Hinweise</a></p>
-<div class="schalter">
-    <div class="gruppe gruppe-anrede" role="group" aria-label="Anrede"><span>Anrede</span><button type="button" data-anrede="du">Du</button><button type="button" data-anrede="sie">Sie</button></div>
-</div>
+
 
 </main>
 <script>
@@ -599,7 +597,6 @@ if (typeof document !== 'undefined'){
   async function anmeldungPruefen(){
     const holen = pfad => fetch('/konto/' + pfad, {cache:'no-store', credentials:'same-origin'}).then(r => r.ok ? r.json() : null).catch(() => null);
     const k = await holen('ich'); if (!k || !k.angemeldet) return;
-    document.querySelector('.schalter').hidden = true;   // Anrede und Darstellung stehen für Angemeldete unter „Mein Konto“
     konto = k; anrede = k.anrede; merke.setz('fn-anrede', anrede); freigeschaltet = true;
     $('gruss').textContent = anrede==='du' ? 'Hallo ' + k.vorname + ', hier ist dein Fristencheck.' : 'Guten Tag ' + k.vorname + ' ' + k.nachname + ', hier ist Ihr Fristencheck.';
     $('gruss').hidden = false; document.body.dataset.frei = '1';
