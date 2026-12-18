@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein FinaGator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=c7f20c049f">
+<link rel="stylesheet" href="/seite.css?v=85c0109dfd">
 </head>
 <body>
 <main>
@@ -201,6 +201,7 @@
   </section>
 </div>
 <div class="ansicht" id="v-kunden" hidden>
+  <section id="zahlen"><h2>Neue Kunden</h2><div class="inhalt"><div class="kzahlen" id="zahlen-kacheln"></div><div class="tage" id="zahlen-tage" role="img"></div><p class="klein" id="zahlen-text"></p></div></section>
   <section id="anfragen"><h2 tabindex="-1">Support-Anfragen</h2><div id="anfragen-liste"></div></section>
   <section id="wirkung"><h2>Wirkung der Briefe</h2>
     <div class="inhalt"><p class="klein">Anonyme Zählung über alle Konten: welcher Brief wie oft verschickt wurde und was zurückkam. Ohne Namen, ohne Inhalte. Die Aufschlüsselung erscheint erst ab fünf Briefen einer Sorte.</p></div>
@@ -1396,7 +1397,22 @@
     const melde = t => { $('kunden-meld').textContent = t; };
     const tu = async (daten, text) => { const a = await ruf('kunden', daten); if (a.ok && a.d.tickets) anfragen = a.d.tickets; if (a.ok && a.d.wirkung) wirkung = a.d.wirkung; if (!a.ok){ melde(a.d.fehler === 'vergeben' ? 'Mit dieser E-Mail-Adresse gibt es schon ein Konto.' : a.d.fehler === 'email' ? 'Tragen Sie bitte eine gültige E-Mail-Adresse ein.' : a.d.fehler === 'versand' || a.d.fehler === 'mail' ? 'Die E-Mail konnte nicht verschickt werden.' : a.d.fehler === 'angaben' ? 'Tragen Sie bitte Vorname und Nachname ein.' : a.d.fehler === 'zugriff' ? 'Auf dieses Konto haben Sie keinen Zugriff.' : fehler(a)); return false; } if (a.d.kunden) kunden = a.d.kunden; zeichneKunden(); melde(text); return true; };
     const oeffne = async id => { const a = await ruf('kunden', {aktion: 'als', kunde: id}); if (!a.ok) return melde(a.d.fehler === 'zugriff' ? 'Auf dieses Konto haben Sie keinen Zugriff.' : fehler(a)); fallOffen = 0; location.hash = '#akte'; await lade(); window.scrollTo(0, 0); };
-    const al = $('anfragen-liste'); al.textContent = ''; if (!anfragen.length) al.append(el('p', {klasse: 'klein leer', text: 'Keine Support-Anfragen.'}));
+    // Reihenfolge: offene Support-Anfragen wandern nach oben, sonst stehen die Kunden oben. Ohne Anfragen entfällt der Abschnitt.
+    const offene = anfragen.filter(t => t.offen).length, vk = $('v-kunden');
+    $('anfragen').hidden = !anfragen.length; $('anfragen').querySelector('h2').textContent = 'Support-Anfragen' + (offene ? ' · ' + offene + ' offen' : '');
+    (offene ? ['zahlen', 'anfragen', 'kunden', 'wirkung'] : ['zahlen', 'kunden', 'wirkung', 'anfragen']).forEach(id => vk.append($(id)));
+    // Statistik: Anmeldungen je Tag, aus dem Anlagedatum der Konten
+    const tagVon = sek => { const d = new Date(sek * 1000); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+    const jeTag = {}; kunden.forEach(x => { const t = tagVon(x.angelegt); jeTag[t] = (jeTag[t] || 0) + 1; });
+    const heuteIso = isoHeute(), seit = n => kunden.filter(x => tagVon(x.angelegt) >= plusTage(heuteIso, -(n - 1))).length;
+    const zk = $('zahlen-kacheln'); zk.textContent = '';
+    [[jeTag[heuteIso] || 0, 'heute'], [seit(7), 'in 7 Tagen'], [seit(30), 'in 30 Tagen'], [kunden.length, 'Kunden gesamt'], [kunden.filter(x => x.mitglied).length, 'Mitglieder'], [kunden.filter(x => x.briefpaket && !x.mitglied).length, 'nur Briefpaket']].forEach(z => zk.append(el('div', {klasse: 'kzahl'}, el('b', {text: String(z[0])}), el('span', {text: z[1]}))));
+    const zt = $('zahlen-tage'); zt.textContent = ''; const reihe = []; for (let i = 13; i >= 0; i--){ const t = plusTage(heuteIso, -i); reihe.push([t, jeTag[t] || 0]); }
+    const hoch = Math.max(1, ...reihe.map(r => r[1]));
+    reihe.forEach(r => zt.append(el('div', {klasse: 'tag' + (r[1] ? '' : ' null'), title: de(r[0]) + ': ' + r[1]}, el('b', {text: r[1] ? String(r[1]) : ''}), el('i', {style: 'height:' + Math.round(r[1] / hoch * 56 + (r[1] ? 4 : 2)) + 'px'}), el('span', {text: r[0].slice(8) + '.' + r[0].slice(5, 7) + '.'}))));
+    zt.setAttribute('aria-label', 'Neue Kunden je Tag in den letzten 14 Tagen: ' + reihe.map(r => de(r[0]) + ' ' + r[1]).join(', '));
+    $('zahlen-text').textContent = 'Die Säulen zeigen die letzten 14 Tage. Gezählt wird der Tag, an dem das Konto angelegt wurde.';
+    const al = $('anfragen-liste'); al.textContent = '';
     anfragen.forEach(t => { const bK = el('button', {type: 'button', klasse: 'zweit', text: 'Konto öffnen'}), bE = el('button', {type: 'button', klasse: 'zweit', text: t.offen ? 'Erledigt' : 'Wieder öffnen'}), ku = kunden.find(x => x.id === t.kunde);
       bK.addEventListener('click', () => oeffne(t.kunde)); bE.addEventListener('click', () => tu({aktion: 'ticket_status', ticket: t.id, offen: !t.offen}, t.offen ? 'Die Anfrage ist erledigt. Eine Freigabe des Kontos endet damit.' : 'Die Anfrage ist wieder offen.'));
       al.append(ticketKarte(t, true, async (text, m, dateien) => { const ok = await tu({aktion: 'ticket_antwort', ticket: t.id, text, dateien}, 'Die Antwort ist verschickt.'); if (!ok) m.textContent = $('kunden-meld').textContent; return ok; }, [ku && (ku.eigen || ku.freigabe_bis) ? bK : null, bE].filter(Boolean))); });

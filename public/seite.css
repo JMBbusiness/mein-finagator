@@ -526,3 +526,16 @@ ol.wege>li span.erledigt-zeile.spaet{color:var(--rot)}
 .ich-menue a small{float:right;color:var(--muted);font-size:12px;margin-left:12px}
 @media (max-width:480px){.reiter{flex-wrap:nowrap;justify-content:space-between;gap:0}.reiter a{padding:7px 3px;font-size:12px}}
 @media (max-width:384px){.reiter{flex-wrap:wrap;justify-content:flex-start;gap:0 6px}}
+
+/* Kunden-Seite: Zahlen zu neuen Kunden */
+.kzahlen{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.kzahl{border:1px solid var(--line);border-radius:6px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;background:var(--bg)}
+.kzahl b{font:600 20px var(--head-font,var(--body));color:var(--head);line-height:1.1}
+.kzahl span{font-size:12px;color:var(--muted)}
+.tage{display:grid;grid-template-columns:repeat(14,1fr);gap:4px;align-items:end;margin:14px 0 6px;min-height:92px}
+.tag{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;min-width:0}
+.tag b{font-size:11px;color:var(--head);min-height:13px}
+.tag i{display:block;width:100%;max-width:26px;background:var(--gold);border-radius:3px 3px 0 0}
+.tag.null i{background:var(--line)}
+.tag span{font-size:10px;color:var(--muted);white-space:nowrap}
+@media (max-width:640px){.kzahlen{grid-template-columns:repeat(3,1fr)}.tag span{font-size:8.5px}}
