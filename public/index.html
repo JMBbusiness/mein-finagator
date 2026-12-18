@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein FinaGator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=4c082a0fdd">
+<link rel="stylesheet" href="/seite.css?v=b097d2dd11">
 </head>
 <body>
 <main>
@@ -1133,16 +1133,21 @@
         jeEmpf.forEach(b => { if (!(b.antwort_am || b.ergebnis)) zeilen.push({d: b.frist, f, was: 'Antwort erwartet von ' + b.empfaenger, zu: (b.kurz || b.titel).replace(/^S\d /, '') + ', verschickt am ' + de(b.verschickt)}); });
         // Fristen aus Schreiben der Gegenseite oder des Gerichts, solange nicht erledigt und nicht beantwortet
         const eigen = [...f.briefe.map(b => b.verschickt), ...f.eintraege.filter(x => x.art === 'zahlung' || x.art === 'ausgang').map(x => x.datum)];
-        f.eintraege.forEach(x => { if (x.frist && !x.erledigt && (x.art === 'gericht' || (x.art === 'eingang' && !eigen.some(d => d >= x.datum)))) zeilen.push({d: x.frist, f, was: an(x.art === 'gericht' ? 'Frist oder Termin vom Gericht' : 'Frist der Gegenseite: bis dahin {musst du|müssen Sie} reagieren'), zu: (x.titel || 'Schreiben') + (x.von ? ' von ' + x.von : '') + ' vom ' + de(x.datum)}); }); });
+        // Termine vom Gericht: nicht mehr, wenn die Vollstreckung als beendet eingetragen ist; ein vergangener Termin auch nicht, wenn danach schon selbst geschrieben oder gezahlt wurde
+        f.eintraege.forEach(x => { if (x.frist && !x.erledigt && (x.art === 'gericht' ? f.stufe !== 'beendet' && (x.frist >= heuteF || !eigen.some(d => d >= x.datum)) : (x.art === 'eingang' && !eigen.some(d => d >= x.datum)))) zeilen.push({d: x.frist, f, eintrag: x, was: an(x.art === 'gericht' ? 'Frist oder Termin vom Gericht' : 'Frist der Gegenseite: bis dahin {musst du|müssen Sie} reagieren'), zu: (x.titel || 'Schreiben') + (x.von ? ' von ' + x.von : '') + ' vom ' + de(x.datum)}); }); });
+      if (check) (check.ergebnis || []).forEach(r => { if (!r.termin || !/^\d{4}-\d{2}-\d{2}$/.test(r.termin) || r.farbe === 'grau') return;
+        zeilen.push({d: r.termin, schufa: true, was: r.farbe === 'rot' ? 'SCHUFA-Eintrag müsste gelöscht sein: ' + (r.partner || 'ohne Namen') : r.farbe === 'gelb' ? 'SCHUFA-Eintrag: Löschung früher möglich, ' + (r.partner || 'ohne Namen') : 'SCHUFA-Eintrag wird gelöscht: ' + (r.partner || 'ohne Namen'), zu: (r.art || 'Eintrag') + ' · aus dem SCHUFA-Check vom ' + tag(ich.check_stand)}); });
       zeilen.sort((a, b) => a.d.localeCompare(b.d));
-      $('fristen').hidden = !akte.length; const fl = $('fristen-liste'); fl.textContent = '';
+      $('fristen').hidden = !akte.length && !zeilen.length; const fl = $('fristen-liste'); fl.textContent = '';
       const ab = zeilen.filter(z => z.d < heuteF).length;
-      $('fristen-text').textContent = !zeilen.length ? 'Zurzeit läuft keine Frist.' : (zeilen.length === 1 ? 'Eine Frist' : zeilen.length + ' Fristen') + ' aus allen offenen Fällen, die nächste zuerst.' + (ab ? ' ' + (ab === 1 ? 'Eine ist' : ab + ' sind') + ' abgelaufen.' : '');
+      $('fristen-text').textContent = !zeilen.length ? 'Zurzeit läuft keine Frist.' : (zeilen.length === 1 ? 'Eine Frist' : zeilen.length + ' Fristen') + ' aus allen offenen Fällen' + (zeilen.some(z => z.schufa) ? ' und dem SCHUFA-Check' : '') + ', die nächste zuerst.' + (ab ? ' ' + (ab === 1 ? 'Eine ist' : ab + ' sind') + ' abgelaufen.' : '');
       zeilen.forEach(z => { const r = tage(heuteF, z.d), spaet = r < 0, bald = !spaet && r <= 7;
-        const knopf = el('button', {type: 'button', klasse: 'zweit', text: 'Fall ' + z.f.nr + ' öffnen'});
-        knopf.addEventListener('click', () => { fallOffen = z.f.id; fallForm = false; fallBrief = -1; fallAuf = ''; akteFilter = 'alle'; akteBereich = ''; zeichneAkte(); $('fall').scrollIntoView({block: 'start', behavior: 'smooth'}); });
+        const knopf = el('button', {type: 'button', klasse: 'zweit', text: z.schufa ? 'Zum SCHUFA-Check' : 'Fall ' + z.f.nr + ' öffnen'}), knoepfe = el('div', {klasse: 'knf'}, knopf);
+        if (z.eintrag){ const bE = el('button', {type: 'button', klasse: 'zweit', text: z.eintrag.art === 'gericht' ? 'Termin erledigt' : 'Erledigt'});
+          bE.addEventListener('click', async () => { bE.disabled = true; const a = await ruf('akte', {aktion: 'eintrag_aendern', eintrag: z.eintrag.id, erledigt: true}); if (a.ok){ akte = a.d.faelle; fallMeld = ''; fuelle(); } else bE.disabled = false; }); knoepfe.prepend(bE); }
+        knopf.addEventListener('click', () => { if (z.schufa){ scOffen = 'check'; return void (location.hash = '#schufa'); } fallOffen = z.f.id; fallForm = false; fallBrief = -1; fallAuf = ''; akteFilter = 'alle'; akteBereich = ''; zeichneAkte(); $('fall').scrollIntoView({block: 'start', behavior: 'smooth'}); });
         fl.append(el('li', {klasse: spaet ? 'f-spaet' : bald ? 'f-nah' : ''}, el('div', {klasse: 'tagf'}, el('b', {text: de(z.d)}), el('span', {text: spaet ? (r === -1 ? 'seit einem Tag abgelaufen' : 'seit ' + (-r) + ' Tagen abgelaufen') : r === 0 ? 'heute' : r === 1 ? 'morgen' : 'in ' + r + ' Tagen'})),
-          el('div', {klasse: 'wasf'}, el('b', {text: z.was}), el('span', {text: 'Fall ' + z.f.nr + ' · ' + z.f.titel + ' · ' + z.zu})), knopf)); }); }
+          el('div', {klasse: 'wasf'}, el('b', {text: z.was}), el('span', {text: z.schufa ? z.zu : 'Fall ' + z.f.nr + ' · ' + z.f.titel + ' · ' + z.zu})), knoepfe)); }); }
     const chip = (text, n, aktiv, klick) => { const b = el('button', {type: 'button', 'aria-pressed': String(aktiv), text: text + ' ' + n}); b.addEventListener('click', klick); return b; };
     const zaehl = g => akte.filter(f => g === 'alle' || st.get(f.id).gruppe === g).length;
     $('akte-filter').replaceChildren(
