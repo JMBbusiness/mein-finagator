@@ -25,7 +25,20 @@ SMTP_PORT = int(os.environ.get('SMTP_PORT', '587'))
 SMTP_USER = os.environ.get('SMTP_USER', '')
 SMTP_PASS_DATEI = os.environ.get('SMTP_PASS_DATEI', '/etc/mein-finagator/smtp-passwort')
 MAIL_VON = os.environ.get('MAIL_VON', SMTP_USER)
-MAIL_NAME = os.environ.get('MAIL_NAME', 'Financial Navigator')
+MAIL_NAME = os.environ.get('MAIL_NAME', 'FinaGator')
+ERSTE_MITGLIEDSNR = 1001
+
+
+def nummern_vergeben(v):
+    """Fortlaufende Mitgliedsnummer (MG1001, MG1002, ...) für jedes Mitglied, das noch keine hat. Eine vergebene Nummer bleibt beim Konto."""
+    for z in v.execute('SELECT id FROM konten WHERE mitglied=1 AND mitglied_nr IS NULL ORDER BY id').fetchall():
+        naechste = max(ERSTE_MITGLIEDSNR, (v.execute('SELECT MAX(mitglied_nr) FROM konten').fetchone()[0] or 0) + 1)
+        v.execute('UPDATE konten SET mitglied_nr=? WHERE id=?', (naechste, z['id']))
+
+
+def mg(nr):
+    return 'MG%d' % nr if nr else ''
+
 MAIL_ABLAGE = os.environ.get('KONTO_MAIL_ABLAGE', '')   # nur fuer Tests: Mails in diese Datei statt versenden
 SICHER = os.environ.get('KONTO_COOKIE_SICHER', '1') == '1'
 
@@ -148,8 +161,9 @@ def einrichten():
         if belege_nachtragen: v.execute('UPDATE ereignis SET beleg = COALESCE((SELECT MIN(id) FROM akte_datei WHERE ereignis_id = ereignis.id), 0)')
         vorhanden = {z['name'] for z in v.execute('PRAGMA table_info(konten)')}
         for name, art in (('bild', 'BLOB'), ('bild_stand', 'INTEGER NOT NULL DEFAULT 0'), ('check_json', 'TEXT'), ('check_stand', 'INTEGER NOT NULL DEFAULT 0'),
-                          ('neu_email', 'TEXT'), ('neu_code_hash', 'TEXT'), ('neu_ablauf', 'INTEGER NOT NULL DEFAULT 0'), ('neu_versuche', 'INTEGER NOT NULL DEFAULT 0'), ('brief_json', 'TEXT'), ('vormerkung', 'INTEGER NOT NULL DEFAULT 0'), ('admin', 'INTEGER NOT NULL DEFAULT 0')):
+                          ('neu_email', 'TEXT'), ('neu_code_hash', 'TEXT'), ('neu_ablauf', 'INTEGER NOT NULL DEFAULT 0'), ('neu_versuche', 'INTEGER NOT NULL DEFAULT 0'), ('brief_json', 'TEXT'), ('vormerkung', 'INTEGER NOT NULL DEFAULT 0'), ('admin', 'INTEGER NOT NULL DEFAULT 0'), ('mitglied_nr', 'INTEGER')):
             if name not in vorhanden: v.execute('ALTER TABLE konten ADD COLUMN %s %s' % (name, art))
+        nummern_vergeben(v)
 
 
 def geheimnis():
@@ -170,16 +184,16 @@ def mail_einladung(konto, link, wer):
     du = konto['anrede'] == 'du'
     gruss = ('Hallo %s,' % konto['vorname']) if du else ('Guten Tag %s %s,' % (konto['vorname'], konto['nachname']))
     zeilen = [gruss, '',
-        ('%s hat für dich ein Konto bei Mein Financial Navigator angelegt. Dort liegen deine Unterlagen und Fälle.' if du
-         else '%s hat für Sie ein Konto bei Mein Financial Navigator angelegt. Dort liegen Ihre Unterlagen und Fälle.') % wer, '',
+        ('%s hat für dich ein Konto bei Mein FinaGator angelegt. Dort liegen deine Unterlagen und Fälle.' if du
+         else '%s hat für Sie ein Konto bei Mein FinaGator angelegt. Dort liegen Ihre Unterlagen und Fälle.') % wer, '',
         'Zum Konto:', link, '',
         ('Der Link gilt %d Tage und nur einmal. Danach meldest du dich auf der Seite mit deiner E-Mail-Adresse an: Du bekommst einen neuen Link oder Code, ein Passwort gibt es nicht.' if du
          else 'Der Link gilt %d Tage und nur einmal. Danach melden Sie sich auf der Seite mit Ihrer E-Mail-Adresse an: Sie bekommen einen neuen Link oder Code, ein Passwort gibt es nicht.') % EINLADUNG_TAGE, '',
         ('Unter „Meine Daten“ siehst du, wer dein Konto mitbetreut, und kannst das jederzeit beenden.' if du
          else 'Unter „Meine Daten“ sehen Sie, wer Ihr Konto mitbetreut, und können das jederzeit beenden.'),
         ('Wenn du damit nichts anfangen kannst, ignoriere diese E-Mail bitte.' if du else 'Wenn Sie damit nichts anfangen können, ignorieren Sie diese E-Mail bitte.'), '',
-        'Financial Navigator', SEITE]
-    return ('Dein Konto bei Mein Financial Navigator' if du else 'Ihr Konto bei Mein Financial Navigator'), '\n'.join(zeilen) + '\n'
+        'FinaGator', SEITE]
+    return ('Dein Konto bei Mein FinaGator' if du else 'Ihr Konto bei Mein FinaGator'), '\n'.join(zeilen) + '\n'
 
 
 def mail_support(konto, neu):
@@ -188,7 +202,7 @@ def mail_support(konto, neu):
     gruss = ('Hallo %s,' % konto['vorname']) if du else ('Guten Tag %s %s,' % (konto['vorname'], konto['nachname']))
     if neu: zeilen = [gruss, '', 'es gibt eine neue Support-Anfrage.', '', 'Zur Übersicht:', SEITE + '/#kunden']
     else: zeilen = [gruss, '', ('der Support hat auf deine Anfrage geantwortet.' if du else 'der Support hat auf Ihre Anfrage geantwortet.'), '', 'Zur Antwort:', SEITE + '/#support']
-    return ('Neue Support-Anfrage' if neu else 'Antwort vom Support'), '\n'.join(zeilen + ['', 'Financial Navigator', SEITE]) + '\n'
+    return ('Neue Support-Anfrage' if neu else 'Antwort vom Support'), '\n'.join(zeilen + ['', 'FinaGator', SEITE]) + '\n'
 
 
 def mail_text(konto, link, code):
@@ -196,15 +210,15 @@ def mail_text(konto, link, code):
     gruss = ('Hallo %s,' % konto['vorname']) if du else ('Guten Tag %s %s,' % (konto['vorname'], konto['nachname']))
     zeilen = [
         gruss, '',
-        ('hier ist dein Zugang zu Mein Financial Navigator.' if du else 'hier ist Ihr Zugang zu Mein Financial Navigator.'), '',
+        ('hier ist dein Zugang zu Mein FinaGator.' if du else 'hier ist Ihr Zugang zu Mein FinaGator.'), '',
         'Direkt anmelden:', link, '',
         (('Oder trag diesen Code auf der Seite ein: %s' if du else 'Oder tragen Sie diesen Code auf der Seite ein: %s') % code), '',
         'Link und Code gelten %d Minuten und nur einmal.' % ZUGANG_MINUTEN,
         ('Wenn du das nicht angefordert hast, kannst du diese E-Mail ignorieren.' if du
          else 'Wenn Sie das nicht angefordert haben, können Sie diese E-Mail ignorieren.'), '',
-        'Financial Navigator', SEITE,
+        'FinaGator', SEITE,
     ]
-    betreff = ('Dein Zugang zu Mein Financial Navigator' if du else 'Ihr Zugang zu Mein Financial Navigator')
+    betreff = ('Dein Zugang zu Mein FinaGator' if du else 'Ihr Zugang zu Mein FinaGator')
     return betreff, '\n'.join(zeilen) + '\n'
 
 
@@ -212,13 +226,13 @@ def mail_wechsel(konto, code):
     du = konto['anrede'] == 'du'
     gruss = ('Hallo %s,' % konto['vorname']) if du else ('Guten Tag %s %s,' % (konto['vorname'], konto['nachname']))
     zeilen = [gruss, '',
-        ('diese Adresse soll deine neue E-Mail-Adresse bei Mein Financial Navigator werden.' if du
-         else 'diese Adresse soll Ihre neue E-Mail-Adresse bei Mein Financial Navigator werden.'), '',
+        ('diese Adresse soll deine neue E-Mail-Adresse bei Mein FinaGator werden.' if du
+         else 'diese Adresse soll Ihre neue E-Mail-Adresse bei Mein FinaGator werden.'), '',
         ('Trag zum Bestätigen diesen Code auf der Seite ein: %s' if du else 'Tragen Sie zum Bestätigen diesen Code auf der Seite ein: %s') % code, '',
         'Der Code gilt %d Minuten.' % ZUGANG_MINUTEN,
         ('Wenn du das nicht angefordert hast, kannst du diese E-Mail ignorieren.' if du
          else 'Wenn Sie das nicht angefordert haben, können Sie diese E-Mail ignorieren.'), '',
-        'Financial Navigator', SEITE]
+        'FinaGator', SEITE]
     return 'Neue E-Mail-Adresse bestätigen', '\n'.join(zeilen) + '\n'
 
 
@@ -231,7 +245,7 @@ def mail_frist(konto, anzahl):
          else 'In der Akte liegt der passende Folgebrief bereit. Ist inzwischen eine Antwort gekommen, tragen Sie sie dort bitte ein.'), '',
         'Zur Akte:', SEITE + '/#briefe', '',
         ('Diese Erinnerung kannst du unter „Meine Daten“ abschalten.' if du else 'Diese Erinnerung können Sie unter „Meine Daten“ abschalten.'), '',
-        'Financial Navigator', SEITE]
+        'FinaGator', SEITE]
     return 'Antwortfrist abgelaufen', '\n'.join(zeilen) + '\n'
 
 
@@ -243,7 +257,7 @@ def mail_termin(konto, anzahl):
         ('Bitte sieh in der Akte nach, was bis wann zu tun ist.' if du else 'Bitte sehen Sie in der Akte nach, was bis wann zu tun ist.'), '',
         'Zur Akte:', SEITE + '/#akte', '',
         ('Diese Erinnerung kannst du unter „Meine Daten“ abschalten.' if du else 'Diese Erinnerung können Sie unter „Meine Daten“ abschalten.'), '',
-        'Financial Navigator', SEITE]
+        'FinaGator', SEITE]
     return 'Eine Frist läuft ab', '\n'.join(zeilen) + '\n'
 
 
@@ -419,7 +433,7 @@ class Dienst(BaseHTTPRequestHandler):
             angaben = {}
         vertritt = getattr(self, 'verwalter', None)
         return {'vertretung': bool(vertritt), 'betreut': bool(k['betreuer']), 'freigabe_bis': k['freigabe_bis'] if k['freigabe_bis'] > time.time() else 0, 'admin': bool(k['admin']) and not vertritt, 'briefdaten': angaben, 'vorgemerkt': bool(k['vormerkung']), 'angemeldet': True, 'vorname': k['vorname'], 'nachname': k['nachname'], 'anrede': k['anrede'], 'email': '' if k['email'].endswith(OHNE_MAIL) else k['email'],
-                'briefpaket': bool(k['briefpaket']), 'mitglied': bool(k['mitglied']), 'bild': k['bild_stand'] if k['bild'] else 0,
+                'briefpaket': bool(k['briefpaket']), 'mitglied': bool(k['mitglied']), 'mitglied_nr': mg(k['mitglied_nr']) if k['mitglied'] else '', 'bild': k['bild_stand'] if k['bild'] else 0,
                 'check_stand': k['check_stand'] if k['check_json'] else 0,
                 'neu_email': k['neu_email'] if k['neu_email'] and k['neu_ablauf'] > time.time() else ''}
 
@@ -613,7 +627,7 @@ class Dienst(BaseHTTPRequestHandler):
         if not k['admin']: return self.antwort(403, {'fehler': 'verwalter'})
         stufe = d.get('stufe')
         if stufe not in ('ohne', 'paket', 'mitglied'): return self.antwort(400, {'fehler': 'angaben'})
-        v.execute('UPDATE konten SET briefpaket=?, mitglied=? WHERE id=?', (int(stufe != 'ohne'), int(stufe == 'mitglied'), k['id']))
+        v.execute('UPDATE konten SET briefpaket=?, mitglied=? WHERE id=?', (int(stufe != 'ohne'), int(stufe == 'mitglied'), k['id'])); nummern_vergeben(v)
         self.fertig(v, k)
 
     def betreuung(self, v, k, d):
@@ -729,7 +743,7 @@ class Dienst(BaseHTTPRequestHandler):
         elif aktion == 'als':
             v.execute('UPDATE sitzungen SET als=? WHERE hash=?', (kunde['id'], s)); return self.antwort(200, {'ok': True})
         elif aktion == 'stufe':
-            v.execute('UPDATE konten SET briefpaket=?, mitglied=? WHERE id=?', (int(bool(d.get('briefpaket')) or bool(d.get('mitglied'))), int(bool(d.get('mitglied'))), kunde['id']))
+            v.execute('UPDATE konten SET briefpaket=?, mitglied=? WHERE id=?', (int(bool(d.get('briefpaket')) or bool(d.get('mitglied'))), int(bool(d.get('mitglied'))), kunde['id'])); nummern_vergeben(v)
         elif aktion == 'loeschen':
             v.execute('DELETE FROM konten WHERE id=?', (kunde['id'],))
         elif aktion == 'einladen':
@@ -764,8 +778,9 @@ class Dienst(BaseHTTPRequestHandler):
                     v.execute('UPDATE konten SET freigabe_bis=0 WHERE id=?', (t['konto_id'],))
         elif aktion != 'liste':
             return self.antwort(400, {'fehler': 'angaben'})
+        nummern_vergeben(v)
         liste = [{'id': z['id'], 'vorname': z['vorname'], 'nachname': z['nachname'], 'anrede': z['anrede'], 'email': '' if z['email'].endswith(OHNE_MAIL) else z['email'],
-                  'mitglied': bool(z['mitglied']), 'briefpaket': bool(z['briefpaket']), 'eingeladen': z['eingeladen'], 'angelegt': z['angelegt'],
+                  'mitglied': bool(z['mitglied']), 'mitglied_nr': mg(z['mitglied_nr']) if z['mitglied'] else '', 'briefpaket': bool(z['briefpaket']), 'eingeladen': z['eingeladen'], 'angelegt': z['angelegt'],
                   'eigen': z['betreuer'] == k['id'], 'freigabe_bis': z['freigabe_bis'] if z['freigabe_bis'] > jetzt else 0,
                   'faelle': v.execute('SELECT COUNT(*) FROM fall WHERE konto_id=?', (z['id'],)).fetchone()[0],
                   'tickets': v.execute('SELECT COUNT(*) FROM ticket WHERE konto_id=? AND offen=1', (z['id'],)).fetchone()[0]}
@@ -1050,10 +1065,10 @@ def verwaltung(arg):
             v.execute('''INSERT INTO konten(email, vorname, nachname, anrede, briefpaket, mitglied, angelegt) VALUES(?,?,?,?,?,?,?)
                          ON CONFLICT(email) DO UPDATE SET vorname=excluded.vorname, nachname=excluded.nachname, anrede=excluded.anrede,
                          briefpaket=excluded.briefpaket, mitglied=excluded.mitglied''', (email, vor, nach, anrede, paket, mitglied, int(time.time())))
-            print('Konto gespeichert:', email)
+            nummern_vergeben(v); print('Konto gespeichert:', email)
         elif was in ('mitglied', 'briefpaket', 'admin') and len(arg) == 3 and arg[2] in ('0', '1'):
             n = v.execute('UPDATE konten SET %s=? WHERE email=?' % was, (int(arg[2]), arg[1].strip().lower())).rowcount
-            print(('%s=%s gesetzt für' % (was.capitalize(), arg[2])) if n else 'Kein Konto mit dieser Adresse:', arg[1])
+            nummern_vergeben(v); print(('%s=%s gesetzt für' % (was.capitalize(), arg[2])) if n else 'Kein Konto mit dieser Adresse:', arg[1])
         elif was == 'erinnern':
             print('Erinnerungen verschickt:', erinnern())
         elif was == 'liste':
@@ -1063,7 +1078,7 @@ def verwaltung(arg):
             n = v.execute('DELETE FROM konten WHERE email=?', (arg[1].strip().lower(),)).rowcount
             print('Gelöscht:' if n else 'Kein Konto mit dieser Adresse:', arg[1])
         elif was == 'testmail' and len(arg) == 2:
-            sende(arg[1], 'Test: Mein Financial Navigator', 'Diese E-Mail bestätigt, dass der Versand vom Server funktioniert.\n')
+            sende(arg[1], 'Test: Mein FinaGator', 'Diese E-Mail bestätigt, dass der Versand vom Server funktioniert.\n')
             print('Test-E-Mail verschickt an', arg[1])
         else:
             sys.exit(__doc__)

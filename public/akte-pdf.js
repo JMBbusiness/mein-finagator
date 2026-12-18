@@ -33,7 +33,7 @@ window.aktePdf = async function (d) {
 
   async function baue(ersteAnlagenseite) {
     const doc = await PDFDocument.create();
-    doc.setTitle('Akte ' + d.faelle.map(x => x.f.titel).join(' / ')); doc.setAuthor(d.person.name || ''); doc.setCreator('Financial Navigator'); doc.setLanguage('de-DE');
+    doc.setTitle('Akte ' + d.faelle.map(x => x.f.titel).join(' / ')); doc.setAuthor(d.person.name || ''); doc.setCreator('FinaGator'); doc.setLanguage('de-DE');
     const F = await doc.embedFont(StandardFonts.Helvetica), FB = await doc.embedFont(StandardFonts.HelveticaBold);
     const zeichen = new Set(F.getCharacterSet());
     const rein = s => Array.from(String(s === null || s === undefined ? '' : s).replace(/\t/g, ' ').replace(/[‐‑]/g, '-').replace(/→/g, '->'))
@@ -176,10 +176,12 @@ window.aktePdf = async function (d) {
       erste.drawText(marke, { x: pw - mb - 10, y: ph - 30, size: 10, font: FB, color: NAVY });
     }
     // Fußzeile mit Seitenzahl auf allen Seiten
-    const alle = doc.getPages(), wer = rein('Akte ' + (d.person.name || '') + ' · Stand ' + d.stand);
+    // Eigene Seiten: zwei Zeilen (wer die Akte zusammengestellt hat, Mitgliedschaft, Hinweis, Seitenzahl). Seiten der Anlagen: nur die Seitenzahl, damit nichts überdeckt wird.
+    const alle = doc.getPages(), wer = rein('Akte von ' + (d.person.name || '') + ', selbst zusammengestellt mit mein.finagator.com');
+    const zusatz = (d.person.mitglied ? 'Mitglied im Verein FinaGator' + (d.person.mitglied_nr ? ', Nr. ' + d.person.mitglied_nr : '') + ' · ' : '') + 'Keine Rechtsberatung, keine Vertretung · ';
     alle.forEach((p, i) => { const { width: pw } = p.getSize(), nr = 'Seite ' + (i + 1) + ' von ' + alle.length;
-      if (i < eigeneSeiten) p.drawText(wer, { x: L, y: 30, size: 8, font: F, color: GRAU });
-      p.drawText(nr, { x: pw - L - F.widthOfTextAtSize(nr, 8), y: 30, size: 8, font: F, color: GRAU }); });
+      if (i < eigeneSeiten){ p.drawText(wer, { x: L, y: 38, size: 8, font: F, color: GRAU }); p.drawText(rein(zusatz + nr), { x: L, y: 27, size: 8, font: F, color: GRAU }); }
+      else p.drawText(nr, { x: pw - L - F.widthOfTextAtSize(nr, 8), y: 30, size: 8, font: F, color: GRAU }); });
     return { doc, eigeneSeiten };
   }
 

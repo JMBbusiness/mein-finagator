@@ -109,8 +109,8 @@ details.mehr{display:flex;flex-direction:column;gap:8px}
 <body>
 <main>
 <header class="kopf">
-  <img src="/logo/inkassohelp-emblem-dunkel.svg" alt="InkassoHelp, ein Projekt von Financial Navigator">
-  <div class="titel"><span class="marke">Financial Navigator · InkassoHelp</span><h1>Der INKASSO-Check</h1></div>
+  <img src="/logo/inkassohelp-emblem-dunkel.svg" alt="InkassoHelp, ein Projekt von FinaGator">
+  <div class="titel"><span class="marke">FinaGator · InkassoHelp</span><h1>Der INKASSO-Check</h1></div>
 </header>
 <p class="einleitung" data-t="Post vom Inkassobüro oder von einer Kanzlei? Der kostenlose Check zeigt {dir|Ihnen}, was jetzt zu tun ist, bis wann, und ob die Kosten im üblichen Rahmen liegen."></p>
 
@@ -378,7 +378,7 @@ if (typeof document !== 'undefined'){
     $('paket-text').textContent = an('Zu {deinem|Ihrem} Ergebnis ' + (briefe.length===1 ? 'passt ein Brief' : 'passen ' + briefe.length + ' Briefe') + ', ausgefüllt mit {deinen|Ihren} Angaben:');
     const mitglied = konto && konto.mitglied;
     $('paket-zugang').textContent = an(mitglied ? 'Als Mitglied {legst du|legen Sie} den Fall in „Meine Akte“. Dort {schreibst du|schreiben Sie} die Briefe, {hältst|halten} den Versand fest und {behältst|behalten} die Fristen im Blick.'
-      : 'Die Briefe gehören zum „INKASSO-Briefpaket“ für 27 € einmalig. Als Mitglied im Financial Navigator {führst du|führen Sie} den Fall zusätzlich in der Akte, mit Versand, Fristen und Folgebriefen. Im Prototyp ist der Kauf noch nicht angebunden.');
+      : 'Die Briefe gehören zum „INKASSO-Briefpaket“ für 27 € einmalig. Als Mitglied im Verein FinaGator {führst du|führen Sie} den Fall zusätzlich in der Akte, mit Versand, Fristen und Folgebriefen. Im Prototyp ist der Kauf noch nicht angebunden.');
     $('b-akte').hidden = !mitglied; $('b-mehr').hidden = !!mitglied; $('b-mehr').textContent = konto ? 'Zur Mitgliedschaft' : 'Anmelden'; $('b-mehr').href = konto ? '/#mitglied' : '/';
   }
   $('b-akte').addEventListener('click', async () => {

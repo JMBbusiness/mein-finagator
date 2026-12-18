@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mein Financial Navigator</title>
+<title>Mein FinaGator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/seite.css?v=49029ddcd6">
 </head>
 <body>
 <main>
 <header class="kopf">
-  <img src="/logo/financial-navigator-emblem-dunkel.svg" alt="Financial Navigator">
-  <div class="titel"><span class="marke" id="kopf-marke">Financial Navigator</span><h1 id="kopf-titel">Mein Financial Navigator</h1></div>
+  <img src="/logo/financial-navigator-emblem-dunkel.svg" alt="FinaGator">
+  <div class="titel"><span class="marke" id="kopf-marke">FinaGator</span><h1 id="kopf-titel">Mein FinaGator</h1></div>
   <div class="ich" id="ich" hidden>
     <button type="button" class="ich-knopf" id="ich-knopf" aria-haspopup="true" aria-expanded="false" aria-controls="ich-menue" aria-label="Mein Bereich: Menü öffnen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="4.2" fill="currentColor"/><path d="M3.5 21c0-4.7 3.8-7.6 8.5-7.6s8.5 2.9 8.5 7.6z" fill="currentColor"/></svg></button>
     <nav class="ich-menue" id="ich-menue" aria-label="Mein Bereich" hidden>
@@ -172,7 +172,7 @@
 </div>
 
 <div class="ansicht" id="v-mitglied" hidden>
-  <section class="mitglied"><h2 tabindex="-1">Mitgliedschaft im Financial Navigator</h2>
+  <section class="mitglied"><h2 tabindex="-1">Mitgliedschaft im FinaGator</h2>
     <div class="inhalt"><p id="m-stand" class="wert"></p><p id="m-text"></p>
       <ul class="vorteile">
         <li><b>Rückenwind im Brief.</b> <span id="m-v1"></span></li>
@@ -317,12 +317,12 @@
     const du = ich.anrede === 'du', name = du ? ich.vorname : ich.vorname + ' ' + ich.nachname;
     try { localStorage.setItem('fn-anrede', ich.anrede); } catch(e){}
     festeTexte();
-    $('kopf-marke').textContent = 'Financial Navigator'; try { localStorage.removeItem('fn-drin'); } catch(e){}
+    $('kopf-marke').textContent = 'FinaGator'; try { localStorage.removeItem('fn-drin'); } catch(e){}
     $('admin-leiste').hidden = !ich.admin;
     document.querySelectorAll('.nur-verwalter').forEach(x => { x.hidden = !ich.admin; });
     $('vertretung').hidden = !ich.vertretung; $('vertretung-text').innerHTML = ''; $('vertretung-text').append(el('b', {text: 'Kundenkonto: ' + (ich.vorname + ' ' + ich.nachname).trim() + '.'}), ' Alles, was Sie hier eintragen, liegt im Konto dieses Kunden.');
     $('e-form').closest('section').hidden = !!ich.vertretung;
-    $('betreuung').hidden = !(ich.betreut && !ich.vertretung); $('betreuung-text').textContent = an('Dieses Konto hat Financial Navigator für {dich|Sie} angelegt. Unser Verwalter kann {deine|Ihre} Akte weiter einsehen und bearbeiten, um {dir|Ihnen} zu helfen. {Du kannst|Sie können} das jederzeit beenden. Danach {hast nur noch du|haben nur noch Sie} Zugriff.');
+    $('betreuung').hidden = !(ich.betreut && !ich.vertretung); $('betreuung-text').textContent = an('Dieses Konto hat FinaGator für {dich|Sie} angelegt. Unser Verwalter kann {deine|Ihre} Akte weiter einsehen und bearbeiten, um {dir|Ihnen} zu helfen. {Du kannst|Sie können} das jederzeit beenden. Danach {hast nur noch du|haben nur noch Sie} Zugriff.');
     zeichneKunden(); zeichneSupport();
     const stufe = ich.mitglied ? 'mitglied' : ich.briefpaket ? 'paket' : 'ohne';
     document.querySelectorAll('#admin-leiste [data-stufe]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.stufe === stufe)));
@@ -332,12 +332,12 @@
     $('u-text').textContent = an('Das ist {dein|Ihr} persönlicher Bereich. Hier {findest du|finden Sie} {deinen|Ihren} SCHUFA-Check mit den Briefen, {deine|Ihre} Akte und {deine|Ihre} Daten.');
     const e = check ? check.eintraege.length : 0;
     $('u-check').textContent = check ? (e===1 ? 'Ein Eintrag' : e + ' Einträge') + ' gespeichert, Stand ' + tag(ich.check_stand) + '.' : 'Noch kein Check gespeichert.';
-    $('u-mitglied').textContent = ich.mitglied ? 'Mitglied im Financial Navigator.' : ich.vorgemerkt ? 'Vorgemerkt. Der Verein wird gerade gegründet.' : an('Noch kein Mitglied. Mit Mitgliedschaft: die Akte mit Fristen und Folgebriefen, der Zusatz im Briefkopf und das „INKASSO-Briefpaket“ dazu.');
+    $('u-mitglied').textContent = ich.mitglied ? 'Mitglied im Verein FinaGator' + (ich.mitglied_nr ? ', Mitgliedsnummer ' + ich.mitglied_nr : '') + '.' : ich.vorgemerkt ? 'Vorgemerkt. Der Verein wird gerade gegründet.' : an('Noch kein Mitglied. Mit Mitgliedschaft: die Akte mit Fristen und Folgebriefen, der Zusatz im Briefkopf und das „INKASSO-Briefpaket“ dazu.');
     $('u-mitglied-knopf').textContent = ich.mitglied ? 'Öffnen' : 'Vorteile ansehen';
     $('m-stand').textContent = ich.mitglied ? an('{Du bist|Sie sind} Mitglied.') : ich.vorgemerkt ? an('{Du bist|Sie sind} vorgemerkt.') : '';
     $('m-stand').hidden = !$('m-stand').textContent;
-    $('m-text').textContent = an('Financial Navigator ist ein Verein für Menschen, die ihre SCHUFA- und Inkasso-Themen selbst in die Hand nehmen. Die Mitgliedschaft kommt zum Briefpaket hinzu: Sie bringt die Akte und das jeweils andere Briefpaket.');
-    $('m-v1').textContent = an('{Deine|Ihre} Briefe tragen im Briefkopf den Zusatz „Mitglied im Financial Navigator“ mit Mitgliedsnummer.');
+    $('m-text').textContent = an('FinaGator ist ein Verein für Menschen, die ihre SCHUFA- und Inkasso-Themen selbst in die Hand nehmen. Die Mitgliedschaft kommt zum Briefpaket hinzu: Sie bringt die Akte und das jeweils andere Briefpaket.');
+    $('m-v1').textContent = an('{Deine|Ihre} Briefe tragen im Briefkopf den Zusatz „Mitglied im Verein FinaGator“ mit Mitgliedsnummer.');
     $('m-v2').textContent = an('Zu jedem Brief {hältst du|halten Sie} fest, wann er verschickt wurde, {behältst|behalten} die Antwortfrist im Blick und {legst|legen} Schreiben, Zahlungen und Belege ab. Die Akte findet Widersprüche in den Unterlagen, bevor sie teuer werden, und geht als PDF an die Anwältin oder den Anwalt.' + (ich.mitglied ? ' Sie steht unter „Briefe & Akte“.' : ''));
     $('m-v3').textContent = an('Bleibt die Antwort aus oder kommt eine Ablehnung, liegt der passende Folgebrief fertig ausgefüllt bereit, dazu ein Hinweis, was als Nächstes üblich ist.');
     $('m-v4').innerHTML = an('{Hast du|Haben Sie} das „<b>SCHUFA-Briefpaket</b>“ gekauft, {bekommst du|bekommen Sie} als Mitglied das „<b>INKASSO-Briefpaket</b>“ dazu, und umgekehrt. Beide liegen in derselben Akte.');
@@ -484,7 +484,7 @@
   function briefe(){
     const bd = ich.briefdaten || {}, name = (ich.vorname + ' ' + ich.nachname).trim();
     const kopie = bd.kopie ? de(bd.kopie) : '[Datum der Datenkopie]', heute = new Date(); heute.setHours(12,0,0,0);
-    const absender = [name, bd.strasse || '[Straße und Hausnummer]', (bd.plz && bd.ort) ? bd.plz + ' ' + bd.ort : '[Postleitzahl und Ort]'].concat(ich.mitglied ? ['Mitglied im Financial Navigator'] : []).join('\n');
+    const absender = [name, bd.strasse || '[Straße und Hausnummer]', (bd.plz && bd.ort) ? bd.plz + ' ' + bd.ort : '[Postleitzahl und Ort]'].concat(ich.mitglied ? ['Mitglied im Verein FinaGator' + (ich.mitglied_nr ? ', Nr. ' + ich.mitglied_nr : '')] : []).join('\n');
     const SCHUFA = 'SCHUFA Holding AG\nPrivatkunden ServiceCenter\nPostfach 10 34 41\n50474 Köln';
     const ident = 'Zur Identifikation: ' + name + ', geboren am ' + (bd.geburtsdatum ? de(bd.geburtsdatum) : '[Geburtsdatum]') + (bd.geburtsort ? ' in ' + bd.geburtsort : '') + ', wohnhaft ' + (bd.strasse && bd.plz && bd.ort ? bd.strasse + ', ' + bd.plz + ' ' + bd.ort : '[Anschrift]') + '.';
     const blatt = (empf, betreff, absaetze) => [{text: absender}, {text: empf}, {art:'rechts', text: (bd.ort || '[Ort]') + ', ' + heute.toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric'})},
@@ -706,7 +706,7 @@
   const fallZu = partner => { const w = wort1(partner); return w ? akte.find(g => g.bereich === 'inkasso' && [g.gegenueber, ...g.beteiligte.map(b => b.name)].map(wort1).includes(w)) : null; };
   function inkassoBriefe(f, wege){
     const bd = ich.briefdaten || {}, name = (ich.vorname + ' ' + ich.nachname).trim(), v = f.briefe[f.briefe.length - 1];
-    const absender = [name, bd.strasse || '[Straße und Hausnummer]', (bd.plz && bd.ort) ? bd.plz + ' ' + bd.ort : '[Postleitzahl und Ort]'].concat(ich.mitglied ? ['Mitglied im Financial Navigator'] : []).join('\n');
+    const absender = [name, bd.strasse || '[Straße und Hausnummer]', (bd.plz && bd.ort) ? bd.plz + ' ' + bd.ort : '[Postleitzahl und Ort]'].concat(ich.mitglied ? ['Mitglied im Verein FinaGator' + (ich.mitglied_nr ? ', Nr. ' + ich.mitglied_nr : '')] : []).join('\n');
     const heute = new Date(); heute.setHours(12, 0, 0, 0); const dt = d => d.toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric'}), bis = dt(new Date(heute.getTime() + 14 * 86400000));
     const gegen = f.beteiligte.find(b => b.rolle === 'Inkassobüro') || f.beteiligte.find(b => b.rolle === 'Kanzlei') || f.beteiligte.find(b => b.rolle === 'Gläubiger') || f.beteiligte[0] || {name: f.gegenueber, az: ''};
     const empf = (gegen.name || f.gegenueber || '[Empfänger]') + '\n[Anschrift]', zeichen = gegen.az ? 'Ihr Zeichen ' + azListe(gegen.az)[0] + ': ' : '';
@@ -855,9 +855,9 @@
   async function pdfBauen(ids, meld, knopf){
     knopf.disabled = true; meld.textContent = 'Einen Moment …';
     try {
-      await skript('/pdf-lib.min.js'); await skript('/akte-pdf.js?v=7');
+      await skript('/pdf-lib.min.js'); await skript('/akte-pdf.js?v=8');
       const bd = ich.briefdaten || {}, wahl = akte.filter(g => ids.includes(g.id)).sort((a, b) => (beginn(a) || '9').localeCompare(beginn(b) || '9'));
-      const bytes = await window.aktePdf({person: {name: (ich.vorname + ' ' + ich.nachname).trim(), zeilen: [bd.strasse, [bd.plz, bd.ort].filter(Boolean).join(' ')].filter(Boolean)}, stand: de(isoHeute()),
+      const bytes = await window.aktePdf({person: {mitglied: ich.mitglied, mitglied_nr: ich.mitglied_nr || '', name: (ich.vorname + ' ' + ich.nachname).trim(), zeilen: [bd.strasse, [bd.plz, bd.ort].filter(Boolean).join(' ')].filter(Boolean)}, stand: de(isoHeute()),
         faelle: wahl.map(g => { const s = stand(g); return {f: g, kurz: s.kurz, schritt: s.schritt, hinweise: alleHinweise(g)}; }),
         lade: async id => { const r = await fetch('/konto/akte-datei?id=' + id, {credentials: 'same-origin', cache: 'no-store'}); if (!r.ok) throw new Error('datei'); return new Uint8Array(await r.arrayBuffer()); },
         fortschritt: t => { meld.textContent = t; }});
@@ -957,7 +957,7 @@
       ({r, grund} = await frageBeleg(d));
       // E-Mail: aus Kopf und Text wird ein PDF-Blatt, das wie jeder Beleg in der Akte liegt
       if (d.typ === 'message/rfc822' || d.typ === WORD){ const wort = d.typ === WORD; if (!r || !r.mail) return {d: null, grund: grund || (wort ? 'Die Word-Datei ließ sich nicht lesen.' : 'Die E-Mail ließ sich nicht lesen.'), r: null};
-        try { await skript('/pdf-lib.min.js'); await skript('/akte-pdf.js?v=7'); const bytes = await window.mailPdf(r.mail); let bin = ''; for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+        try { await skript('/pdf-lib.min.js'); await skript('/akte-pdf.js?v=8'); const bytes = await window.mailPdf(r.mail); let bin = ''; for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
           d = {name: ((wort ? '' : 'E-Mail ') + (r.mail.betreff || d.name)).replace(/[\\/:*?"<>|]/g, ' ').slice(0, 90) + '.pdf', typ: 'application/pdf', daten: btoa(bin)}; }
         catch(e){ return {d: null, grund: 'Die Datei ließ sich nicht als Beleg aufbereiten.', r: null}; } }
       return {d, grund, r}; };
@@ -1405,7 +1405,7 @@
       let sicher = false; if (k.eigen) b('Löschen', 'zweit', x => { if (!sicher){ sicher = true; x.textContent = 'Wirklich löschen'; return melde('Das Konto von ' + name + ' wird mit allen Fällen und Belegen endgültig gelöscht. Tippen Sie zum Bestätigen noch einmal.'); } tu({aktion: 'loeschen', kunde: k.id}, 'Das Konto ist gelöscht.'); });
       tb.append(el('tr', {}, el('td', {}, el('strong', {text: name}), el('small', {text: (k.faelle === 1 ? '1 Fall' : k.faelle + ' Fälle') + (k.tickets ? ' · ' + (k.tickets === 1 ? '1 offene Anfrage' : k.tickets + ' offene Anfragen') : '') + ' · seit ' + tag(k.angelegt)})),
         el('td', {'data-t': 'Zugang'}, k.email || 'noch nicht eingeladen', k.eingeladen ? el('small', {text: 'eingeladen am ' + tag(k.eingeladen)}) : null),
-        el('td', {'data-t': 'Stufe'}, k.mitglied ? 'Mitglied' : k.briefpaket ? 'Briefpaket' : 'ohne Kauf'), el('td', {'data-t': 'Ihr Zugriff'}, k.eigen ? 'von Ihnen angelegt' : k.freigabe_bis ? 'freigeschaltet' : 'kein Zugriff', !k.eigen && k.freigabe_bis ? el('small', {text: 'bis ' + tag(k.freigabe_bis)}) : null), el('td', {}, kn)), zeileE); });
+        el('td', {'data-t': 'Stufe'}, k.mitglied ? 'Mitglied' + (k.mitglied_nr ? ' ' + k.mitglied_nr : '') : k.briefpaket ? 'Briefpaket' : 'ohne Kauf'), el('td', {'data-t': 'Ihr Zugriff'}, k.eigen ? 'von Ihnen angelegt' : k.freigabe_bis ? 'freigeschaltet' : 'kein Zugriff', !k.eigen && k.freigabe_bis ? el('small', {text: 'bis ' + tag(k.freigabe_bis)}) : null), el('td', {}, kn)), zeileE); });
     tab.append(t);
   }
   function ansicht(fokus){
@@ -1423,7 +1423,7 @@
     ich = a.ok && a.d.angemeldet ? a.d : null;
     $('offen').hidden = !!ich; $('bereich').hidden = !ich; $('ich').hidden = !ich;
     if (!ich){
-      $('kopf-marke').textContent = 'Financial Navigator';
+      $('kopf-marke').textContent = 'FinaGator';
       return zeig(a.ok && a.d.bereit ? 'k-mail' : 'k-aus');
     }
     const c = await ruf('check'); check = c.ok && c.d.check ? c.d.check : null;
