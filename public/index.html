@@ -482,7 +482,7 @@
     const kopie = bd.kopie ? de(bd.kopie) : '[Datum der Datenkopie]', heute = new Date(); heute.setHours(12,0,0,0);
     const absender = [name, bd.strasse || '[Straße und Hausnummer]', (bd.plz && bd.ort) ? bd.plz + ' ' + bd.ort : '[Postleitzahl und Ort]'].concat(ich.mitglied ? ['Mitglied im Verein FinaGator' + (ich.mitglied_nr ? ', Nr. ' + ich.mitglied_nr : '')] : []).join('\n');
     const SCHUFA = 'SCHUFA Holding AG\nPrivatkunden ServiceCenter\nPostfach 10 34 41\n50474 Köln';
-    const ident = 'Zur Identifikation: ' + name + ', geboren am ' + (bd.geburtsdatum ? de(bd.geburtsdatum) : '[Geburtsdatum]') + (bd.geburtsort ? ' in ' + bd.geburtsort : '') + ', wohnhaft ' + (bd.strasse && bd.plz && bd.ort ? bd.strasse + ', ' + bd.plz + ' ' + bd.ort : '[Anschrift]') + '.';
+    const ident = 'Zur Identifikation: ' + name + ', geboren am ' + (bd.geburtsdatum ? de(bd.geburtsdatum) : '[Geburtsdatum]') + (bd.geburtsort ? ' in ' + bd.geburtsort : '') + ', Anschrift: ' + (bd.strasse && bd.plz && bd.ort ? bd.strasse + ', ' + bd.plz + ' ' + bd.ort : '[Anschrift]') + '.';
     const blatt = (empf, betreff, absaetze) => [{text: absender}, {text: empf}, {art:'rechts', text: (bd.ort || '[Ort]') + ', ' + heute.toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric'})},
       {art:'betreff', text: betreff}, {text: 'Sehr geehrte Damen und Herren,'}].concat(absaetze.map(t => ({text: t})), [{text: 'Mit freundlichen Grüßen'}, {text: '\n' + name}]);
     const alle = (check.ergebnis || []).map((r, i) => ({r, e: check.eintraege[i] || {}})).filter(x => x.r.brief);
@@ -665,7 +665,7 @@
     const brief = a => [[name, bd.strasse || '[Straße und Hausnummer]', (bd.plz && bd.ort) ? bd.plz + ' ' + bd.ort : '[Postleitzahl und Ort]'].join('\n'), a.name + '\n' + a.zeilen, (bd.ort || '[Ort]') + ', ' + dt(new Date()),
       'Auskunft nach Art. 15 DSGVO (kostenlose ' + a.wort + ')', 'Sehr geehrte Damen und Herren,',
       'ich bitte um Auskunft nach Art. 15 DSGVO über alle Daten, die Sie zu meiner Person gespeichert haben, einschließlich ihrer Herkunft, der Empfänger, an die Sie Daten weitergegeben haben, und der zu mir gespeicherten Wahrscheinlichkeitswerte (Scores) mit ihrer Bedeutung. Bitte schicken Sie mir dazu eine kostenlose Kopie der Daten (Art. 15 Abs. 3 DSGVO).',
-      'Zur Identifikation: ' + name + ', geboren am ' + (bd.geburtsdatum ? de(bd.geburtsdatum) : '[Geburtsdatum]') + (bd.geburtsort ? ' in ' + bd.geburtsort : '') + ', wohnhaft ' + (bd.strasse && bd.plz && bd.ort ? bd.strasse + ', ' + bd.plz + ' ' + bd.ort : '[Anschrift]') + '. Frühere Anschriften der letzten fünf Jahre: [bitte ergänzen oder streichen].',
+      'Zur Identifikation: ' + name + ', geboren am ' + (bd.geburtsdatum ? de(bd.geburtsdatum) : '[Geburtsdatum]') + (bd.geburtsort ? ' in ' + bd.geburtsort : '') + ', Anschrift: ' + (bd.strasse && bd.plz && bd.ort ? bd.strasse + ', ' + bd.plz + ' ' + bd.ort : '[Anschrift]') + '. Frühere Anschriften der letzten fünf Jahre: [bitte ergänzen oder streichen].',
       'Die Auskunft ist innerhalb eines Monats zu erteilen (Art. 12 Abs. 3 DSGVO). Bitte senden Sie sie an meine oben genannte Anschrift.', 'Mit freundlichen Grüßen', '\n' + name];
     const zeige = () => { const a = AUSKUNFTEIEN.find(x => x.k === akOffen); box.textContent = ''; box.hidden = !a; if (!a) return;
       const t = brief(a), m = el('p', {klasse: 'status', role: 'status'}), b1 = el('button', {type: 'button', klasse: 'zweit', text: 'Text kopieren'}), b2 = el('button', {type: 'button', text: 'Drucken'});
