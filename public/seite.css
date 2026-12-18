@@ -515,3 +515,6 @@ ul.auskunfteien>li .knoepfe{flex:none;display:flex;gap:6px;flex-wrap:wrap;justif
 ol.wege>li.raus{border-left:4px solid var(--gruen)}
 ol.wege>li span.erledigt-zeile{font-size:13px;font-weight:600;color:var(--gruen)}
 ol.wege>li span.erledigt-zeile.spaet{color:var(--rot)}
+
+.faelle td .pille{display:inline-block;line-height:1.35;padding:2px 7px}
+.faelle td small.frist-rot{color:var(--rot);font-weight:700;font-size:13px}

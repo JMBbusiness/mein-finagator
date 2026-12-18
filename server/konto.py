@@ -241,8 +241,8 @@ def mail_frist(konto, anzahl):
     gruss = ('Hallo %s,' % konto['vorname']) if du else ('Guten Tag %s %s,' % (konto['vorname'], konto['nachname']))
     was = ('bei einem Brief in deiner Akte' if du else 'bei einem Brief in Ihrer Akte') if anzahl == 1 else (('bei %d Briefen in deiner Akte' if du else 'bei %d Briefen in Ihrer Akte') % anzahl)
     zeilen = [gruss, '', was + ' ist die Antwortfrist abgelaufen, ohne dass eine Antwort eingetragen ist.', '',
-        ('In der Akte liegt der passende Folgebrief bereit. Ist inzwischen eine Antwort gekommen, trag sie dort bitte ein.' if du
-         else 'In der Akte liegt der passende Folgebrief bereit. Ist inzwischen eine Antwort gekommen, tragen Sie sie dort bitte ein.'), '',
+        ('In der Akte steht, wie es weitergehen kann: zum Beispiel mit einem Folgebrief oder mit der Übergabe der ganzen Akte als PDF an eine Anwältin oder einen Anwalt. Ist inzwischen eine Antwort gekommen, trag sie dort bitte ein.' if du
+         else 'In der Akte steht, wie es weitergehen kann: zum Beispiel mit einem Folgebrief oder mit der Übergabe der ganzen Akte als PDF an eine Anwältin oder einen Anwalt. Ist inzwischen eine Antwort gekommen, tragen Sie sie dort bitte ein.'), '',
         'Zur Akte:', SEITE + '/#briefe', '',
         ('Diese Erinnerung kannst du unter „Meine Daten“ abschalten.' if du else 'Diese Erinnerung können Sie unter „Meine Daten“ abschalten.'), '',
         'FinaGator', SEITE]
@@ -262,14 +262,14 @@ def mail_termin(konto, anzahl):
 
 
 def erinnern():
-    """Ein Durchlauf: je Mitglied eine E-Mail, wenn bei Vorgängen die Frist abgelaufen ist und noch nicht erinnert wurde."""
+    """Ein Durchlauf: je Mitglied eine E-Mail, wenn bei Vorgängen die Frist abgelaufen ist und noch nicht erinnert wurde. Je Fall zählt der jeweils letzte Brief an jeden Empfänger."""
     if not mail_bereit(): return 0
     heute = time.strftime('%Y-%m-%d'); verschickt = 0
     with db() as v:
         offen = {}
         for z in v.execute("""SELECT a.id, a.konto_id FROM akte a JOIN konten k ON k.id=a.konto_id JOIN fall f ON f.id=a.fall_id
                               WHERE k.mitglied=1 AND f.abgeschlossen=0 AND a.antwort_am='' AND a.ergebnis='' AND a.erinnert=0 AND a.frist<?
-                              AND a.id=(SELECT b.id FROM akte b WHERE b.fall_id=a.fall_id ORDER BY b.verschickt DESC, b.id DESC LIMIT 1)""", (heute,)):
+                              AND a.id=(SELECT b.id FROM akte b WHERE b.fall_id=a.fall_id AND b.empfaenger=a.empfaenger ORDER BY b.verschickt DESC, b.id DESC LIMIT 1)""", (heute,)):
             offen.setdefault(z['konto_id'], []).append(z['id'])
         for kid, ids in offen.items():
             k = v.execute('SELECT * FROM konten WHERE id=?', (kid,)).fetchone()

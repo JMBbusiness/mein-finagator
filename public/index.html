@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein FinaGator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=3f3d264084">
+<link rel="stylesheet" href="/seite.css?v=95e11bb327">
 </head>
 <body>
 <main>
@@ -604,7 +604,9 @@
   // Der letzte eigene Brief im Fall und ob seither etwas zurückkam
   function letzterEigener(f){
     const eig = [...f.briefe.map(b => ({d: b.verschickt, t: (b.kurz || b.titel).replace(/^S\d /, '').replace(/ · (sachlich|bestimmt|scharf)$/, ''), frist: b.frist, fertig: !!(b.antwort_am || b.ergebnis)})), ...f.eintraege.filter(e => e.art === 'ausgang').map(e => ({d: e.datum, t: e.titel || 'Brief', frist: e.frist, fertig: false}))].sort((a, b) => a.d.localeCompare(b.d));
-    const l = eig[eig.length - 1]; if (!l) return null;
+    let l = eig[eig.length - 1]; if (!l) return null;
+    // Mehrere Briefe vom selben Tag (etwa Rückforderung und Beschwerde): maßgeblich ist die Frist, die zuerst abläuft
+    eig.forEach(x => { x.frist = x.frist || plusTage(x.d, 14); }); const gleich = eig.filter(x => x.d === l.d && !x.fertig); if (gleich.length > 1) l = gleich.slice().sort((a, b) => a.frist.localeCompare(b.frist))[0];
     l.frist = l.frist || plusTage(l.d, 14); l.antwort = l.fertig || f.eintraege.some(e => (e.art === 'eingang' || e.art === 'gericht') && e.datum > l.d); l.seit = tage(l.d, isoHeute()); l.ueber = !l.antwort && l.frist < isoHeute(); return l;
   }
   function stand(f){
@@ -618,7 +620,7 @@
     const gPost = f.eintraege.filter(e => e.art === 'gericht').sort((a, b) => a.datum.localeCompare(b.datum)), lg = gPost[gPost.length - 1];
     if (gerichtlich && f.stufe === 'beendet'){ const l = letzterEigener(f), nach = l && (!lg || l.d >= lg.datum) ? l : null;
       return {gruppe: nach && !nach.antwort && !nach.ueber ? 'laeuft' : 'handeln', farbe: nach && nach.ueber ? 'rot' : 'gelb', kurz:'Vollstreckung beendet', wege:true, lg, ueber: !!(nach && nach.ueber),
-        schritt: nach && nach.ueber ? 'Anwaltlichen Rat einholen' : nach && !nach.antwort ? 'Abwarten' : 'Weg wählen', zusatz: nach && nach.ueber ? 'keine Antwort seit ' + nach.seit + ' Tagen' : nach && !nach.antwort ? 'Antwort bis ' + de(nach.frist) : '',
+        schritt: nach && nach.ueber ? 'Anwaltlichen Rat einholen' : nach && !nach.antwort ? 'Frist' : 'Weg wählen', zusatz: nach && nach.ueber ? 'keine Antwort seit ' + nach.seit + ' Tagen' : nach && !nach.antwort ? de(nach.frist) : '', frist: !!(nach && !nach.antwort && !nach.ueber),
         tipp: an('Nach {deiner|Ihrer} Angabe ist die Vollstreckung beendet. Wie es weitergeht, {entscheidest du|entscheiden Sie} selbst. ') + (nach && nach.ueber ? an('Auf {deinen|Ihren} Brief vom ') + de(nach.d) + ' ist seit ' + nach.seit + ' Tagen keine Antwort eingetragen. ' : nach && !nach.antwort ? an('{Dein|Ihr} Brief vom ') + de(nach.d) + ' ist unterwegs, die Antwort wird bis zum ' + de(nach.frist) + ' erwartet. ' : '') + 'Wichtig: Ein Vollstreckungsbescheid bleibt bestehen, auch wenn der Gerichtsvollzieher seinen Auftrag beendet hat. Was das für eine Rückforderung bedeutet, können und dürfen wir nicht beurteilen.'}; }
     if (gerichtlich) return {gruppe:'handeln', farbe:'rot', kurz:'Gericht oder Vollstreckung', anwalt:true, ueber: false, schritt:'Anwaltlichen Rat einholen',
       frage: lg && !lg.erledigt && /erledigt|eingestellt|zur(ü|ue)ckgenommen|r(ü|ue)cknahme|aufgehoben|beendet/i.test((lg.titel || '') + ' ' + (lg.zweck || '')) ? lg : null,
@@ -628,7 +630,7 @@
       return {gruppe:'handeln', farbe: rest <= 7 ? 'gelb' : 'grau', kurz: rest === 0 ? 'Frist endet heute' : rest === 1 ? 'Frist endet morgen' : 'Frist in ' + rest + ' Tagen', schritt:'Auf das Schreiben reagieren', zusatz:'bis ' + de(nah.frist), tipp: wo + ' Was verlangt wird, steht im Schreiben. Ist die Sache erledigt, den Eintrag im Verlauf als erledigt markieren.'}; }
     if (f.bereich === 'inkasso'){ const l = letzterEigener(f), wer = f.gegenueber || 'Die Gegenseite';
       if (l && l.ueber) return {gruppe:'handeln', farbe:'rot', kurz:'Keine Antwort', ueber:true, brief:true, schritt:'Erinnerung schreiben', zusatz:'seit ' + l.seit + ' Tagen', tipp: wer + an(' hat auf {deinen|Ihren} Brief vom ') + de(l.d) + ' seit ' + l.seit + ' Tagen nicht geantwortet.'};
-      if (l && !l.antwort) return {gruppe:'laeuft', farbe:'grau', kurz:'Warten auf Antwort', schritt:'Abwarten', zusatz:'bis ' + de(l.frist), tipp: an('{Dein|Ihr} Brief vom ') + de(l.d) + ' ist unterwegs. Die Antwort wird bis zum ' + de(l.frist) + an(' erwartet. Kommt ein Brief, {lade|laden Sie} ihn hier hoch.')}; }
+      if (l && !l.antwort) return {gruppe:'laeuft', farbe:'grau', kurz:'Warten auf Antwort', schritt:'Frist', zusatz:de(l.frist), frist:true, tipp: an('{Dein|Ihr} Brief vom ') + de(l.d) + ' ist unterwegs. Die Antwort wird bis zum ' + de(l.frist) + an(' erwartet. Kommt ein Brief, {lade|laden Sie} ihn hier hoch.')}; }
     if (!v) return f.eintraege.length ? {gruppe:'laeuft', farbe:'grau', kurz:'In Arbeit', schritt:'Unterlagen vollständig halten', zusatz:'', tipp: an('{Lade|Laden Sie} alles hoch, was {du hast|Sie haben}: Rechnung, Zahlungsbelege, Briefe. Kommt etwas Neues, {leg|legen Sie} es einfach dazu.')}
       : {gruppe:'laeuft', farbe:'grau', kurz:'Angelegt', schritt:'Unterlagen eintragen', zusatz:'', tipp: an('{Lade|Laden Sie} jetzt alles hoch, was {du hast|Sie haben}: Rechnung, Zahlungsbelege, Briefe. Die Reihenfolge ist egal, die App sortiert nach Datum.')};
     if (f.bereich === 'inkasso'){ const z = v.antwort_am ? 'Antwort vom ' + de(v.antwort_am) : '', r = tage(heute, v.frist);
@@ -637,7 +639,7 @@
       if (v.ergebnis === 'teilweise') return {gruppe:'handeln', farbe:'gelb', kurz:'Teilweise erledigt', schritt:'Offenen Rest klären', zusatz: z, tipp:an('Ein Teil ist erledigt. Für den Rest {schreibst du|schreiben Sie} erneut.')};
       if (v.antwort_am) return {gruppe:'handeln', farbe:'gelb', kurz:'Antwort erhalten', schritt:'Ergebnis eintragen', zusatz: z, tipp:an('{Wähle|Wählen Sie} bitte noch aus, was die Antwort ergeben hat.')};
       if (r < 0) return {gruppe:'handeln', farbe:'rot', kurz:'Frist abgelaufen', ueber:true, schritt:'Nachfassen', zusatz:'seit ' + (r === -1 ? 'einem Tag' : -r + ' Tagen') + ' ohne Antwort', tipp:'Auf das Schreiben vom ' + de(v.verschickt) + ' ist keine Antwort eingetragen. Die Erinnerung liegt bereit.'};
-      return {gruppe:'laeuft', farbe: r <= 7 ? 'gelb' : 'grau', kurz: r <= 7 ? 'Frist in ' + r + ' Tagen' : 'Läuft', schritt:'Abwarten', zusatz:'Antwort bis ' + de(v.frist), tipp:'Die Antwort wird bis zum ' + de(v.frist) + ' erwartet.'}; }
+      return {gruppe:'laeuft', farbe: r <= 7 ? 'gelb' : 'grau', kurz: r <= 7 ? 'Frist in ' + r + ' Tagen' : 'Läuft', schritt:'Frist', zusatz:de(v.frist), frist:true, tipp:'Die Antwort wird bis zum ' + de(v.frist) + ' erwartet.'}; }
     if (v.ergebnis === 'abgelehnt') return {gruppe:'handeln', farbe:'rot', kurz:'Abgelehnt', schritt:'Begründung verlangen', zusatz: v.antwort_am ? 'Antwort vom ' + de(v.antwort_am) : '', tipp:an('{Prüfe|Prüfen Sie} die Begründung. Mögliche nächste Schritte sind die Nachfrage nach Begründung und Nachweisen oder eine Beschwerde bei der Datenschutz-Aufsichtsbehörde, bei der SCHUFA auch deren Schlichtungsstelle (Ombudsmann).')};
     if (v.ergebnis === 'rueckfrage') return {gruppe:'handeln', farbe:'gelb', kurz:'Rückfrage', schritt:'Unterlagen nachreichen', zusatz: v.antwort_am ? 'Antwort vom ' + de(v.antwort_am) : '', tipp:an('Die Gegenseite hat nachgefragt. {Reich|Reichen Sie} fehlende Angaben oder Belege nach.')};
     if (v.ergebnis === 'teilweise') return {gruppe:'handeln', farbe:'gelb', kurz:'Teilweise erledigt', schritt:'Offenen Rest verlangen', zusatz: v.antwort_am ? 'Antwort vom ' + de(v.antwort_am) : '', tipp:an('Für den offenen Rest {schreibst du|schreiben Sie} erneut und {verweist|verweisen} auf die erste Antwort.')};
@@ -1099,7 +1101,7 @@
           el('td', {}, knopf, el('small', {text: [f.gegenueber ? (f.bereich === 'inkasso' ? '' : 'an ') + f.gegenueber : '', az ? 'Az. ' + az : '', start ? 'seit ' + de(start) : '', n === 1 ? '1 Schritt' : n + ' Schritte'].filter(Boolean).join(' · ')})),
           el('td', {'data-t': 'Bereich'}, el('span', {klasse: 'bereich' + (f.bereich === 'inkasso' ? ' ink' : ''), text: BEREICH[f.bereich] || f.bereich})),
           el('td', {'data-t': 'Stand'}, el('span', {klasse: 'pille ' + s.farbe, text: s.kurz}), (n2 => n2 ? el('small', {klasse: 'unst', text: n2 === 1 ? '1 Hinweis' : n2 + ' Hinweise'}) : null)(alleHinweise(f).length)),
-          el('td', {'data-t': 'Nächster Schritt'}, s.schritt, s.zusatz ? el('small', {text: s.zusatz}) : null));
+          el('td', {'data-t': 'Nächster Schritt'}, s.schritt, s.zusatz ? el('small', s.frist ? {klasse: 'frist-rot', text: s.zusatz} : {text: s.zusatz}) : null));
         tr.addEventListener('click', () => { fallOffen = offen ? 0 : f.id; fallForm = false; fallBrief = -1; fallAuf = ''; zeichneAkte(); if (!offen){ $('fall').scrollIntoView({block: 'nearest', behavior: 'smooth'}); const h = $('fall-titel'); if (h) h.focus({preventScroll: true}); } });
         tb.append(tr); });
       $('akte-tabelle').append(tab);
@@ -1269,7 +1271,7 @@
       punkte.push([e.datum, zeileS(ARTNAME[e.art], e.art === 'zahlung' ? 'geld' : e.art === 'ausgang' ? 'ich' : e.art === 'gericht' ? 'rot-art' : '', titel, de(e.datum), text, [...(zuSchritt.get(e.id) || []), z2, halter, schauE]), bSym]); });
     punkte.sort((a, b) => a[0].localeCompare(b[0]));
     const liste = el('ol', {klasse: 'schritte'}, ...punkte.map((pk, i) => el('li', {}, el('div', {klasse: 'links'}, el('span', {klasse: 'nr', text: String(i + 1)}), el('span', {klasse: 'art ' + pk[1].klasse, text: pk[1].art}), pk[2] || null), pk[1].inhalt)));
-    liste.append(el('li', {}, el('div', {klasse: 'links'}, el('span', {klasse: 'nr ' + (f.abgeschlossen ? 'gut' : 'kommt'), text: f.abgeschlossen ? '✓' : String(punkte.length + 1)})), el('div', {}, el('div', {klasse: 'was leise-t', text: f.abgeschlossen ? 'Fall abgeschlossen' : 'Als Nächstes: ' + s.schritt + (s.zusatz ? ', ' + s.zusatz : '')}))));
+    liste.append(el('li', {}, el('div', {klasse: 'links'}, el('span', {klasse: 'nr ' + (f.abgeschlossen ? 'gut' : 'kommt'), text: f.abgeschlossen ? '✓' : String(punkte.length + 1)})), el('div', {}, el('div', {klasse: 'was leise-t', text: f.abgeschlossen ? 'Fall abgeschlossen' : 'Als Nächstes: ' + (s.frist ? 'Antwort abwarten, Frist ' + s.zusatz : s.schritt + (s.zusatz ? ', ' + s.zusatz : ''))}))));
     const dp = doppelteIn(f);
     if (dp.length){ const bD = el('button', {type: 'button', klasse: 'zweit', text: dp.length === 1 ? 'Den doppelten Schritt entfernen' : 'Die ' + dp.length + ' doppelten Schritte entfernen'});
       bD.addEventListener('click', async () => { bD.disabled = true; let a = null; for (const e of dp){ const r = await ruf('akte', {aktion: 'eintrag_loeschen', eintrag: e.id}); if (r.ok) a = r; } if (a) fertig(a, 'Die doppelten Schritte sind entfernt.'); });
