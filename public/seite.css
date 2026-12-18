@@ -524,5 +524,5 @@ ol.wege>li span.erledigt-zeile.spaet{color:var(--rot)}
 .ich-wort{font:600 10px var(--body);letter-spacing:.04em;color:#fff;background:none;border:0;padding:0;cursor:pointer;white-space:nowrap}
 .ich-menue{top:64px}
 .ich-menue a small{float:right;color:var(--muted);font-size:12px;margin-left:12px}
-@media (max-width:480px){.reiter{flex-wrap:nowrap;justify-content:space-between;gap:0}.reiter a{padding:7px 4px;font-size:12.5px}}
-@media (max-width:359px){.reiter{flex-wrap:wrap;justify-content:flex-start}}
+@media (max-width:480px){.reiter{flex-wrap:nowrap;justify-content:space-between;gap:0}.reiter a{padding:7px 3px;font-size:12px}}
+@media (max-width:384px){.reiter{flex-wrap:wrap;justify-content:flex-start;gap:0 6px}}
