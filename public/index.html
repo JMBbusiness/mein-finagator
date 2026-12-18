@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein FinaGator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=b097d2dd11">
+<link rel="stylesheet" href="/seite.css?v=b3fc212204">
 </head>
 <body>
 <main>
@@ -1107,6 +1107,7 @@
     if (!ich.mitglied) return;
     $('akte-text').hidden = akte.length > 0;
     // Neuer Fall: entsteht aus dem ersten Beleg. Ohne Beleg genügt ein Name.
+    $('akte').classList.remove('mit-liste');
     { const auf = el('button', {type: 'button', id: 'akte-neu-knopf', text: 'Neuer Fall', 'aria-expanded': String(akteNeu)}), liest = schlange && schlange.fall === 0;
       const wahl = el('input', {type: 'file', id: 'nf-datei', accept: 'application/pdf,image/jpeg,image/png,message/rfc822,.eml,.docx', multiple: '', hidden: ''});
       wahl.addEventListener('change', () => { const d = [...wahl.files]; wahl.value = ''; belegeDazu(d, 0); });
@@ -1160,6 +1161,8 @@
     else {
       const kopf = el('tr', {}, ...['Fall', 'Bereich', 'Stand', 'Nächster Schritt'].map(t => el('th', {scope: 'col', text: t})));
       const tab = el('table', {klasse: 'faelle'}, el('thead', {}, kopf)), tb = el('tbody'); tab.append(tb);
+      // Kleiner Knopf „Neuer Fall“ in der Kopfzeile neben „Fall“; er klappt dasselbe Feld auf wie der Knopf oben, der dann entfällt
+      { const bNeu = el('button', {type: 'button', klasse: 'th-neu', text: '＋ Neuer Fall'}); bNeu.addEventListener('click', () => { $('akte-neu-knopf').click(); if (akteNeu) $('akte-neu').scrollIntoView({block: 'nearest', behavior: 'smooth'}); }); kopf.firstChild.append(bNeu); $('akte').classList.add('mit-liste'); }
       sicht.forEach(f => { const s = st.get(f.id), offen = f.id === fallOffen, n = f.briefe.length + f.eintraege.length, start = beginn(f), az = azFall(f)[0];
         const knopf = el('button', {type: 'button', klasse: 'fallwahl', 'aria-expanded': String(offen)}, el('span', {klasse: 'fallnr', text: 'Fall ' + f.nr}), f.titel);
         const tr = el('tr', {klasse: 'k-' + s.farbe + (offen ? ' gewaehlt' : '')},
