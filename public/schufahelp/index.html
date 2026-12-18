@@ -344,10 +344,11 @@ function bewerte(e, alle, heute){
     }
   } else if (e.typ==='offen'){
     const m = e.melde;
-    if (!meldeFertig(m)) r={farbe:'grau', termin:null, kurz:'erst fünf Fragen beantworten', frage:true, text:'Für offene Forderungen gibt es kein Löschdatum. Die Frist beginnt erst mit der Zahlung. Mit fünf kurzen Fragen {prüfst du|prüfen Sie}, ob die Forderung überhaupt gemeldet werden durfte.'};
+    if (e.bezahlt) r={farbe:'gelb', termin:null, kurz:'Erledigung nachmelden', text:'{Du hast|Sie haben} angegeben, dass die Forderung inzwischen bezahlt ist. In der Auskunft steht sie noch als offen. Mit dem Erledigungsvermerk beginnt die Löschfrist zu laufen.', brief:'S4 Erledigung nachmelden'};
+    else if (!meldeFertig(m)) r={farbe:'grau', termin:null, kurz:'erst fünf Fragen beantworten', frage:true, text:'Für offene Forderungen gibt es kein Löschdatum. Die Frist beginnt erst mit der Zahlung. Mit fünf kurzen Fragen {prüfst du|prüfen Sie}, ob die Forderung überhaupt gemeldet werden durfte.'};
     else if (meldeZweifel(m)) r={farbe:'rot', termin:null, kurz:'Meldung zweifelhaft', frage:true, text:'Nach {deinen|Ihren} Antworten fehlt eine Voraussetzung für die Meldung. Dann kommt es auf keine Frist an.', brief: m.bestritten ? 'S5 Bestrittene Forderung einschränken lassen' : 'S2 Falsche Daten berichtigen lassen',
       grund:'Die Voraussetzungen für die Meldung dieser Forderung lagen nicht vor. Es gibt weder einen Titel noch ein Anerkenntnis' + (m.mahnung ? '' : ', und ich habe vor der Meldung keine zwei schriftlichen Mahnungen mit Hinweis auf die Meldung erhalten') + (m.bestritten ? '. Ich habe der Forderung widersprochen' : '') + '. Ich verlange deshalb die Löschung des Eintrags.'};
-    else r={farbe:'grau', termin:null, kurz:'Frist beginnt mit der Zahlung', frage:true, text:'Nach {deinen|Ihren} Antworten durfte die Forderung gemeldet werden. Ein Löschdatum gibt es erst nach der Zahlung: dann drei Jahre, bei Zahlung binnen 100 Tagen nach der Meldung 18 Monate.', brief:'S4 Erledigung nachmelden, sobald bezahlt ist'};
+    else r={farbe:'grau', termin:null, kurz:'Frist beginnt mit der Zahlung', frage:true, text:'Nach {deinen|Ihren} Antworten durfte die Forderung gemeldet werden. Ein Löschdatum gibt es erst nach der Zahlung: dann drei Jahre, bei Zahlung binnen 100 Tagen nach der Meldung 18 Monate. Ist die Forderung schon bezahlt, {trag|tragen Sie} das über „Bearbeiten“ ein.'};
   } else if (e.typ==='rsb'){
     const ende = plusMonate(e.stichtag,6);
     r = heute>=ende ? {farbe:'rot', termin:ende, text:'Die Frist von sechs Monaten nach der Restschuldbefreiung ist nach {deinen|Ihren} Angaben abgelaufen. Das gilt auch für die davon umfassten Forderungen.', brief:S3}
@@ -441,14 +442,15 @@ if (typeof document !== 'undefined'){
     $('l-inso').hidden = artWahl()!=='insog';
     $('l-meldung').hidden = !t.t1; if (t.t1) $('t-meldung').textContent = t.t1;
     $('l-stichtag').hidden = !t.t2; if (t.t2) $('t-stichtag').textContent = t.t2;
-    $('l-bezahlt').hidden = typ!=='sv';
+    $('l-bezahlt').hidden = typ!=='sv' && typ!=='offen';
+    $('l-bezahlt').lastChild.textContent = typ==='offen' ? ' Die Forderung ist inzwischen vollständig bezahlt.' : ' Der Gläubiger ist inzwischen vollständig bezahlt.';
     $('l-bestritten').hidden = !t.negativ; $('l-teil').hidden = !t.negativ;
   }
   function ausFormular(){
     const typ = formTyp(), t = TYPEN[typ], m = $('f-meldung').value, s = $('f-stichtag').value;
     if ((t.t1 && !m) || (t.t2 && !s)) return {fehler:'{Trag|Tragen Sie} bitte das Datum ein. Es steht in der Datenkopie.', leer:true};
     const e = {typ, partner:$('f-partner').value.trim(), meldung: t.t1 ? datum(m) : null, stichtag: t.t2 ? datum(s) : null,
-      bezahlt:$('f-bezahlt').checked && typ==='sv', bestritten:$('f-bestritten').checked && !!t.negativ, teil:$('f-teil').checked && !!t.negativ, falsch:$('f-falsch').checked, unbekannt:$('f-unbekannt').checked};
+      bezahlt:$('f-bezahlt').checked && (typ==='sv' || typ==='offen'), bestritten:$('f-bestritten').checked && !!t.negativ, teil:$('f-teil').checked && !!t.negativ, falsch:$('f-falsch').checked, unbekannt:$('f-unbekannt').checked};
     if (bearbeitet && bearbeitet.melde && typ==='offen') e.melde = bearbeitet.melde;
     if (e.meldung && e.stichtag && e.stichtag < e.meldung) return {fehler:'Die Zahlung liegt vor der Meldung. {Prüfe|Prüfen Sie} bitte die beiden Daten.'};
     if ((e.meldung||e.stichtag) > heute) return {fehler:'Das Datum liegt in der Zukunft. {Prüfe|Prüfen Sie} bitte die Eingabe.'};

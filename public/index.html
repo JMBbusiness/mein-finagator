@@ -496,7 +496,8 @@
     const blatt = (empf, betreff, absaetze) => [{text: absender}, {text: empf}, {art:'rechts', text: (bd.ort || '[Ort]') + ', ' + heute.toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric'})},
       {art:'betreff', text: betreff}, {text: 'Sehr geehrte Damen und Herren,'}].concat(absaetze.map(t => ({text: t})), [{text: 'Mit freundlichen Grüßen'}, {text: '\n' + name}]);
     const alle = (check.ergebnis || []).map((r, i) => ({r, e: check.eintraege[i] || {}})).filter(x => x.r.brief);
-    const art = code => alle.filter(x => x.r.brief.startsWith(code));
+    // Erledigung nachmelden nur, wenn die Zahlung angegeben ist: ältere gespeicherte Checks boten den Brief auch bei offenen Forderungen an.
+    const art = code => alle.filter(x => x.r.brief.startsWith(code) && !(code === 'S4' && x.e && x.e.typ === 'offen' && !x.e.bezahlt));
     const liste = (xs, zusatz) => xs.map((x, i) => (xs.length > 1 ? (i + 1) + '. ' : '') + (x.r.zeile || x.r.partner) + (zusatz ? '\n' + zusatz(x) : '')).join('\n\n');
     const mz = (xs, ein, mehr) => xs.length === 1 ? ein : mehr;
     const aus = [];
