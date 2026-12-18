@@ -554,3 +554,11 @@ ol.wege>li span.erledigt-zeile.spaet{color:var(--rot)}
 .schufa-zeile:hover{text-decoration:underline}
 .liegt{font-size:12.5px;color:var(--head);font-weight:600}
 #c-liste li.markiert{outline:2px solid var(--rot);outline-offset:4px;border-radius:6px;background:var(--rot-bg)}
+
+/* Abgelegten Brief ändern */
+.brief-form{display:flex;flex-direction:column;gap:10px;margin-top:8px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--fuss)}
+.brief-form[hidden]{display:none}
+.brief-form .raster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.brief-form label.f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+.brief-form input,.brief-form textarea{font:400 14px var(--body);color:var(--ink);background:var(--feld);border:1px solid var(--feld-rand);border-radius:6px;padding:7px 10px;width:100%;box-sizing:border-box}
+@media (max-width:520px){.brief-form .raster{grid-template-columns:1fr}}

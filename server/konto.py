@@ -924,6 +924,19 @@ class Dienst(BaseHTTPRequestHandler):
             v.execute('INSERT INTO akte(konto_id, fall_id, titel, kurz, empfaenger, text, verschickt, art, frist, angelegt) VALUES(?,?,?,?,?,?,?,?,?,?)',
                       (k['id'], fid, titel, str(d.get('kurz', ''))[:60], empf, str(d.get('text', ''))[:20000], verschickt,
                        str(d.get('art', ''))[:40], (tag(d.get('frist')) if tag(d.get('frist')) > verschickt else '') or self.plus_monat(verschickt), int(time.time())))
+        elif aktion in ('brief_aendern', 'brief_loeschen'):
+            # Einen eigenen, schon abgelegten Brief berichtigen: Versanddatum, Frist, Bezeichnung, Empfänger, Text
+            z = v.execute('SELECT * FROM akte WHERE id=? AND konto_id=?', (ganz(d.get('brief')), k['id'])).fetchone()
+            if not z: return self.antwort(404, {'fehler': 'keins'})
+            if aktion == 'brief_loeschen':
+                v.execute('DELETE FROM akte WHERE id=?', (z['id'],))
+            else:
+                verschickt = tag(d.get('verschickt')) or z['verschickt']; frist = tag(d.get('frist')) or z['frist']
+                if frist < verschickt: return self.antwort(400, {'fehler': 'angaben'})
+                kurz = str(d.get('kurz', z['kurz'])).strip()[:60] or z['kurz']; empf = str(d.get('empfaenger', z['empfaenger'])).strip()[:200] or z['empfaenger']
+                text = str(d['text'])[:20000] if isinstance(d.get('text'), str) and d['text'].strip() else z['text']
+                v.execute('UPDATE akte SET verschickt=?, frist=?, kurz=?, empfaenger=?, text=?, erinnert=? WHERE id=?',
+                          (verschickt, frist, kurz, empf, text, z['erinnert'] if frist == z['frist'] else 0, z['id']))
         elif aktion in ('aendern', 'loeschen'):
             if not fall: return self.antwort(404, {'fehler': 'keins'})
             if aktion == 'loeschen':

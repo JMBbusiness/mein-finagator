@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein FinaGator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=5009a61255">
+<link rel="stylesheet" href="/seite.css?v=aa4c69e114">
 </head>
 <body>
 <main>
@@ -1294,7 +1294,21 @@
     const zeileS = (art, klasse, titel, datum, text, rest) => ({art, klasse, inhalt: el('div', {}, el('div', {klasse: 'wann', text: datum}), el('div', {klasse: 'was', text: titel}), text ? el('div', {klasse: 'zeile', text}) : null, ...rest)});
     f.briefe.forEach(b => { const schauB = el('div', {hidden: ''}), auf = el('button', {type: 'button', klasse: 'leise', text: 'Brief ansehen', 'aria-expanded': 'false'});
       auf.addEventListener('click', () => { schauB.hidden = !schauB.hidden; auf.setAttribute('aria-expanded', String(!schauB.hidden)); auf.textContent = schauB.hidden ? 'Brief ansehen' : 'Brief schließen'; if (!schauB.hidden && !schauB.firstChild) schauB.append(blattAus(b.text.split('\n\n'))); });
-      punkte.push([b.verschickt, zeileS('Mein Brief', 'ich', (b.kurz || b.titel).replace(/^S\d /, ''), de(b.verschickt), 'an ' + b.empfaenger + ' · ' + (b.ergebnis ? 'Antwort: ' + ERG[b.ergebnis] : b.antwort_am ? 'Antwort am ' + de(b.antwort_am) : b.frist < heute ? 'keine Antwort bis ' + de(b.frist) : 'Antwort erbeten bis ' + de(b.frist)), [el('div', {klasse: 'zeile2'}, auf), schauB]), null]); });
+      // Ändern: Versanddatum, Frist, Bezeichnung, Empfänger und Text des abgelegten Briefs
+      const formB = el('form', {klasse: 'brief-form', hidden: '', novalidate: ''}), bA = el('button', {type: 'button', klasse: 'leise', text: 'Ändern'}), bWeg = el('button', {type: 'button', klasse: 'leise', text: 'Entfernen'}), zeileB = el('div', {klasse: 'zeile2'}, auf, bA, bWeg);
+      bA.addEventListener('click', () => { formB.hidden = !formB.hidden; if (formB.hidden || formB.firstChild) return;
+        const feld = (titel, eing) => el('label', {klasse: 'f'}, el('span', {text: titel}), eing);
+        const iV = el('input', {type: 'date', value: b.verschickt, max: isoHeute()}), iF = el('input', {type: 'date', value: b.frist}), iK = el('input', {type: 'text', value: b.kurz || b.titel, maxlength: '60'}), iE = el('input', {type: 'text', value: b.empfaenger, maxlength: '200'}), iT = el('textarea', {rows: '10'}), mB = el('p', {klasse: 'status', role: 'status'});
+        iT.value = b.text;
+        formB.append(el('div', {klasse: 'raster'}, feld('Verschickt am', iV), feld('Antwort erwartet bis', iF), feld('Bezeichnung', iK), feld('Empfänger', iE)), feld(an('Text des Briefs, so wie {du ihn verschickt hast|Sie ihn verschickt haben}'), iT),
+          el('div', {klasse: 'zeile2'}, el('button', {type: 'submit', text: 'Speichern'}), (() => { const x = el('button', {type: 'button', klasse: 'zweit', text: 'Abbrechen'}); x.addEventListener('click', () => { formB.hidden = true; }); return x; })(), mB));
+        formB.addEventListener('submit', async ev => { ev.preventDefault();
+          if (!iV.value || !iF.value) return void (mB.textContent = an('{Trag|Tragen Sie} bitte beide Daten ein.'));
+          if (iF.value < iV.value) return void (mB.textContent = 'Die Frist kann nicht vor dem Versand liegen.');
+          const a = await ruf('akte', {aktion: 'brief_aendern', brief: b.id, verschickt: iV.value, frist: iF.value, kurz: iK.value, empfaenger: iE.value, text: iT.value});
+          if (!a.ok) return void (mB.textContent = akteFehler(a)); fertig(a, 'Der Brief ist geändert. Die Frist läuft jetzt bis ' + de(iF.value) + '.'); }); });
+      let sicherB = false; bWeg.addEventListener('click', async () => { if (!sicherB){ sicherB = true; bWeg.textContent = 'Wirklich entfernen'; return; } const a = await ruf('akte', {aktion: 'brief_loeschen', brief: b.id}); if (a.ok) fertig(a, 'Der Brief ist aus dem Fall entfernt.'); });
+      punkte.push([b.verschickt, zeileS('Mein Brief', 'ich', (b.kurz || b.titel).replace(/^S\d /, ''), de(b.verschickt), 'an ' + b.empfaenger + ' · ' + (b.ergebnis ? 'Antwort: ' + ERG[b.ergebnis] : b.antwort_am ? 'Antwort am ' + de(b.antwort_am) : b.frist < heute ? 'keine Antwort bis ' + de(b.frist) : 'Antwort erbeten bis ' + de(b.frist)), [zeileB, schauB, formB]), null]); });
     f.eintraege.forEach(e => { const z2 = el('div', {klasse: 'zeile2'}), da = belegZu(e), halter = el('div');
       const titel = e.art === 'rechnung' ? (e.von || 'Rechnung') : e.art === 'nachweis' ? (e.titel || 'Nachweis') + (e.von ? ' · ' + e.von : '') : e.art === 'zahlung' ? euro(e.betrag || 0) + ' bezahlt' : (e.titel || 'Brief') + (e.art !== 'ausgang' && e.von ? ' von ' + e.von : '');
       const text = (e.art === 'rechnung' ? [e.betrag ? euro(e.betrag) : '', e.rechnung ? 'Rechnung ' + e.rechnung : '', e.frist ? 'zahlbar bis ' + de(e.frist) : '']
