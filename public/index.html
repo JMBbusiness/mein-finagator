@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein FinaGator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=85c0109dfd">
+<link rel="stylesheet" href="/seite.css?v=a1f6e43ebf">
 </head>
 <body>
 <main>
@@ -237,6 +237,11 @@
       </div>
       <div class="aktionen"><p class="status" id="d-status" role="status"></p><button type="submit">Speichern</button></div>
     </form>
+  </section>
+  <section id="darstellung"><h2>Darstellung</h2>
+    <div class="inhalt"><p class="klein" data-t="Hell oder dunkel. Die Wahl gilt für dieses Gerät."></p>
+      <div class="wahl3" role="group" aria-label="Darstellung"><button type="button" class="zweit" data-ansicht="auto">Wie das Gerät</button><button type="button" class="zweit" data-ansicht="light">Hell</button><button type="button" class="zweit" data-ansicht="dark">Dunkel</button></div>
+    </div>
   </section>
   <section><h2>E-Mail-Adresse</h2>
     <form id="e-form" novalidate>
@@ -1517,6 +1522,12 @@
     if (!a.ok) return void ($('n-status').textContent = fehler(a));
     ich = a.d; fuelle(); $('n-status').textContent = 'Gespeichert.';
   });
+  // Darstellung hell oder dunkel, je Gerät
+  const ansichtZeigen = () => { let v = null; try { v = localStorage.getItem('fn-ansicht'); } catch(e){} if (v !== 'light' && v !== 'dark') v = 'auto';
+    if (v === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = v;
+    document.querySelectorAll('[data-ansicht]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ansicht === v))); };
+  document.querySelectorAll('[data-ansicht]').forEach(b => b.addEventListener('click', () => { try { localStorage.setItem('fn-ansicht', b.dataset.ansicht); } catch(e){} ansichtZeigen(); }));
+  ansichtZeigen();
   $('d-form').addEventListener('submit', async ev => {
     ev.preventDefault(); const wahl = document.querySelector('input[name="d-anrede"]:checked');
     let a = await ruf('daten', {vorname: $('d-vor').value, nachname: $('d-nach').value, anrede: wahl ? wahl.value : ''});

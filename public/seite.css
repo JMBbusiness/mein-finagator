@@ -539,3 +539,7 @@ ol.wege>li span.erledigt-zeile.spaet{color:var(--rot)}
 .tag.null i{background:var(--line)}
 .tag span{font-size:10px;color:var(--muted);white-space:nowrap}
 @media (max-width:640px){.kzahlen{grid-template-columns:repeat(3,1fr)}.tag span{font-size:8.5px}}
+
+/* Mein Konto: Darstellung */
+.wahl3{display:flex;gap:6px;flex-wrap:wrap}
+.wahl3 button[aria-pressed="true"]{background:var(--knopf);color:var(--knopf-ink)}
