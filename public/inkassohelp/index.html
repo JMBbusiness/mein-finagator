@@ -3,28 +3,400 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Inkasso-Check · InkassoHelp</title>
+<title>INKASSO-Check: Ist die Forderung berechtigt, stimmen die Kosten? · InkassoHelp</title>
+<meta name="description" content="Kostenloser INKASSO-Check: Inkasso-Schreiben hochladen oder Angaben eintippen. Der Check zeigt, was zu tun ist, bis wann, und ob die Kosten im üblichen Rahmen liegen.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=2590451887">
-
+<link rel="stylesheet" href="/seite.css?v=49029ddcd6">
+<style>
+body:not([data-frei]) .gruppe-anrede{display:none}
+.check{display:flex;flex-direction:column;gap:16px}
+.einleitung{margin:0;font-size:13px;color:var(--muted)}
+#konto-leiste{margin:0;font-size:12.5px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;color:var(--muted)}
+/* Formulare */
+.check :not(.wahl)>label:not(.haken){display:flex;flex-direction:column;gap:4px;font:600 11.5px/16px var(--body);color:var(--muted)}
+.check input[type=text],.check input[type=email],.check input[type=date],.check select{font:400 13.5px var(--body);height:32px;padding:0 9px;border:1px solid var(--feld-rand);border-radius:6px;background:var(--feld);color:var(--ink);width:100%;min-width:0}
+.check input:focus-visible,.check select:focus-visible{outline:2px solid var(--knopf);outline-offset:0;border-color:var(--knopf)}
+@media (max-width:540px){.check input[type=text],.check input[type=email],.check input[type=date],.check select{font-size:16px;height:40px}}
+.check input[type=file]{font:400 13px var(--body);color:var(--ink);max-width:100%}
+.haken{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.45}
+.haken input{margin:3px 0 0;flex:none}
+.zeile{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+@media (max-width:540px){.zeile{grid-template-columns:1fr}}
+.fehler{color:var(--rot);font-size:12.5px;margin:0 auto 0 0;text-align:left}
+.fehler:empty{display:none}
+/* Hochladen */
+.dateien{list-style:none;margin:0;padding:0!important;display:flex;flex-direction:column;gap:6px}
+.dateien:empty{display:none}
+.dateien li{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:6px;padding:5px 6px 5px 10px;font-size:13px}
+.dateien span{overflow-wrap:anywhere}
+.dateien button,.eintrag button{font-size:12px;padding:4px 10px;flex:none}
+.warten{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:6px;padding:10px 12px;background:var(--fuss)}
+.warten p{margin:0}
+.rad{width:28px;height:28px;flex:none;border-radius:50%;border:3px solid var(--line);border-top-color:var(--gold);animation:dreh 1s linear infinite}
+@keyframes dreh{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.rad{border-top-color:var(--line);border-style:dashed}}
+#lese-status{font-weight:600;font-size:13px}
+#lese-status:empty{display:none}
+/* Drei Wege */
+.wege{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media (max-width:760px){.wege{grid-template-columns:1fr}}
+.weg{border-top:3px solid var(--gold);padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.weg .stich{margin:0;font:700 10.5px var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--gelb)}
+.weg h2{border:0;padding:0;font-size:16px}
+.weg p{margin:0;font-size:13px}
+.weg button{margin-top:auto;align-self:flex-start}
+.weg[data-an="1"]{outline:2px solid var(--knopf);outline-offset:-2px}
+/* Selbst eingeben */
+.arten{display:flex;flex-direction:column;border:1px solid var(--feld-rand);border-radius:8px;overflow:hidden;background:var(--feld)}
+.arten label{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);font:400 13.5px/1.3 var(--body)!important;color:var(--ink)!important;cursor:pointer}
+.arten label:last-child{border-bottom:0}
+.arten label:has(input:checked){background:var(--grau-bg);font-weight:700!important;color:var(--head)!important}
+.arten input{margin:0;flex:none}
+.etikett2{font:600 11.5px/16px var(--body);color:var(--muted);margin:0}
+.sofort{display:flex;gap:12px;align-items:center;border-radius:10px;padding:10px 12px;font-size:13.5px;background:var(--grau-bg)}
+.sofort.rot{background:var(--rot-bg)}.sofort.gelb{background:var(--gelb-bg)}.sofort.gruen{background:var(--gruen-bg)}
+.sofort p{margin:0}.sofort b{color:var(--head);font-size:16px}
+.amp{flex:none;display:block}
+details.mehr summary{cursor:pointer;font-size:13px;color:var(--muted)}
+details.mehr[open] summary{margin-bottom:8px}
+details.mehr{display:flex;flex-direction:column;gap:8px}
+/* Datenkopie anfordern */
+.blatt{white-space:pre-wrap;font:400 13px/1.5 var(--body);border:1px solid var(--line);border-radius:6px;padding:12px 14px;background:var(--feld);margin:0;overflow-wrap:anywhere}
+/* Fristenkalender */
+#gruss{font-weight:600;color:var(--head)}
+.gesamt{display:flex;gap:16px;align-items:center}
+.gesamt p{margin:0;font-size:13.5px}
+.gesamt b{display:block;font-size:17px;color:var(--head);margin-bottom:2px}
+.tor{border-top:1px solid var(--line)}
+.liste{list-style:none;margin:0;padding:0!important;display:flex;flex-direction:column;gap:10px}
+.eintrag{border:1px solid var(--line);border-radius:10px;font-size:13.5px;overflow:hidden;background:var(--paper)}
+.eintrag .o{display:grid;grid-template-columns:44px 1fr;gap:14px;align-items:center;padding:12px 14px}
+.eintrag .d{font:700 19px/1.15 var(--body);color:var(--head);font-variant-numeric:tabular-nums}
+.eintrag .st{font-size:12.5px;font-weight:700;margin:1px 0 5px;background:none!important;padding:0!important;border:0!important}
+.st.rot{color:var(--rot)}.st.gelb{color:var(--gelb)}.st.gruen{color:var(--gruen)}.st.grau{color:var(--grau)}
+.eintrag .w{font-weight:650;color:var(--head)}
+.eintrag .a{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.eintrag .u{border-top:1px solid var(--line);padding:10px 14px;display:flex;flex-direction:column;gap:8px}
+.eintrag .u p{margin:0;font-size:12.5px}
+.eintrag .u .haupt{width:100%;text-align:center;padding:8px 10px;font-size:13px}
+.eintrag .u a.haupt{display:block;text-decoration:none;border-radius:6px;border:1px solid var(--knopf);color:var(--head);font-weight:600}
+.eintrag .neben{display:flex;gap:14px;justify-content:flex-end}
+.eintrag .neben button{background:none;border:0;padding:0;font:400 12px var(--body);color:var(--muted);text-decoration:underline;cursor:pointer}
+.pruefen{font:600 11px var(--body);color:var(--gelb);background:var(--gelb-bg);border-radius:4px;padding:1px 7px;white-space:nowrap;margin-left:6px}
+.jn{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+.jn:last-of-type{border-bottom:0}
+.jn span{flex:1}
+.jn div{display:flex;gap:4px;flex:none}
+.jn button{font:600 12px var(--body);padding:4px 11px;background:transparent;color:var(--muted);border-color:var(--feld-rand)}
+.jn button[aria-pressed="true"]{background:var(--knopf);border-color:var(--knopf);color:var(--knopf-ink)}
+/* Fußzeile */
+.schalter{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--muted)}
+.gruppe{display:flex;align-items:center;gap:4px}
+.gruppe span{margin-right:2px}
+.gruppe button{font:600 11.5px var(--body);padding:3px 8px;background:transparent;color:var(--muted);border-color:var(--feld-rand)}
+.gruppe button:hover{filter:none;border-color:var(--knopf)}
+.gruppe button[aria-pressed="true"]{background:var(--knopf);border-color:var(--knopf);color:var(--knopf-ink)}
+.zahlen{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+@media (max-width:540px){.zahlen{grid-template-columns:1fr}}
+.fragen{display:flex;flex-direction:column;gap:14px}
+.fragen fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;min-width:0}
+.fragen legend{font:600 13.5px/1.35 var(--body);color:var(--head);padding:0;margin-bottom:6px}
+.eintrag .d{font-size:18px}
+.rechnung{font-size:12.5px;margin:0;display:grid;grid-template-columns:1fr auto;gap:2px 12px;font-variant-numeric:tabular-nums}
+.rechnung dt{color:var(--muted)}.rechnung dd{margin:0;text-align:right}
+</style>
 </head>
 <body>
 <main>
 <header class="kopf">
   <img src="/logo/inkassohelp-emblem-dunkel.svg" alt="InkassoHelp, ein Projekt von Financial Navigator">
-  <div><span class="marke">Financial Navigator · InkassoHelp</span><h1>Der INKASSO-Check</h1></div>
+  <div class="titel"><span class="marke">Financial Navigator · InkassoHelp</span><h1>Der INKASSO-Check</h1></div>
 </header>
-<section><h2>In Vorbereitung</h2><div class="inhalt"><p data-t="Der INKASSO-Check ist noch nicht fertig. Den SCHUFA-Check {kannst du|können Sie} schon ausprobieren."></p>
-  <p><span data-t="Beide Bereiche gehören zusammen: {Hast du|Haben Sie} ein Briefpaket gekauft und {wirst|werden Sie} Mitglied im Financial Navigator, {bekommst du|bekommen Sie} das andere Briefpaket dazu:"></span> zum „<b>SCHUFA-Briefpaket</b>“ das „<b>INKASSO-Briefpaket</b>“, und umgekehrt. Beide liegen dann in derselben Akte.</p>
-  </div><div class="aktionen"><a class="knopf" href="/schufahelp/">Zum SCHUFA-Check</a></div></section>
-<p class="fuss"><a href="/">Startseite</a><a href="/impressum.html">Impressum</a><a href="/datenschutz.html">Datenschutz</a><a href="/hinweise.html">Rechtliche Hinweise</a></p>
+<p class="einleitung" data-t="Post vom Inkassobüro oder von einer Kanzlei? Der kostenlose Check zeigt {dir|Ihnen}, was jetzt zu tun ist, bis wann, und ob die Kosten im üblichen Rahmen liegen."></p>
+
+<p id="konto-leiste" hidden><span id="konto-wer"></span><a href="/#inkasso">Zurück zu Mein Bereich</a></p>
+
+<div class="check">
+<div class="wege" id="wege" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
+  <section class="weg"><p class="stich">Am genauesten</p><h2>Schreiben hochladen</h2><p data-t="PDF oder Foto des Inkasso-Schreibens. Der Check liest Absender, Aktenzeichen, Beträge und Frist aus. {Du prüfst|Sie prüfen} die Angaben danach kurz."></p><button type="button" data-weg="hochladen">Schreiben hochladen</button></section>
+  <section class="weg"><p class="stich">Ohne Hochladen</p><h2>Angaben selbst eintippen</h2><p data-t="{Du tippst|Sie tippen} die wichtigsten Angaben aus dem Schreiben ab: wer schreibt, für wen, welcher Betrag, welche Frist."></p><button type="button" data-weg="angaben">Angaben eintippen</button></section>
+</div>
+
+<section id="hochladen" aria-labelledby="h-hoch" hidden tabindex="-1">
+  <h2 id="h-hoch">Schreiben hochladen</h2>
+  <div class="inhalt">
+    <p data-t="{Lade|Laden Sie} das Schreiben als PDF hoch oder je Seite ein Foto, höchstens 10 Seiten. Die Forderungsaufstellung auf der Rückseite gehört dazu."></p>
+    <ul class="dateien" id="dateien"></ul>
+    <label for="f-datei"><span id="t-datei">Datei oder Fotos auswählen</span>
+      <input id="f-datei" type="file" accept="image/*,application/pdf" multiple>
+    </label>
+    <label class="haken" for="f-ok"><input id="f-ok" type="checkbox"> Ich bin einverstanden, dass die Datei zum Auslesen an unseren Server und von dort an den KI-Dienst der Hetzner Online GmbH in Deutschland übertragen wird. Sie wird nur ausgelesen und danach nicht gespeichert.</label>
+    <div class="warten" id="warten" role="status" hidden><div class="rad" aria-hidden="true"></div><p><strong data-t="{Dein|Ihr} Schreiben wird ausgelesen."></strong><br><span id="warte-zeit">Das dauert meist unter einer Minute.</span></p></div>
+    <p id="lese-status" role="status" aria-live="polite"></p>
+  </div>
+  <div class="aktionen"><button type="button" id="b-lesen">Schreiben auslesen</button></div>
+</section>
+
+<section id="angaben" aria-labelledby="h-ang" hidden tabindex="-1">
+  <h2 id="h-ang">Die Angaben aus dem Schreiben</h2>
+  <form id="formular" novalidate>
+    <div class="inhalt">
+      <p class="klein" id="ang-hinweis" hidden></p>
+      <div class="zahlen">
+        <label for="f-inkasso">Wer schreibt? (Inkassobüro oder Kanzlei)
+          <input id="f-inkasso" type="text" autocomplete="off" placeholder="z. B. Muster Inkasso GmbH"></label>
+        <label for="f-glaeubiger">Für wen? (Gläubiger)
+          <input id="f-glaeubiger" type="text" autocomplete="off" placeholder="z. B. Name des Händlers"></label>
+        <label for="f-az">Aktenzeichen
+          <input id="f-az" type="text" autocomplete="off"></label>
+        <label for="f-datum">Datum des Schreibens
+          <input id="f-datum" type="date"></label>
+        <label for="f-gesamt">Verlangter Gesamtbetrag in €
+          <input id="f-gesamt" type="text" inputmode="decimal" placeholder="z. B. 196,83"></label>
+        <label for="f-haupt">Davon Hauptforderung in €
+          <input id="f-haupt" type="text" inputmode="decimal" placeholder="z. B. 134,25"></label>
+        <label for="f-gebuehr">Inkasso- oder Anwaltsgebühr in € (freiwillig)
+          <input id="f-gebuehr" type="text" inputmode="decimal" placeholder="z. B. 46,35"></label>
+        <label for="f-auslagen">Auslagenpauschale in € (freiwillig)
+          <input id="f-auslagen" type="text" inputmode="decimal" placeholder="z. B. 9,27"></label>
+        <label for="f-frist">Zahlungsfrist bis (freiwillig)
+          <input id="f-frist" type="date"></label>
+        <label for="f-jahr">Aus welchem Jahr stammt die Rechnung? (freiwillig)
+          <input id="f-jahr" type="text" inputmode="numeric" maxlength="4" placeholder="z. B. 2026"></label>
+      </div>
+      <div class="fragen" id="fragen"></div>
+    </div>
+    <div class="aktionen"><p class="fehler" id="f-fehler" role="alert"></p><button type="submit">Check auswerten</button></div>
+  </form>
+</section>
+
+<section id="ergebnis" aria-labelledby="h-erg" hidden tabindex="-1">
+  <h2 id="h-erg" data-t="{Dein|Ihr} Ergebnis"></h2>
+  <div class="inhalt">
+    <div class="gesamt" id="gesamt" aria-live="polite"></div>
+    <ul class="liste" id="liste"></ul>
+    <p class="klein">Ausgewertet nach festen Regeln aus den eingetragenen Angaben, Gebühren nach der Tabelle des RVG, Stand <span id="stand"></span>. Keine Rechtsberatung, keine Prüfung des Einzelfalls. <a href="/hinweise.html">Rechtliche Hinweise</a></p>
+  </div>
+</section>
+
+<section id="paket" aria-labelledby="h-paket" hidden tabindex="-1">
+  <h2 id="h-paket">Die passenden Briefe</h2>
+  <div class="inhalt">
+    <p id="paket-text"></p>
+    <ul id="briefe"></ul>
+    <p class="klein" id="paket-zugang"></p>
+  </div>
+  <div class="aktionen"><p class="status" id="akte-status" role="status"></p><a class="knopf zweit" id="b-mehr" href="/">Anmelden</a><button type="button" id="b-akte" hidden>Als Fall in „Meine Akte“ legen</button></div>
+</section>
+</div>
+<p class="fuss"><a href="/">Startseite</a><a href="/schufahelp/">SCHUFA-Check</a><a href="/impressum.html">Impressum</a><a href="/datenschutz.html">Datenschutz</a><a href="/hinweise.html">Rechtliche Hinweise</a></p>
 </main>
 <script>
-(function(){
-  var a=null,v=null; try{a=localStorage.getItem('fn-anrede');v=localStorage.getItem('fn-ansicht');}catch(e){}
-  if(v==='light'||v==='dark') document.documentElement.dataset.theme=v;
-  document.querySelectorAll('[data-t]').forEach(function(el){ el.textContent=el.dataset.t.replace(/\{([^|{}]*)\|([^|{}]*)\}/g,function(m,du,sie){return a==='du'?du:sie;}); });
-})();
+const STAND = '18.12.2026';
+const FRAGEN = [
+  ['kennen', '{Kennst du|Kennen Sie} die Forderung?', [['ja','Ja, die Forderung stimmt'],['hoehe','Ja, aber der Betrag stimmt nicht'],['nein','Nein, ich kenne sie nicht oder habe nichts bestellt'],['bezahlt','Ich habe schon bezahlt']]],
+  ['titel', 'Gibt es schon Post vom Gericht?', [['nein','Nein'],['mb','Ja, einen Mahnbescheid (gelber Umschlag)'],['vb','Ja, einen Vollstreckungsbescheid oder ein Urteil']]],
+  ['mahnung', 'Hat der Gläubiger {dich|Sie} vorher selbst gemahnt?', [['ja','Ja'],['nein','Nein'],['unklar','Weiß ich nicht']]],
+  ['erstes', 'Ist das das erste Schreiben des Inkassobüros oder der Kanzlei?', [['ja','Ja'],['nein','Nein, es gab schon mehrere']]]
+];
+function datum(s){ const [j,m,t] = s.split('-').map(Number); return new Date(j, m-1, t, 12); }
+function zeig(d){ return d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'}); }
+function euro(c){ return (c/100).toLocaleString('de-DE',{minimumFractionDigits:2, maximumFractionDigits:2}) + ' €'; }
+function cent(s){ const t = String(s == null ? '' : s).replace(/[€\s]/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'); if (!t || !/^\d+(\.\d{1,2})?$/.test(t)) return null; return Math.round(parseFloat(t)*100); }
+// Volle Gebühr nach § 13 RVG (Fassung ab 01.06.2025), Beträge in Cent
+function volleGebuehr(wertCent, kleinUnbestritten){
+  const w = wertCent/100; if (kleinUnbestritten && w<=50) return 3150; if (w<=500) return 5150;
+  let g = 5150, ab = 500;
+  for (const [bis, schritt, plus] of [[2000,500,4150],[10000,1000,5950],[25000,3000,5500],[50000,5000,8600],[200000,15000,9950],[500000,30000,14000],[Infinity,50000,17500]]){
+    if (w<=ab) break; g += Math.ceil((Math.min(w,bis)-ab)/schritt)*plus; ab = bis; }
+  return g;
+}
+function mitSatz(voll, satz){ const geb = Math.max(1500, Math.round(voll*satz)); return {geb, aus: Math.min(2000, Math.round(geb*0.2))}; }
+
+function auswerten(f, a, heute){
+  const k = [], wert = f.haupt || f.gesamt, wer = f.inkasso || 'das Inkassobüro';
+  // Post vom Gericht
+  if (a.titel==='mb') k.push({farbe:'rot', k:'Widerspruch gegen den Mahnbescheid, Frist zwei Wochen', d:'Zwei Wochen', st:'Widerspruch beim Mahngericht', w:'Mahnbescheid', a:'Die Frist läuft ab der Zustellung',
+    text:'Gegen einen Mahnbescheid {kannst du|können Sie} innerhalb von zwei Wochen ab Zustellung Widerspruch einlegen, mit dem beiliegenden Formular beim Mahngericht. Ein Brief an ' + wer + ' ersetzt den Widerspruch nicht.'});
+  if (a.titel==='vb') k.push({farbe:'rot', k:'Einspruch prüfen, Frist zwei Wochen', d:'Zwei Wochen', st:'Einspruch prüfen, Rat holen', w:'Vollstreckungsbescheid oder Urteil', a:'Die Frist läuft ab der Zustellung',
+    text:'Gegen einen Vollstreckungsbescheid ist innerhalb von zwei Wochen ab Zustellung Einspruch möglich. Danach kann vollstreckt werden. {Hol dir|Holen Sie sich} jetzt anwaltlichen Rat oder {geh|gehen Sie} zu einer Schuldnerberatung. Die Briefe aus diesem Check reichen dafür nicht.'});
+  // Die Forderung selbst
+  const gegen = (f.glaeubiger ? 'Forderung von ' + f.glaeubiger : 'Die Forderung') + (f.gesamt ? ' · ' + euro(f.gesamt) : '');
+  if (a.kennen==='nein') k.push({farbe:'rot', d:'Forderung bestreiten', st:'Nachweis verlangen', w:gegen, a:f.az ? 'Aktenzeichen ' + f.az : '',
+    text:'Nach {deinen|Ihren} Angaben {kennst du|kennen Sie} die Forderung nicht. Dann {bestreitest du|bestreiten Sie} sie schriftlich und {verlangst|verlangen} die Nachweise: Vertrag oder Bestellung, Rechnung, Mahnungen und eine Aufstellung aller Beträge. Eine bestrittene Forderung darf nicht ohne Weiteres an Auskunfteien gemeldet werden.', brief:'Forderung bestreiten und Nachweise verlangen'});
+  else if (a.kennen==='hoehe') k.push({farbe:'gelb', d:'Betrag bestreiten', st:'Aufstellung verlangen', w:gegen, a:f.az ? 'Aktenzeichen ' + f.az : '',
+    text:'Nach {deinen|Ihren} Angaben stimmt der Betrag nicht. Dann {bestreitest du|bestreiten Sie} die Höhe schriftlich und {verlangst|verlangen} eine Aufstellung, getrennt nach Hauptforderung, Zinsen und Kosten.', brief:'Höhe bestreiten und Forderungsaufstellung verlangen'});
+  else if (a.kennen==='bezahlt') k.push({farbe:'rot', d:'Zahlung nachweisen', st:'Beleg schicken', w:gegen, a:f.az ? 'Aktenzeichen ' + f.az : '',
+    text:'Nach {deinen|Ihren} Angaben ist die Forderung bezahlt. Dann {schickst du|schicken Sie} den Zahlungsbeleg an ' + wer + ' und {verlangst|verlangen} die schriftliche Bestätigung, dass die Sache erledigt ist.', brief:'Zahlung nachweisen und Erledigung bestätigen lassen'});
+  else k.push({farbe:'gruen', d:'Forderung stimmt', st:'offen sind nur die Kosten', w:gegen, a:f.az ? 'Aktenzeichen ' + f.az : '',
+    text:'Nach {deinen|Ihren} Angaben besteht die Forderung. Dann geht es noch darum, ob die Kosten stimmen und wie {du zahlst|Sie zahlen}. {Kannst du|Können Sie} nicht alles auf einmal zahlen, ist ein Vorschlag für Raten oder einen Vergleich möglich.', brief:'Vergleich oder Ratenzahlung vorschlagen'});
+  // Zahlungsfrist
+  if (f.frist && a.titel==='nein'){
+    const tage = Math.round((f.frist - heute)/864e5);
+    k.push({farbe: tage<=3 ? 'rot' : 'gelb', k:'Zahlungsfrist ' + zeig(f.frist), d:zeig(f.frist), st: tage<0 ? 'Frist seit ' + (-tage===1 ? 'einem Tag' : -tage + ' Tagen') + ' abgelaufen' : tage===0 ? 'Frist endet heute' : 'noch ' + (tage===1 ? 'ein Tag' : tage + ' Tage'), w:'Zahlungsfrist aus dem Schreiben', a:f.datum ? 'Schreiben vom ' + zeig(f.datum) : '',
+      text: a.kennen==='ja' ? 'Bis zu diesem Tag verlangt ' + wer + ' die Zahlung.' : 'Bis zu diesem Tag verlangt ' + wer + ' die Zahlung. {Antworte|Antworten Sie} vorher schriftlich und so, dass {du|Sie} den Versand nachweisen {kannst|können}, am besten per Einschreiben.'});
+  }
+  // Kosten
+  if (wert){
+    const klein = a.kennen==='ja' || a.kennen==='bezahlt', voll = volleGebuehr(wert, klein), regel = mitSatz(voll, 0.9), erst = mitSatz(voll, 0.5), hoch = mitSatz(voll, 1.3);
+    const verlangtGeb = f.gebuehr, neben = f.gesamt && f.haupt ? f.gesamt - f.haupt : null;
+    const zeilen = [['Hauptforderung als Grundlage', euro(wert)], ['Volle Gebühr nach § 13 RVG', euro(voll)], ['Regelfall: 0,9-Gebühr plus Auslagen', euro(regel.geb + regel.aus)], ['Bei Zahlung auf das erste Schreiben: 0,5-Gebühr plus Auslagen', euro(erst.geb + erst.aus)]];
+    let r;
+    if (verlangtGeb != null){
+      const verlangt = verlangtGeb + (f.auslagen || 0); zeilen.push(['Verlangt: Gebühr' + (f.auslagen ? ' plus Auslagen' : ''), euro(verlangt)]);
+      if (verlangtGeb <= regel.geb + 1 && (f.auslagen || 0) <= regel.aus + 1) r = {farbe:'gruen', d:euro(verlangt), st:'im üblichen Rahmen', text:'Die verlangte Gebühr entspricht höchstens der 0,9-Gebühr, die bei unbestrittenen Forderungen der Regelfall ist. Geschuldet sind Inkassokosten nur, wenn die Forderung besteht und {du|Sie} in Verzug {warst|waren}.'};
+      else if (verlangtGeb <= hoch.geb + 1) r = {farbe:'gelb', d:euro(verlangt), st:'über dem Regelsatz', text:'Die verlangte Gebühr liegt über der 0,9-Gebühr. Mehr ist nur bei besonders umfangreichen oder schwierigen Fällen vorgesehen. {Lass dir|Lassen Sie sich} die Kosten aufschlüsseln und begründen.', brief:'Inkassokosten beanstanden'};
+      else r = {farbe:'rot', d:euro(verlangt), st:'deutlich zu hoch', text:'Die verlangte Gebühr liegt über der 1,3-Gebühr. Das ist mehr, als eine Kanzlei für dieselbe Tätigkeit verlangen dürfte. {Beanstande|Beanstanden Sie} die Kosten schriftlich.', brief:'Inkassokosten beanstanden'};
+    } else if (neben != null){
+      zeilen.push(['Verlangt über die Hauptforderung hinaus', euro(neben)]);
+      r = neben <= regel.geb + regel.aus ? {farbe:'gruen', d:euro(neben), st:'Nebenkosten im üblichen Rahmen', text:'Zinsen und Kosten zusammen liegen nicht über der üblichen Inkassovergütung. Geschuldet sind sie nur, wenn die Forderung besteht und {du|Sie} in Verzug {warst|waren}.'}
+        : {farbe:'gelb', d:euro(neben), st:'Aufstellung prüfen', text:'Zinsen und Kosten zusammen liegen über der üblichen Inkassovergütung. Darin können auch Zinsen und Mahnkosten des Gläubigers stecken. {Lass dir|Lassen Sie sich} die Beträge einzeln aufschlüsseln. Genauer wird der Check, wenn {du|Sie} die Gebühr oben {einträgst|eintragen}.', brief:'Höhe bestreiten und Forderungsaufstellung verlangen'};
+    } else r = {farbe:'grau', d:euro(regel.geb + regel.aus), st:'übliche Obergrenze im Regelfall', text:'So viel dürfte ' + wer + ' im Regelfall höchstens an Gebühr und Auslagen verlangen. Für einen Vergleich {trag|tragen Sie} oben den Gesamtbetrag und die Hauptforderung ein.'};
+    r.w = 'Inkassokosten'; r.a = 'ohne Umsatzsteuer, ohne Zinsen'; r.zeilen = zeilen; k.push(r);
+  }
+  // Verzug
+  if (a.mahnung==='nein' && a.titel==='nein') k.push({farbe:'gelb', d:'Keine Mahnung erhalten', st:'Verzug prüfen', w:'Inkassokosten und Verzug', a:'',
+    text:'Inkassokosten {schuldest du|schulden Sie} nur, wenn {du|Sie} in Verzug {warst|waren}. Verzug tritt meist durch eine Mahnung ein oder 30 Tage nach einer Rechnung, die darauf hinweist. {Verlang|Verlangen Sie} den Nachweis der Rechnung und der Mahnungen.', brief: a.kennen==='nein' ? 'Forderung bestreiten und Nachweise verlangen' : 'Inkassokosten beanstanden'});
+  // Verjährung
+  if (f.jahr && a.titel==='nein'){
+    const ende = new Date(f.jahr+3, 11, 31, 12);
+    if (heute > ende) k.push({farbe:'gelb', d:zeig(ende), st:'könnte verjährt sein', w:'Verjährung', a:'Rechnung aus ' + f.jahr,
+      text:'Forderungen aus Rechnungen verjähren in der Regel drei Jahre nach dem Ende des Jahres, in dem sie fällig wurden. Diese Frist wäre abgelaufen. Sie kann aber unterbrochen worden sein, etwa durch ein Anerkenntnis, eine Teilzahlung oder einen Mahnbescheid. Die Verjährung zählt nur, wenn {du dich|Sie sich} ausdrücklich darauf {berufst|berufen}.', brief:'Einrede der Verjährung erheben'});
+    else k.push({farbe:'grau', d:zeig(ende), st:'frühestens dann verjährt', w:'Verjährung', a:'Rechnung aus ' + f.jahr, text:'Forderungen aus Rechnungen verjähren in der Regel drei Jahre nach dem Ende des Jahres, in dem sie fällig wurden. Bis dahin ist die Forderung nicht verjährt.'});
+  }
+  const rang = {rot:0, gelb:1, gruen:2, grau:3};
+  return k.map((x,i) => [x,i]).sort((p,q) => rang[p[0].farbe]-rang[q[0].farbe] || p[1]-q[1]).map(p => p[0]);
+}
+
+if (typeof document !== 'undefined'){
+  const heute = new Date(); heute.setHours(12,0,0,0);
+  const $ = id => document.getElementById(id);
+  const neu = (tag, klasse, text) => { const x = document.createElement(tag); if (klasse) x.className = klasse; if (text != null) x.textContent = text; return x; };
+  const merke = { lies(k){ try { return localStorage.getItem(k); } catch(e){ return null; } } };
+  let anrede = merke.lies('fn-anrede'); if (anrede!=='du' && anrede!=='sie') anrede = null;
+  const ansicht = merke.lies('fn-ansicht'); if (ansicht==='light' || ansicht==='dark') document.documentElement.dataset.theme = ansicht;
+  const an = s => String(s).replace(/\{([^|{}]*)\|([^|{}]*)\}/g, (m, du, sie) => anrede==='du' ? du : sie);
+  const FARBEN = {rot:'Rot', gelb:'Gelb', gruen:'Grün'};
+  function ampel(farbe, h){
+    const f = {rot:'#e5332a', gelb:'#f5c400', gruen:'#35b34a'};
+    return '<svg class="amp" viewBox="0 0 30 78" height="' + h + '" width="' + Math.round(h*30/78) + '" role="img" aria-label="Ampel: ' + (FARBEN[farbe] || 'aus') + '"><rect x="1" y="1" width="28" height="76" rx="5" fill="#55595f" stroke="#1d1f22" stroke-width="2"/>'
+      + ['rot','gelb','gruen'].map((c, i) => '<circle cx="15" cy="' + (15+i*24) + '" r="9.5" fill="' + (c===farbe ? f[c] : '#8b9199') + '" stroke="#1d1f22" stroke-width="2"/>' + (c===farbe ? '<ellipse cx="12" cy="' + (11+i*24) + '" rx="4" ry="2.6" fill="#fff" opacity=".45"/>' : '')).join('') + '</svg>';
+  }
+  const antworten = {}; let konto = null, beleg = null, letzte = null;
+  function einstellen(){
+    document.querySelectorAll('[data-t]').forEach(el => { el.textContent = an(el.dataset.t); });
+    const box = $('fragen'); box.textContent = '';
+    FRAGEN.forEach(([id, frage, wahl]) => {
+      const fs = neu('fieldset'); fs.append(neu('legend', '', an(frage))); const liste = neu('div', 'arten'); liste.setAttribute('role', 'radiogroup');
+      wahl.forEach(([wert, text]) => { const l = neu('label'), r = neu('input'); r.type = 'radio'; r.name = 'q-' + id; r.value = wert; r.checked = antworten[id]===wert; r.addEventListener('change', () => { antworten[id] = wert; }); l.append(r, text); liste.append(l); });
+      fs.append(liste); box.append(fs);
+    });
+  }
+  function weg(name, fokus){
+    $('hochladen').hidden = name!=='hochladen'; if (name==='angaben') $('angaben').hidden = false;
+    if (fokus){ $(name).scrollIntoView({behavior:'smooth', block:'start'}); $(name).focus({preventScroll:true}); }
+  }
+  document.querySelectorAll('button[data-weg]').forEach(b => b.addEventListener('click', () => weg(b.dataset.weg, true)));
+
+  // Hochladen
+  async function verkleinern(datei){
+    const bild = await createImageBitmap(datei), f = Math.min(1, 2200 / Math.max(bild.width, bild.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bild.width*f); c.height = Math.round(bild.height*f);
+    c.getContext('2d').drawImage(bild, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.85).split(',')[1];
+  }
+  const alsBase64 = datei => new Promise((ok, nein) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = nein; r.readAsDataURL(datei); });
+  let gewaehlt = [];
+  function zeigeDateien(){
+    const ul = $('dateien'); ul.textContent = '';
+    gewaehlt.forEach((d, i) => { const li = neu('li'), weg = neu('button', 'zweit', 'Entfernen'); weg.type = 'button'; weg.setAttribute('aria-label', d.name + ' entfernen'); weg.addEventListener('click', () => { gewaehlt.splice(i, 1); zeigeDateien(); }); li.append(neu('span', '', d.name), weg); ul.append(li); });
+    $('t-datei').textContent = gewaehlt.length ? 'Weitere Seite hinzufügen' : 'Datei oder Fotos auswählen';
+  }
+  $('f-datei').addEventListener('change', () => { for (const d of $('f-datei').files){ if (!gewaehlt.some(x => x.name===d.name && x.size===d.size)) gewaehlt.push(d); } $('f-datei').value = ''; $('lese-status').textContent = ''; zeigeDateien(); });
+  const iso = d => d ? d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0') : '';
+  const feld = c => c == null ? '' : (c/100).toLocaleString('de-DE', {minimumFractionDigits:2, maximumFractionDigits:2, useGrouping:false});
+  $('b-lesen').addEventListener('click', async () => {
+    const status = t => { $('lese-status').textContent = an(t); }, wahl = gewaehlt.slice();
+    if (!wahl.length) return status('{Wähl|Wählen Sie} bitte zuerst eine Datei oder Fotos aus.');
+    if (wahl.length>10) return status('{Wähl|Wählen Sie} bitte höchstens 10 Seiten.');
+    if (!$('f-ok').checked) return status('{Setz|Setzen Sie} bitte zuerst das Häkchen zur Übertragung.');
+    $('b-lesen').disabled = true; status(''); const beginn = Date.now(); $('warten').hidden = false;
+    const uhr = setInterval(() => { $('warte-zeit').textContent = 'Seit ' + Math.round((Date.now()-beginn)/1000) + ' Sekunden. Das dauert meist unter einer Minute.'; }, 1000);
+    try {
+      const dateien = [];
+      for (const d of wahl){
+        if (d.type==='application/pdf'){ if (d.size > 8*1024*1024) throw new Error('Die PDF ist größer als 8 MB. {Wähl|Wählen Sie} bitte eine kleinere Datei.'); dateien.push({art:'application/pdf', daten: await alsBase64(d), name:d.name}); }
+        else if (d.type.startsWith('image/')) dateien.push({art:'image/jpeg', daten: await verkleinern(d), name:d.name});
+        else throw new Error('{Wähl|Wählen Sie} bitte Fotos oder ein PDF aus.');
+      }
+      const antwort = await fetch('/api/beleg', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({dateien, name: konto ? (konto.vorname + ' ' + konto.nachname).trim() : ''})});
+      const erg = await antwort.json().catch(() => ({}));
+      if (!antwort.ok) throw new Error(erg.fehler || 'Das Auslesen hat nicht funktioniert. {Versuch|Versuchen Sie} es bitte noch einmal oder {tipp|tippen Sie} die Angaben ein.');
+      const b = (erg.belege || []).find(x => x.art==='schreiben' || x.art==='gericht') || (erg.belege || [])[0];
+      if (!b) throw new Error('Darin war kein Schreiben zu erkennen. {Versuch|Versuchen Sie} bitte ein anderes Foto oder {tipp|tippen Sie} die Angaben ein.');
+      const eigenes = (b.aktenzeichen || []).find(x => x && x.nr) || {}, gl = /Forderung\s+(?:der|des|von)\s+(?:Firma\s+)?(.+?)(?:\s+(?:zur|über|vom|gegen)\b|$)/i.exec(b.betreff || '');
+      $('f-inkasso').value = b.absender || ''; $('f-glaeubiger').value = gl ? gl[1].trim() : ''; $('f-az').value = eigenes.nr || ''; $('f-datum').value = b.datum || ''; $('f-frist').value = b.frist || '';
+      $('f-gesamt').value = feld(b.betrag); $('f-haupt').value = feld(b.hauptforderung); $('f-jahr').value = b.bezug_datum ? b.bezug_datum.slice(0,4) : '';
+      beleg = wahl.length===1 && wahl[0].type==='application/pdf' ? {name:wahl[0].name, typ:'application/pdf', daten:dateien[0].daten} : null;
+      if (b.art==='gericht'){ antworten.titel = /vollstreckungsbescheid|urteil/i.test(b.betreff || '') ? 'vb' : /mahnbescheid/i.test(b.betreff || '') ? 'mb' : antworten.titel; einstellen(); }
+      $('ang-hinweis').textContent = an('Das hat der Check aus dem Schreiben gelesen. {Vergleich|Vergleichen Sie} die Angaben bitte kurz und {ergänze|ergänzen Sie}, was fehlt.' + (b.unsicher && b.notiz ? ' Unklar war: ' + b.notiz + '.' : '')); $('ang-hinweis').hidden = false;
+      gewaehlt = []; zeigeDateien(); $('hochladen').hidden = true; weg('angaben', true);
+    } catch (f) { status(f.message || 'Das Auslesen hat nicht funktioniert.'); }
+    clearInterval(uhr); $('warten').hidden = true; $('b-lesen').disabled = false;
+  });
+
+  // Auswerten
+  $('formular').addEventListener('change', () => { $('f-fehler').textContent = ''; });
+  $('formular').addEventListener('submit', ev => {
+    ev.preventDefault(); const fehler = t => { $('f-fehler').textContent = an(t); };
+    const zahl = id => { const v = $(id).value.trim(); return v ? cent(v) : undefined; };
+    const f = {inkasso:$('f-inkasso').value.trim(), glaeubiger:$('f-glaeubiger').value.trim(), az:$('f-az').value.trim(), datum:$('f-datum').value ? datum($('f-datum').value) : null, frist:$('f-frist').value ? datum($('f-frist').value) : null,
+      gesamt:zahl('f-gesamt'), haupt:zahl('f-haupt'), gebuehr:zahl('f-gebuehr'), auslagen:zahl('f-auslagen'), jahr:null};
+    for (const [id, name] of [['gesamt','Gesamtbetrag'],['haupt','Hauptforderung'],['gebuehr','Gebühr'],['auslagen','Auslagenpauschale']]) if (f[id] === null) return fehler('Den Betrag bei „' + name + '“ kann der Check nicht lesen. {Trag|Tragen Sie} ihn bitte so ein: 196,83');
+    if (!f.gesamt && !f.haupt) return fehler('{Trag|Tragen Sie} bitte den verlangten Gesamtbetrag oder die Hauptforderung ein.');
+    if (f.gesamt && f.haupt && f.haupt > f.gesamt) return fehler('Die Hauptforderung ist höher als der Gesamtbetrag. {Prüfe|Prüfen Sie} bitte die beiden Beträge.');
+    const j = $('f-jahr').value.trim(); if (j){ if (!/^(19|20)\d\d$/.test(j) || Number(j) > heute.getFullYear()) return fehler('{Trag|Tragen Sie} das Jahr bitte vierstellig ein, zum Beispiel 2026.'); f.jahr = Number(j); }
+    const offen = FRAGEN.find(([id]) => !antworten[id]); if (offen) return fehler('{Beantworte|Beantworten Sie} bitte noch die Frage: ' + an(offen[1]));
+    fehler(''); letzte = f; zeichne(); $('ergebnis').scrollIntoView({behavior:'smooth', block:'start'}); $('ergebnis').focus({preventScroll:true});
+  });
+  function zeichne(){
+    if (!letzte) return; const f = letzte, karten = auswerten(f, antworten, heute), zahl = {rot:0, gelb:0, gruen:0, grau:0}; karten.forEach(x => zahl[x.farbe]++);
+    $('ergebnis').hidden = false; $('stand').textContent = STAND;
+    const ges = zahl.rot ? 'rot' : zahl.gelb ? 'gelb' : 'gruen', erste = karten[0];
+    $('gesamt').innerHTML = ampel(ges, 104); const gp = neu('p');
+    gp.append(neu('b', '', an('{Deine|Ihre} Ampel steht auf ' + FARBEN[ges] + '.')), an(ges==='rot' ? 'Jetzt handeln: ' + (erste.k || erste.d) + '. Die Einzelheiten stehen darunter.' : ges==='gelb' ? 'Es gibt ' + (zahl.gelb===1 ? 'einen Punkt' : zahl.gelb + ' Punkte') + ', den {du|Sie} klären {solltest|sollten}.' : 'Nach {deinen|Ihren} Angaben ist nichts zu beanstanden.')); $('gesamt').append(gp);
+    const liste = $('liste'); liste.textContent = '';
+    karten.forEach(x => {
+      const li = neu('li', 'eintrag'), o = neu('div', 'o'); o.innerHTML = ampel(x.farbe==='grau' ? '' : x.farbe, 112); const r = neu('div');
+      r.append(neu('div', 'd', x.d), neu('div', 'st ' + x.farbe, (FARBEN[x.farbe] || 'Ampel aus') + ' · ' + x.st), neu('div', 'w', x.w)); if (x.a) r.append(neu('div', 'a', x.a)); o.append(r); li.append(o);
+      const u = neu('div', 'u'); u.append(neu('p', '', an(x.text)));
+      if (x.zeilen){ const dl = neu('dl', 'rechnung'); x.zeilen.forEach(([a, b]) => dl.append(neu('dt', '', a), neu('dd', '', b))); u.append(dl); }
+      if (x.brief){ const b = neu('button', 'haupt', 'Brief „' + x.brief + '“'); b.type = 'button'; b.addEventListener('click', () => { $('paket').scrollIntoView({behavior:'smooth', block:'start'}); $('paket').focus({preventScroll:true}); }); u.append(b); }
+      li.append(u); liste.append(li);
+    });
+    const briefe = [...new Set(karten.map(x => x.brief).filter(Boolean))].concat(antworten.titel==='nein' ? ['Auskunft über meine Daten verlangen (Art. 15 DSGVO)'] : []);
+    $('paket').hidden = !briefe.length; $('briefe').textContent = ''; briefe.forEach(b => $('briefe').append(neu('li', '', b)));
+    $('paket-text').textContent = an('Zu {deinem|Ihrem} Ergebnis ' + (briefe.length===1 ? 'passt ein Brief' : 'passen ' + briefe.length + ' Briefe') + ', ausgefüllt mit {deinen|Ihren} Angaben:');
+    const mitglied = konto && konto.mitglied;
+    $('paket-zugang').textContent = an(mitglied ? 'Als Mitglied {legst du|legen Sie} den Fall in „Meine Akte“. Dort {schreibst du|schreiben Sie} die Briefe, {hältst|halten} den Versand fest und {behältst|behalten} die Fristen im Blick.'
+      : 'Die Briefe gehören zum „INKASSO-Briefpaket“ für 27 € einmalig. Als Mitglied im Financial Navigator {führst du|führen Sie} den Fall zusätzlich in der Akte, mit Versand, Fristen und Folgebriefen. Im Prototyp ist der Kauf noch nicht angebunden.');
+    $('b-akte').hidden = !mitglied; $('b-mehr').hidden = !!mitglied; $('b-mehr').textContent = konto ? 'Zur Mitgliedschaft' : 'Anmelden'; $('b-mehr').href = konto ? '/#mitglied' : '/';
+  }
+  $('b-akte').addEventListener('click', async () => {
+    const f = letzte, st = t => { $('akte-status').textContent = an(t); }; if (!f) return; $('b-akte').disabled = true; st('');
+    const post = (pfad, d) => fetch('/konto/' + pfad, {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify(d)}).then(async r => ({ok:r.ok, d: await r.json().catch(() => ({}))})).catch(() => ({ok:false, d:{}}));
+    const kanzlei = /anw[aä]lt|kanzlei|rechts/i.test(f.inkasso), bet = []; if (f.inkasso) bet.push({rolle: kanzlei ? 'Kanzlei' : 'Inkassobüro', name:f.inkasso, az:f.az}); if (f.glaeubiger) bet.push({rolle:'Gläubiger', name:f.glaeubiger, az:''});
+    const a = await post('akte', {aktion:'fall_neu', titel: f.glaeubiger || f.inkasso || 'INKASSO-Fall', bereich:'inkasso', gegenueber: f.inkasso || f.glaeubiger || '', beteiligte: bet, forderung: f.gesamt || f.haupt});
+    if (!a.ok || !a.d.fall){ $('b-akte').disabled = false; return st('Der Fall ließ sich nicht anlegen. {Versuch|Versuchen Sie} es bitte noch einmal.'); }
+    const e = await post('akte-eintrag', Object.assign({fall:a.d.fall, art:'eingang', datum: iso(f.datum || heute), titel:'Zahlungsaufforderung', von:f.inkasso, betrag:f.gesamt || f.haupt, az:f.az, frist: iso(f.frist), haupt:f.haupt || null}, beleg || {}));
+    if (!e.ok){ $('b-akte').disabled = false; return st('Der Fall ist angelegt, das Schreiben ließ sich aber nicht ablegen. {Lade|Laden Sie} es bitte in der Akte hoch.'); }
+    location.href = '/#akte';
+  });
+  fetch('/konto/ich', {cache:'no-store', credentials:'same-origin'}).then(r => r.ok ? r.json() : null).catch(() => null).then(k => {
+    if (!k || !k.angemeldet) return; konto = k; anrede = k.anrede; $('konto-wer').textContent = 'Angemeldet: ' + k.email; $('konto-leiste').hidden = false; einstellen(); zeichne();
+  });
+  einstellen();
+}
+if (typeof module !== 'undefined') module.exports = {auswerten, volleGebuehr, mitSatz, cent, datum};
 </script>
 </body>
 </html>

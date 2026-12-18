@@ -508,3 +508,6 @@ ul.auskunfteien>li .knoepfe{flex:none;display:flex;gap:6px;flex-wrap:wrap;justif
 #bereich[data-sc] #v-check section{border-color:var(--gold)}
 @media (max-width:640px){.drei{grid-template-columns:1fr;gap:8px}
   .kachel3{flex-direction:row;text-align:left;align-items:center;gap:10px;padding:10px 12px}.kachel3 p{display:none}.kachel3.auf::after{display:none}.kachel3 button,.kachel3 .knopf{min-width:0}}
+
+.blatt p.frisch{background:#fdf1d8;box-shadow:0 0 0 4px #fdf1d8;border-radius:2px}
+#entwurf-stand:empty{display:none}

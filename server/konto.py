@@ -106,6 +106,8 @@ def einrichten():
         fs = {z['name'] for z in v.execute('PRAGMA table_info(fall)')}
         # Laufende Nummer je Konto: Fall 1, Fall 2, ...
         if 'nr' not in fs: v.execute('ALTER TABLE fall ADD COLUMN nr INTEGER')
+        # Gespeicherte Briefentwürfe je Fall: Betrag, Frist, Ton und Textbausteine, noch nicht verschickt
+        if 'entwurf' not in fs: v.execute("ALTER TABLE fall ADD COLUMN entwurf TEXT NOT NULL DEFAULT ''")
         v.execute('''CREATE TRIGGER IF NOT EXISTS fall_nummer AFTER INSERT ON fall WHEN NEW.nr IS NULL BEGIN
           UPDATE fall SET nr = (SELECT COALESCE(MAX(nr), 0) + 1 FROM fall WHERE konto_id = NEW.konto_id) WHERE id = NEW.id; END''')
         for z in v.execute('SELECT id, konto_id FROM fall WHERE nr IS NULL ORDER BY id').fetchall():
@@ -783,12 +785,16 @@ class Dienst(BaseHTTPRequestHandler):
         for z in v.execute('SELECT id, fall_id, art, datum, titel, von, an, betrag, az, frist, konto, zweck, erledigt, rechnung, haupt, bezug, bezug_datum, beleg FROM ereignis WHERE konto_id=? ORDER BY datum, id', (k['id'],)):
             ereignisse.setdefault(z['fall_id'], []).append(dict(z, erledigt=bool(z['erledigt'])))
         aus = []
-        for z in map(dict, v.execute('SELECT id, nr, titel, bereich, gegenueber, notiz, abgeschlossen, beteiligte, forderung, stufe FROM fall WHERE konto_id=? ORDER BY nr, id', (k['id'],))):
+        for z in map(dict, v.execute('SELECT id, nr, titel, bereich, gegenueber, notiz, abgeschlossen, beteiligte, forderung, stufe, entwurf FROM fall WHERE konto_id=? ORDER BY nr, id', (k['id'],))):
             try:
                 bet = json.loads(z['beteiligte'])
             except Exception:
                 bet = []
-            aus.append(dict(z, abgeschlossen=bool(z['abgeschlossen']), beteiligte=bet, briefe=briefe.get(z['id'], []),
+            try:
+                ent = json.loads(z['entwurf']) if z['entwurf'] else {}
+            except Exception:
+                ent = {}
+            aus.append(dict(z, abgeschlossen=bool(z['abgeschlossen']), beteiligte=bet, entwurf=ent if isinstance(ent, dict) else {}, briefe=briefe.get(z['id'], []),
                             eintraege=ereignisse.get(z['id'], []), dateien=dateien.get(z['id'], [])))
         return aus
 
@@ -826,6 +832,27 @@ class Dienst(BaseHTTPRequestHandler):
             neu_id = v.execute('INSERT INTO fall(konto_id, titel, bereich, gegenueber, beteiligte, forderung, angelegt) VALUES(?,?,?,?,?,?,?)',
                                (k['id'], titel, d.get('bereich') if d.get('bereich') in ('schufa', 'inkasso') else 'inkasso', str(d.get('gegenueber', '')).strip()[:200],
                                 json.dumps(self.beteiligte(d.get('beteiligte')), ensure_ascii=False), self.cent(d.get('forderung')), int(time.time()))).lastrowid
+        elif aktion == 'entwurf':
+            # Entwurf eines Briefs merken: nur kurze Feldwerte (Betrag, Frist, Ton, Häkchen), kein Brieftext
+            if not fall: return self.antwort(404, {'fehler': 'keins'})
+            kurz = str(d.get('kurz', '')).strip()[:120]; werte = d.get('werte')
+            if not kurz: return self.antwort(400, {'fehler': 'angaben'})
+            try:
+                alle = json.loads(fall['entwurf']) if fall['entwurf'] else {}
+            except Exception:
+                alle = {}
+            if not isinstance(alle, dict): alle = {}
+            if isinstance(werte, dict):
+                sauber = {}
+                for n, w in list(werte.items())[:30]:
+                    if isinstance(w, bool): sauber[str(n)[:30]] = w
+                    elif isinstance(w, (str, int, float)): sauber[str(n)[:30]] = str(w)[:600]
+                alle.pop(kurz, None)
+                if len(alle) >= 12: alle.pop(next(iter(alle)))
+                alle[kurz] = dict(sauber, _zeit=int(time.time()))
+            else:
+                alle.pop(kurz, None)
+            v.execute('UPDATE fall SET entwurf=? WHERE id=?', (json.dumps(alle, ensure_ascii=False), fall['id']))
         elif aktion in ('eintrag_aendern', 'eintrag_loeschen'):
             e = v.execute('SELECT * FROM ereignis WHERE id=? AND konto_id=?', (ganz(d.get('eintrag')), k['id'])).fetchone()
             if not e: return self.antwort(404, {'fehler': 'keins'})
