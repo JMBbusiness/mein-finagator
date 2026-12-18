@@ -12,7 +12,7 @@ Verwaltung:          konto.py anlegen <email> <vorname> <nachname> <du|sie> [bri
                      konto.py loeschen <email>
                      konto.py testmail <email>
 """
-import base64, hashlib, hmac, json, os, re, secrets, smtplib, sqlite3, ssl, sys, threading, time
+import base64, datetime, hashlib, hmac, json, os, re, secrets, smtplib, sqlite3, ssl, sys, threading, time
 from email.message import EmailMessage
 from email.utils import formataddr, formatdate, make_msgid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -125,8 +125,14 @@ def einrichten():
           UPDATE fall SET nr = (SELECT COALESCE(MAX(nr), 0) + 1 FROM fall WHERE konto_id = NEW.konto_id) WHERE id = NEW.id; END''')
         for z in v.execute('SELECT id, konto_id FROM fall WHERE nr IS NULL ORDER BY id').fetchall():
             v.execute('UPDATE fall SET nr = (SELECT COALESCE(MAX(nr), 0) + 1 FROM fall WHERE konto_id = ?) WHERE id = ?', (z['konto_id'], z['id']))
-        for name, art in (('beteiligte', "TEXT NOT NULL DEFAULT '[]'"), ('forderung', 'INTEGER'), ('stufe', "TEXT NOT NULL DEFAULT ''")):
+        for name, art in (('beteiligte', "TEXT NOT NULL DEFAULT '[]'"), ('forderung', 'INTEGER'), ('stufe', "TEXT NOT NULL DEFAULT ''"), ('schufa_stand', 'INTEGER NOT NULL DEFAULT 0')):
             if name not in fs: v.execute('ALTER TABLE fall ADD COLUMN %s %s' % (name, art))
+        # Fälle, die aus dem SCHUFA-Check übernommen wurden: Tag des Checks merken (ältere Fälle tragen ihn nur in der Notiz)
+        for z in v.execute("SELECT id, notiz FROM fall WHERE schufa_stand=0 AND notiz LIKE 'Aus dem SCHUFA-Check vom %'").fetchall():
+            m = re.match(r'Aus dem SCHUFA-Check vom (\d{2})\.(\d{2})\.(\d{4})', z['notiz'])
+            if m:
+                try: v.execute('UPDATE fall SET schufa_stand=? WHERE id=?', (int(datetime.datetime(int(m.group(3)), int(m.group(2)), int(m.group(1)), 12).timestamp()), z['id']))
+                except ValueError: pass
         # Eingänge, Zahlungen und von Hand eingetragene eigene Schreiben
         v.execute('''CREATE TABLE IF NOT EXISTS ereignis(id INTEGER PRIMARY KEY, konto_id INTEGER NOT NULL REFERENCES konten(id) ON DELETE CASCADE,
           fall_id INTEGER NOT NULL, art TEXT NOT NULL, datum TEXT NOT NULL, titel TEXT NOT NULL DEFAULT '', von TEXT NOT NULL DEFAULT '',
@@ -800,7 +806,7 @@ class Dienst(BaseHTTPRequestHandler):
         for z in v.execute('SELECT id, fall_id, art, datum, titel, von, an, betrag, az, frist, konto, zweck, erledigt, rechnung, haupt, bezug, bezug_datum, beleg FROM ereignis WHERE konto_id=? ORDER BY datum, id', (k['id'],)):
             ereignisse.setdefault(z['fall_id'], []).append(dict(z, erledigt=bool(z['erledigt'])))
         aus = []
-        for z in map(dict, v.execute('SELECT id, nr, titel, bereich, gegenueber, notiz, abgeschlossen, beteiligte, forderung, stufe, entwurf FROM fall WHERE konto_id=? ORDER BY nr, id', (k['id'],))):
+        for z in map(dict, v.execute('SELECT id, nr, titel, bereich, gegenueber, notiz, abgeschlossen, beteiligte, forderung, stufe, entwurf, schufa_stand, angelegt FROM fall WHERE konto_id=? ORDER BY nr, id', (k['id'],))):
             try:
                 bet = json.loads(z['beteiligte'])
             except Exception:
@@ -847,6 +853,8 @@ class Dienst(BaseHTTPRequestHandler):
             neu_id = v.execute('INSERT INTO fall(konto_id, titel, bereich, gegenueber, beteiligte, forderung, angelegt) VALUES(?,?,?,?,?,?,?)',
                                (k['id'], titel, d.get('bereich') if d.get('bereich') in ('schufa', 'inkasso') else 'inkasso', str(d.get('gegenueber', '')).strip()[:200],
                                 json.dumps(self.beteiligte(d.get('beteiligte')), ensure_ascii=False), self.cent(d.get('forderung')), int(time.time()))).lastrowid
+            if d.get('aus_check') is True and k['check_json']:
+                v.execute('UPDATE fall SET schufa_stand=? WHERE id=?', (k['check_stand'] or int(time.time()), neu_id))
         elif aktion == 'entwurf':
             # Entwurf eines Briefs merken: nur kurze Feldwerte (Betrag, Frist, Ton, Häkchen), kein Brieftext
             if not fall: return self.antwort(404, {'fehler': 'keins'})

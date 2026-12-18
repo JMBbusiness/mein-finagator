@@ -6,7 +6,7 @@
 <title>Fristenrechner: Wann wird mein SCHUFA-Eintrag gelöscht? · SchufaHelp</title>
 <meta name="description" content="Kostenloser Fristenrechner: Löschdatum für jeden SCHUFA-Eintrag berechnen. Datenkopie hochladen oder Eintrag selbst eingeben, Ergebnis als Ampel.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=4005778c97">
+<link rel="stylesheet" href="/seite.css?v=a65c04d4af">
 <style>
 body:not([data-frei]) .gruppe-anrede{display:none}
 .check{display:flex;flex-direction:column;gap:16px}
@@ -540,6 +540,8 @@ if (typeof document !== 'undefined'){
       if (e.notiz) u.append(neu('p', 'klein', 'Beim Auslesen unklar: ' + e.notiz));
       if (!gesperrt){
         u.append(neu('p', '', an(r.text)));
+        const inAkte = TYPEN[e.typ].negativ ? fallZu(e.partner) : null;
+        if (inAkte){ const l = neu('a', 'liegt', an('✓ Liegt als Fall ' + inAkte.nr + ' in {deiner|Ihrer} Akte. Zur Akte')); l.href = '/#akte'; u.append(l); }
         if (fragenAuf){
           const m = e.melde || (e.melde = {});
           MELDE.forEach(([k, frage]) => {
@@ -579,7 +581,9 @@ if (typeof document !== 'undefined'){
     $('b-kauf').textContent = hat ? 'Zu meinem Briefpaket' : '„SCHUFA-Briefpaket“ holen · 27 €';
     sichern(erg, briefe);
   }
-  let konto = null, geladen = false, uhrSichern = null;
+  let konto = null, geladen = false, uhrSichern = null, meineFaelle = [];
+  const wort1 = t => ((t || '').toLowerCase().match(/[a-zäöüß]{3,}/) || [''])[0];
+  const fallZu = partner => { const w = wort1(partner); return w ? meineFaelle.find(g => g.bereich === 'inkasso' && [g.gegenueber, ...(g.beteiligte || []).map(b => b.name)].map(wort1).includes(w)) : null; };
   const iso = d => d ? d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0') : null;
   function sichern(erg, briefe){
     if (!konto || !geladen) return;
@@ -602,6 +606,7 @@ if (typeof document !== 'undefined'){
     $('gruss').textContent = anrede==='du' ? 'Hallo ' + k.vorname + ', hier ist dein Fristencheck.' : 'Guten Tag ' + k.vorname + ' ' + k.nachname + ', hier ist Ihr Fristencheck.';
     $('gruss').hidden = false; document.body.dataset.frei = '1';
     $('konto-wer').textContent = 'Angemeldet: ' + k.email; $('konto-leiste').hidden = false; window.fnKopf(k, 'schufa');
+    if (k.mitglied){ const ak = await holen('akte'); meineFaelle = ak && Array.isArray(ak.faelle) ? ak.faelle : []; }
     const c = await holen('check'); const alt = c && c.check && Array.isArray(c.check.eintraege) ? c.check.eintraege.filter(e => TYPEN[e.typ]) : [];
     kopieDatum = c && c.check && typeof c.check.kopie === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(c.check.kopie) ? datum(c.check.kopie) : null;
     eintraege = alt.map(e => ({typ:e.typ, partner:e.partner, meldung:e.meldung ? datum(e.meldung) : null, stichtag:e.stichtag ? datum(e.stichtag) : null,

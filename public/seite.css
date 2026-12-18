@@ -546,3 +546,9 @@ ol.wege>li span.erledigt-zeile.spaet{color:var(--rot)}
 
 /* Check-Seiten für Angemeldete: Seitentitel unter der Reiterzeile */
 .seitentitel{font:600 17px var(--display);color:var(--head);margin:0}
+
+/* Verknüpfung SCHUFA-Check und Akte */
+.bereich.schufa-m{display:inline-block;margin-top:4px;border-color:var(--gruen);color:var(--gruen);letter-spacing:0;font-weight:600}
+.schufa-zeile{font-size:12.5px;color:var(--gruen);font-weight:600;text-decoration:none}
+.schufa-zeile:hover{text-decoration:underline}
+.liegt{font-size:12.5px;color:var(--gruen);font-weight:600}

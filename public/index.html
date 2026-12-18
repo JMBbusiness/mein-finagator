@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein FinaGator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=4005778c97">
+<link rel="stylesheet" href="/seite.css?v=a65c04d4af">
 </head>
 <body>
 <main>
@@ -441,6 +441,9 @@
     if (!check){
       $('c-text').textContent = an('Es ist noch kein Check gespeichert. Solange {du angemeldet bist|Sie angemeldet sind}, wird der Check beim Bearbeiten automatisch hier gespeichert.');
       $('c-oeffnen').textContent = 'SCHUFA-Check starten'; $('c-kacheln').hidden = true;
+      akte.filter(g => g.schufa_stand).forEach(g => { const li = document.createElement('li'), b = el('button', {type: 'button', klasse: 'zweit', text: 'Fall ' + g.nr + ' öffnen'});
+        b.addEventListener('click', () => { fallOffen = g.id; fallAuf = ''; location.hash = '#akte'; });
+        li.append(el('div', {klasse: 'zeile'}, el('b', {text: g.gegenueber || g.titel}), el('span', {klasse: 'klein', text: 'Offene Forderung'})), el('div', {klasse: 'zeile weiter'}, b, el('span', {klasse: 'liegt', text: an('✓ Aus dem SCHUFA-Check vom ' + tag(g.schufa_stand) + ' übernommen. Liegt als Fall ' + g.nr + ' in {deiner|Ihrer} Akte.')}))); cl.append(li); });
     } else {
       $('c-text').textContent = 'Gespeichert am ' + tag(ich.check_stand) + '. Die Ampel ist der Stand von diesem Tag. Beim Öffnen wird neu gerechnet.';
       $('c-oeffnen').textContent = 'Check öffnen und bearbeiten'; $('c-kacheln').hidden = false;
@@ -453,16 +456,17 @@
         const w = document.createElement('b'); w.textContent = r.partner || 'Ohne Namen'; const art = document.createElement('span'); art.className = 'klein'; art.textContent = r.art || '';
         z.append(p, w, art); const t = document.createElement('span'); t.textContent = an(r.text || ''); li.append(z, t);
         // Offene Forderung: als INKASSO-Fall in der Akte weiterführen (Mitgliedschaft)
-        if ((check.eintraege[i] || {}).typ === 'offen'){ const wer = r.partner || 'Ohne Namen', da = akte.find(g => g.bereich === 'inkasso' && g.gegenueber === wer), st = el('span', {klasse: 'status', role: 'status'});
-          const b = el('button', {type: 'button', klasse: 'zweit'}); if (!ich.mitglied) b.innerHTML = SCHLOSS + ' '; b.append(da ? 'INKASSO-Fall öffnen' : 'Als INKASSO-Fall führen');
+        if ((check.eintraege[i] || {}).typ === 'offen'){ const wer = r.partner || 'Ohne Namen', da = akte.find(g => g.bereich === 'inkasso' && g.gegenueber === wer) || (ich.mitglied ? fallZu(wer) : null), st = el('span', {klasse: 'status', role: 'status'});
+          const b = el('button', {type: 'button', klasse: 'zweit'}); if (!ich.mitglied) b.innerHTML = SCHLOSS + ' '; b.append(da ? 'Fall ' + da.nr + ' öffnen' : 'Als INKASSO-Fall führen');
           b.addEventListener('click', async () => {
             if (!ich.mitglied) return void (location.hash = '#mitglied');
             if (da){ fallOffen = da.id; fallAuf = ''; return void (location.hash = '#akte'); }
-            b.disabled = true; let a = await ruf('akte', {aktion: 'fall_neu', titel: 'Offene Forderung: ' + wer, bereich: 'inkasso', gegenueber: wer, beteiligte: [{rolle: rolleZu(wer) === 'Sonstige' ? 'Gläubiger' : rolleZu(wer), name: wer, az: ''}]});
+            b.disabled = true; let a = await ruf('akte', {aktion: 'fall_neu', titel: 'Offene Forderung: ' + wer, bereich: 'inkasso', gegenueber: wer, aus_check: true, beteiligte: [{rolle: rolleZu(wer) === 'Sonstige' ? 'Gläubiger' : rolleZu(wer), name: wer, az: ''}]});
             if (!a.ok){ b.disabled = false; return void (st.textContent = akteFehler(a)); }
             const id = a.d.fall, a2 = await ruf('akte', {aktion: 'aendern', fall: id, notiz: ('Aus dem SCHUFA-Check vom ' + tag(ich.check_stand) + ': ' + (r.zeile || wer)).slice(0, 2000)}); if (a2.ok) a = a2;
             akte = a.d.faelle; fallOffen = id; fallAuf = ''; fallBrief = -1; fallMeld = 'Der INKASSO-Fall ist angelegt. Als Erstes die Forderungsaufstellung verlangen oder vorhandene Schreiben eintragen.'; fuelle(); location.hash = '#akte'; });
-          li.append(el('div', {klasse: 'zeile weiter'}, b, el('span', {klasse: 'klein', text: ich.mitglied ? an('Forderung klären: Nachweise verlangen, Zahlungen und Schreiben ablegen, Vergleich vorschlagen.') : an('In der Mitgliedschaft enthalten: Forderung in der Akte klären, Nachweise verlangen, Vergleich vorschlagen.')}), st)); }
+          if (da) li.append(el('div', {klasse: 'zeile weiter'}, b, el('span', {klasse: 'liegt', text: an('✓ Liegt als Fall ' + da.nr + ' in {deiner|Ihrer} Akte' + (da.schufa_stand ? ', übernommen am ' + tag(da.angelegt) : '') + '.')}), st));
+          else li.append(el('div', {klasse: 'zeile weiter'}, b, el('span', {klasse: 'klein', text: ich.mitglied ? an('Forderung klären: Nachweise verlangen, Zahlungen und Schreiben ablegen, Vergleich vorschlagen.') : an('In der Mitgliedschaft enthalten: Forderung in der Akte klären, Nachweise verlangen, Vergleich vorschlagen.')}), st)); }
         if ((check.eintraege[i] || {}).typ !== 'offen'){ const dazu = ich.mitglied ? fallZu(r.partner) : null;
           if (dazu){ const b = el('button', {type: 'button', klasse: 'zweit', text: 'Fall ' + dazu.nr + ' öffnen'}); b.addEventListener('click', () => { fallOffen = dazu.id; fallAuf = ''; location.hash = '#akte'; });
             li.append(el('div', {klasse: 'zeile weiter'}, b, el('span', {klasse: 'klein', text: an('Zu dieser Stelle gibt es einen INKASSO-Fall in {deiner|Ihrer} Akte. Dort liegt der Brief an die Auskunftei mit den Belegen als Anlagen.')}))); } }
@@ -707,6 +711,8 @@
     zeige(); }
   // Eintrag im gespeicherten SCHUFA-Check, der zu den Beteiligten eines Falls passt
   const checkZu = f => { if (!check) return null; const ws = [f.gegenueber, ...f.beteiligte.map(b => b.name)].map(wort1).filter(Boolean); const i = (check.ergebnis || []).findIndex(r => ws.includes(wort1(r.partner))); return i < 0 ? null : check.ergebnis[i]; };
+  // Steht dieser Fall in der SCHUFA? Entweder aus dem Check übernommen oder im gespeicherten Check gefunden.
+  const schufaZu = f => f.bereich !== 'inkasso' ? '' : f.schufa_stand ? 'Übernommen aus dem SCHUFA-Check vom ' + tag(f.schufa_stand) : checkZu(f) ? 'Steht im SCHUFA-Check vom ' + tag(ich.check_stand) : '';
   const fallZu = partner => { const w = wort1(partner); return w ? akte.find(g => g.bereich === 'inkasso' && [g.gegenueber, ...g.beteiligte.map(b => b.name)].map(wort1).includes(w)) : null; };
   function inkassoBriefe(f, wege){
     const bd = ich.briefdaten || {}, name = (ich.vorname + ' ' + ich.nachname).trim(), v = f.briefe[f.briefe.length - 1];
@@ -1126,7 +1132,7 @@
         const knopf = el('button', {type: 'button', klasse: 'fallwahl', 'aria-expanded': String(offen)}, el('span', {klasse: 'fallnr', text: 'Fall ' + f.nr}), f.titel);
         const tr = el('tr', {klasse: 'k-' + s.farbe + (offen ? ' gewaehlt' : '')},
           el('td', {}, knopf, el('small', {text: [f.gegenueber ? (f.bereich === 'inkasso' ? '' : 'an ') + f.gegenueber : '', az ? 'Az. ' + az : '', start ? 'seit ' + de(start) : '', n === 1 ? '1 Schritt' : n + ' Schritte'].filter(Boolean).join(' · ')})),
-          el('td', {'data-t': 'Bereich'}, el('span', {klasse: 'bereich' + (f.bereich === 'inkasso' ? ' ink' : ''), text: BEREICH[f.bereich] || f.bereich})),
+          el('td', {'data-t': 'Bereich'}, el('span', {klasse: 'bereich' + (f.bereich === 'inkasso' ? ' ink' : ''), text: BEREICH[f.bereich] || f.bereich}), schufaZu(f) ? el('span', {klasse: 'bereich schufa-m', title: schufaZu(f), text: '✓ SCHUFA-Eintrag'}) : null),
           el('td', {'data-t': 'Stand'}, el('span', {klasse: 'pille ' + s.farbe, text: s.kurz}), (n2 => n2 ? el('small', {klasse: 'unst', text: n2 === 1 ? '1 Hinweis' : n2 + ' Hinweise'}) : null)(alleHinweise(f).length)),
           el('td', {'data-t': 'Nächster Schritt'}, s.schritt, s.zusatz ? el('small', s.frist ? {klasse: 'frist-rot', text: s.zusatz} : {text: s.zusatz}) : null));
         tr.addEventListener('click', () => { fallOffen = offen ? 0 : f.id; fallForm = false; fallBrief = -1; fallAuf = ''; zeichneAkte(); if (!offen){ $('fall').scrollIntoView({block: 'nearest', behavior: 'smooth'}); const h = $('fall-titel'); if (h) h.focus({preventScroll: true}); } });
@@ -1147,7 +1153,8 @@
     // Der Name steht schon in der Zeile der Liste darüber; hier nur Eckdaten und das Umbenennen
     { const zeile = el('p', {klasse: 'fallzeile'}), fest = () => { zeile.textContent = '';
         const bN = el('button', {type: 'button', klasse: 'leise', id: 'fall-name-knopf', text: 'Namen der Akte ändern'}); bN.addEventListener('click', offen);
-        zeile.append(el('span', {text: [f.forderung ? 'Forderung ' + euro(f.forderung) : '', start ? 'seit ' + de(start) : 'noch ohne Belege'].filter(Boolean).join(' · ')}), bN); },
+        zeile.append(el('span', {text: [f.forderung ? 'Forderung ' + euro(f.forderung) : '', start ? 'seit ' + de(start) : 'noch ohne Belege'].filter(Boolean).join(' · ')}), bN);
+        if (schufaZu(f)){ const l = el('a', {href: '#schufa', klasse: 'schufa-zeile', text: '✓ SCHUFA-Eintrag: ' + schufaZu(f)}); zeile.append(l); } },
       offen = () => { tippt = true; zeile.textContent = '';
         const ein = el('input', {type: 'text', id: 'fall-name', maxlength: '120', value: f.titel, 'aria-label': 'Name der Akte'}), bS = el('button', {type: 'button', text: 'Speichern'}), bA = el('button', {type: 'button', klasse: 'zweit', text: 'Abbrechen'});
         const sichern = () => { const t = ein.value.trim(); if (!t) return void (meld.textContent = an('{Trag|Tragen Sie} bitte einen Namen ein.')); if (t === f.titel){ tippt = false; return fest(); } bS.disabled = true; aendern({aktion: 'aendern', fall: f.id, titel: t}, 'Der Name der Akte ist geändert.'); };
