@@ -589,3 +589,9 @@ ul.fristen .knf{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .faelle th .th-neu{margin-left:10px;font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:6px;vertical-align:baseline}
 @media (min-width:641px){#akte.mit-liste #akte-neu-knopf{display:none}}
 @media (max-width:640px){#akte-neu-knopf{font-size:11.5px;padding:3px 9px;top:9px}}
+
+/* Datumsfeld neben einem Knopf: iPhone zeichnet Datumsfelder sonst breiter und höher, der Knopf rutscht darunter */
+.f input[type=date]{-webkit-appearance:none;appearance:none;display:block;box-sizing:border-box;max-width:100%;line-height:normal}
+.f input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+.zeile-f > button{height:32px;padding-top:0;padding-bottom:0;flex:none;box-sizing:border-box}
+@media (max-width:540px){.zeile-f > button{height:40px}}
