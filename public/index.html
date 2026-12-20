@@ -122,11 +122,12 @@
     <div class="inhalt"><p id="i-text"></p>
       <ul class="vorteile">
         <li><b>Der Check.</b> <span data-t="{Du prüfst|Sie prüfen}, ob eine Inkasso-Forderung berechtigt ist und welche Kosten das Inkassobüro von {dir|Ihnen} verlangen darf."></span></li>
+        <li><b>Der Kostenprüfer.</b> <span data-t="{Du trägst|Sie tragen} die Beträge aus dem Schreiben ein und {siehst|sehen} in Euro, was zu viel verlangt wird."></span></li>
         <li><b>Das „INKASSO-Briefpaket“.</b> <span data-t="Die passenden Briefe an Inkassobüro und Gläubiger, ausgefüllt mit {deinen|Ihren} Angaben."></span></li>
         <li><b>Dieselbe Akte.</b> Inkasso-Fälle liegen neben den SCHUFA-Fällen in „Meine Akte“.</li>
       </ul>
       <p class="klein" id="i-zugang"></p></div>
-    <div class="aktionen"><a class="knopf" href="/inkassohelp/">INKASSO-Check starten</a></div>
+    <div class="aktionen"><a class="knopf zweit" href="/inkassohelp/#kosten">Nur die Kosten prüfen</a><a class="knopf" href="/inkassohelp/">INKASSO-Check starten</a></div>
   </section>
 </div>
 
@@ -279,6 +280,7 @@
 <p class="fuss"><a href="/impressum.html">Impressum</a><a href="/datenschutz.html">Datenschutz</a><a href="/hinweise.html">Rechtliche Hinweise</a></p>
 </main>
 <div id="druckblatt"></div>
+<script src="/kosten.js?v=1"></script>
 <script>
 (function(){
   var a=null,v=null; try{a=localStorage.getItem('fn-anrede');v=localStorage.getItem('fn-ansicht');}catch(e){}
@@ -838,6 +840,21 @@
       ...(w.b_auskunft ? ['Außerdem verlange ich Auskunft nach Art. 15 DSGVO über alle Daten, die Sie zu meiner Person verarbeiten, über ihre Herkunft und über alle Empfänger, insbesondere Auskunfteien, sowie eine Kopie dieser Daten (Art. 15 Abs. 3 DSGVO). Die Frist dafür beträgt einen Monat ab Zugang dieses Schreibens (Art. 12 Abs. 3 DSGVO).'] : []),
       w.ton === 'sachlich' ? 'Ich bitte um Ihre Antwort bis zum ' + bis + '. Dieses Schreiben ist kein Anerkenntnis der Forderung.' : w.ton === 'bestimmt' ? 'Ich erwarte Ihre Antwort bis zum ' + bis + '. Dieses Schreiben ist kein Anerkenntnis der Forderung.'
         : 'Ich erwarte Ihre vollständige Antwort bis spätestens ' + bis + '. Dieses Schreiben ist kein Anerkenntnis der Forderung. Legen Sie die Unterlagen nicht vor, wende ich mich an die zuständige Aufsichtsbehörde und lasse mich anwaltlich beraten.'])});
+    // Kostenprüfer: Posten für Posten gegen die festen Regeln (kosten.js), im Brief mit Vorschriften und Rechtsprechung
+    { const hauptVor = f.eintraege.map(e => e.haupt).find(Boolean) || 0, fz = (id, titel, wert) => ({id, titel, wert: wert || ''});
+      const rechne = w => fnKosten.pruefe({haupt: centAus(w.haupt), gesamt: centAus(w.gesamt), gebuehr: centAus(w.gebuehr), auslagen: centAus(w.auslagen), ust: centAus(w.ust), mahn: centAus(w.mahn), mahnAnz: parseInt(w.mahnanz, 10) || 1, konto: centAus(w.konto), auskunft: centAus(w.auskunft), einigung: centAus(w.einigung), anwalt: centAus(w.anwalt), lage: w.lage});
+      aus.push({kurz: 'Inkassokosten beanstanden', knopf: 'Kosten beanstanden', toene: 'bestimmt',
+        bausteine: [{id: 'b_recht', titel: 'Vorschriften und Rechtsprechung als Begründung nennen (RDG, RVG, BGH)', an: true}, {id: 'b_aufstellung', titel: 'Berichtigte Forderungsaufstellung verlangen (§ 13a RDG)', an: true}, {id: 'b_auskunft', titel: 'Auskunft und Datenkopie nach Art. 15 DSGVO verlangen', an: false}],
+        hinweis: an('Der Kostenprüfer rechnet nach festen Regeln aus RDG und RVG, Stand ' + fnKosten.STAND + '. Die Regeln sind noch nicht anwaltlich geprüft. Ob die Kosten in {deinem|Ihrem} Fall geschuldet sind, können und dürfen wir nicht beurteilen. {Trag|Tragen Sie} die Beträge so ein, wie sie im Schreiben stehen; leere Felder zählen nicht.'),
+        felder: [fz('haupt', 'Hauptforderung in €', centEin(hauptVor)), fz('gesamt', 'Verlangter Gesamtbetrag in €', centEin(betrag)), fz('gebuehr', 'Inkassogebühr in €'), fz('auslagen', 'Auslagenpauschale in €'), fz('ust', 'Umsatzsteuer auf die Kosten in €'), fz('mahn', 'Mahnkosten des Gläubigers in €'), fz('mahnanz', 'Anzahl der Mahnungen', '1'), fz('konto', 'Kontoführungsgebühr in €'), fz('auskunft', 'Auskünfte, Adressermittlung in €'), fz('einigung', 'Gebühr für Ratenzahlung in €'), fz('anwalt', 'Zusätzliche Anwaltskosten in €'),
+          {id: 'lage', titel: 'Wie liegt der Fall?', wert: 'normal', optionen: [['normal', 'Forderung nicht bestritten'], ['erst', 'Auf das erste Schreiben hin gezahlt'], ['bestritten', 'Forderung bestritten']]}],
+        teile: w => { const kp = rechne(w), punkte = fnKosten.absaetze(kp, w.ton, w.b_recht), sachlich = w.ton === 'sachlich';
+          const kopf = !kp ? '[Bitte die Hauptforderung und die Kosten aus dem Schreiben eintragen.]' : !punkte.length ? '[Nach den eingetragenen Beträgen ist nichts zu beanstanden. Bitte die Kosten aus dem Schreiben eintragen.]'
+            : 'Sie verlangen von mir' + (gef ? ' mit Schreiben vom ' + de(gef.datum) : '') + ' neben der Hauptforderung von ' + euro(kp.basis.haupt) + ' weitere Kosten. ' + (sachlich ? (punkte.length === 1 ? 'Zu folgendem Posten habe ich Einwände:' : 'Zu folgenden Posten habe ich Einwände:') : (punkte.length === 1 ? 'Folgenden Posten beanstande ich:' : 'Folgende Posten beanstande ich:'));
+          return blatt('Beanstandung der Inkassokosten', [kopf, ...punkte.map((t, i) => punkte.length > 1 ? (i + 1) + '. ' + t : t),
+            ...(w.b_aufstellung ? [(sachlich ? 'Ich bitte Sie' : 'Ich fordere Sie auf') + ', mir bis zum ' + bis + ' eine berichtigte Forderungsaufstellung zu übersenden, getrennt nach Hauptforderung, Zinsen (mit Zinssatz und Zeitraum) und Kosten. Zu diesen Angaben sind Sie als Inkassodienstleister nach § 13a RDG verpflichtet.'] : []),
+            ...(w.b_auskunft ? ['Außerdem verlange ich Auskunft nach Art. 15 DSGVO über alle Daten, die Sie zu meiner Person verarbeiten, über ihre Herkunft und über alle Empfänger, insbesondere Auskunfteien, sowie eine Kopie dieser Daten (Art. 15 Abs. 3 DSGVO). Die Frist dafür beträgt einen Monat ab Zugang dieses Schreibens (Art. 12 Abs. 3 DSGVO).'] : []),
+            'Dieses Schreiben ist kein Anerkenntnis der Forderung oder einzelner Posten.' + (w.ton === 'scharf' ? ' Berichtigen Sie Ihre Aufstellung nicht bis zum ' + bis + ', wende ich mich an die zuständige Aufsichtsbehörde und lasse mich anwaltlich beraten.' : sachlich ? ' Ich bitte um Ihre Antwort bis zum ' + bis + '.' : ' Ich erwarte Ihre Antwort bis zum ' + bis + '.')]); }}); }
     aus.push({kurz: 'Vergleich mit einer Einmalzahlung', knopf: 'Vergleich: Einmalzahlung', hinweis: warn, felder: [fF, {id: 'summe', titel: 'Angebotene Einmalzahlung in €', wert: ''}, fG], teile: w => blatt('Vorschlag für einen Vergleich', [
       'Sie machen gegen mich eine Forderung in Höhe von ' + eur(w.forderung) + ' geltend. Den gesamten Betrag kann ich nicht aufbringen. ' + (w.grund.trim() || '[Begründung]'),
       'Um die Sache abzuschließen, schlage ich Ihnen folgenden Vergleich vor: Ich zahle einmalig ' + eur(w.summe) + '. Mit dieser Zahlung sind alle Ansprüche aus dieser Sache einschließlich Zinsen und Kosten abgegolten.',

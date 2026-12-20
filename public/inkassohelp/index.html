@@ -104,6 +104,19 @@ details.mehr{display:flex;flex-direction:column;gap:8px}
 .eintrag .d{font-size:18px}
 .rechnung{font-size:12.5px;margin:0;display:grid;grid-template-columns:1fr auto;gap:2px 12px;font-variant-numeric:tabular-nums}
 .rechnung dt{color:var(--muted)}.rechnung dd{margin:0;text-align:right}
+.mehr-kosten{border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+.mehr-kosten summary{cursor:pointer;font:600 13.5px var(--body);color:var(--accent);padding:4px 0}
+.mehr-kosten .zahlen{margin-top:10px}
+.nur-kosten .nk,.nur-kosten fieldset[data-frage]:not([data-frage="kennen"]){display:none}
+.zuviel{display:flex;flex-direction:column;gap:2px;margin:0 0 8px}
+.zuviel .kl{font:600 12.5px var(--body);color:var(--muted)}
+.zuviel .gr{font:700 30px/1.1 var(--body);color:var(--rot);font-variant-numeric:tabular-nums}
+.zuviel .gr.gelb{color:var(--head)}.zuviel .gr.gruen{color:var(--gruen)}
+ul.posten{list-style:none;margin:8px 0;padding:0;display:flex;flex-direction:column;gap:8px}
+ul.posten li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:9px;font-size:13.5px;line-height:1.4}
+ul.posten .pk{width:22px;height:22px;border-radius:50%;color:#fff;font:700 13px/22px var(--body);text-align:center;background:var(--muted)}
+ul.posten .pk{background:#5f6672}ul.posten .pk.rot{background:#b3261e}ul.posten .pk.gelb{background:#8a5a00}ul.posten .pk.gruen{background:#1f7a44}
+ul.posten .pz{font-variant-numeric:tabular-nums;color:var(--head);font-weight:600}
 </style>
 </head>
 <body>
@@ -112,7 +125,7 @@ details.mehr{display:flex;flex-direction:column;gap:8px}
   <img src="/logo/inkassohelp-emblem-dunkel.svg" alt="InkassoHelp, ein Projekt von FinaGator">
   <div class="titel"><span class="marke">FinaGator · InkassoHelp</span><h1>Der INKASSO-Check</h1></div>
 </header>
-<p class="einleitung" data-t="Post vom Inkassobüro oder von einer Kanzlei? Der kostenlose Check zeigt {dir|Ihnen}, was jetzt zu tun ist, bis wann, und ob die Kosten im üblichen Rahmen liegen."></p>
+<p class="einleitung" data-t="Post vom Inkassobüro oder von einer Kanzlei? Der kostenlose Check zeigt {dir|Ihnen}, was jetzt zu tun ist, bis wann, und ob die Kosten im üblichen Rahmen liegen. Der Kostenprüfer rechnet aus, wie viel zu viel verlangt wird."></p>
 
 <p id="konto-leiste" hidden><span id="konto-wer"></span><a href="/#inkasso">Zurück zu Mein Bereich</a></p>
 
@@ -120,6 +133,7 @@ details.mehr{display:flex;flex-direction:column;gap:8px}
 <div class="wege" id="wege" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
   <section class="weg"><p class="stich">Am genauesten</p><h2>Schreiben hochladen</h2><p data-t="PDF oder Foto des Inkasso-Schreibens. Der Check liest Absender, Aktenzeichen, Beträge und Frist aus. {Du prüfst|Sie prüfen} die Angaben danach kurz."></p><button type="button" data-weg="hochladen">Schreiben hochladen</button></section>
   <section class="weg"><p class="stich">Ohne Hochladen</p><h2>Angaben selbst eintippen</h2><p data-t="{Du tippst|Sie tippen} die wichtigsten Angaben aus dem Schreiben ab: wer schreibt, für wen, welcher Betrag, welche Frist."></p><button type="button" data-weg="angaben">Angaben eintippen</button></section>
+  <section class="weg"><p class="stich">Kostenprüfer</p><h2>Nur die Kosten prüfen</h2><p data-t="{Du trägst|Sie tragen} nur die Beträge aus dem Schreiben ein und {siehst|sehen} sofort, was davon zu viel verlangt wird."></p><button type="button" data-weg="kosten">Kosten prüfen</button></section>
 </div>
 
 <section id="hochladen" aria-labelledby="h-hoch" hidden tabindex="-1">
@@ -143,13 +157,13 @@ details.mehr{display:flex;flex-direction:column;gap:8px}
     <div class="inhalt">
       <p class="klein" id="ang-hinweis" hidden></p>
       <div class="zahlen">
-        <label for="f-inkasso">Wer schreibt? (Inkassobüro oder Kanzlei)
+        <label class="nk" for="f-inkasso">Wer schreibt? (Inkassobüro oder Kanzlei)
           <input id="f-inkasso" type="text" autocomplete="off" placeholder="z. B. Muster Inkasso GmbH"></label>
-        <label for="f-glaeubiger">Für wen? (Gläubiger)
+        <label class="nk" for="f-glaeubiger">Für wen? (Gläubiger)
           <input id="f-glaeubiger" type="text" autocomplete="off" placeholder="z. B. Name des Händlers"></label>
-        <label for="f-az">Aktenzeichen
+        <label class="nk" for="f-az">Aktenzeichen
           <input id="f-az" type="text" autocomplete="off"></label>
-        <label for="f-datum">Datum des Schreibens
+        <label class="nk" for="f-datum">Datum des Schreibens
           <input id="f-datum" type="date"></label>
         <label for="f-gesamt">Verlangter Gesamtbetrag in €
           <input id="f-gesamt" type="text" inputmode="decimal" placeholder="z. B. 196,83"></label>
@@ -159,14 +173,36 @@ details.mehr{display:flex;flex-direction:column;gap:8px}
           <input id="f-gebuehr" type="text" inputmode="decimal" placeholder="z. B. 46,35"></label>
         <label for="f-auslagen">Auslagenpauschale in € (freiwillig)
           <input id="f-auslagen" type="text" inputmode="decimal" placeholder="z. B. 9,27"></label>
-        <label for="f-frist">Zahlungsfrist bis (freiwillig)
+        <label class="nk" for="f-frist">Zahlungsfrist bis (freiwillig)
           <input id="f-frist" type="date"></label>
-        <label for="f-jahr">Aus welchem Jahr stammt die Rechnung? (freiwillig)
+        <label class="nk" for="f-jahr">Aus welchem Jahr stammt die Rechnung? (freiwillig)
           <input id="f-jahr" type="text" inputmode="numeric" maxlength="4" placeholder="z. B. 2026"></label>
       </div>
+      <details class="mehr-kosten" id="mehr-kosten"><summary>Weitere Kosten aus dem Schreiben eintragen (für den Kostenprüfer)</summary>
+        <p class="klein" data-t="{Trag|Tragen Sie} nur ein, was im Schreiben als eigener Posten steht. Leere Felder zählen nicht."></p>
+        <div class="zahlen">
+          <label for="f-ust">Umsatzsteuer auf die Inkassokosten in €
+            <input id="f-ust" type="text" inputmode="decimal"></label>
+          <label for="f-mahn">Mahnkosten des Gläubigers in €
+            <input id="f-mahn" type="text" inputmode="decimal"></label>
+          <label for="f-mahnanz">Für wie viele Mahnungen?
+            <input id="f-mahnanz" type="text" inputmode="numeric" maxlength="2" placeholder="1"></label>
+          <label for="f-kontof">Kontoführungsgebühr in €
+            <input id="f-kontof" type="text" inputmode="decimal"></label>
+          <label for="f-auskunft">Auskünfte oder Adressermittlung in €
+            <input id="f-auskunft" type="text" inputmode="decimal"></label>
+          <label for="f-einigung">Gebühr für Ratenzahlung oder Vergleich in €
+            <input id="f-einigung" type="text" inputmode="decimal"></label>
+          <label for="f-anwalt">Zusätzliche Anwaltskosten in €
+            <input id="f-anwalt" type="text" inputmode="decimal"></label>
+          <label for="f-zinsen">Zinsen in €
+            <input id="f-zinsen" type="text" inputmode="decimal"></label>
+        </div>
+        <label class="haken" for="f-erst"><input id="f-erst" type="checkbox"> <span data-t="Ich habe auf das erste Schreiben des Inkassobüros hin gezahlt."></span></label>
+      </details>
       <div class="fragen" id="fragen"></div>
     </div>
-    <div class="aktionen"><p class="fehler" id="f-fehler" role="alert"></p><button type="submit">Check auswerten</button></div>
+    <div class="aktionen"><p class="fehler" id="f-fehler" role="alert"></p><button type="submit" id="b-auswerten">Check auswerten</button></div>
   </form>
 </section>
 
@@ -175,7 +211,7 @@ details.mehr{display:flex;flex-direction:column;gap:8px}
   <div class="inhalt">
     <div class="gesamt" id="gesamt" aria-live="polite"></div>
     <ul class="liste" id="liste"></ul>
-    <p class="klein">Ausgewertet nach festen Regeln aus den eingetragenen Angaben, Gebühren nach der Tabelle des RVG, Stand <span id="stand"></span>. Keine Rechtsberatung, keine Prüfung des Einzelfalls. <a href="/hinweise.html">Rechtliche Hinweise</a></p>
+    <p class="klein">Ausgewertet nach festen Regeln aus den eingetragenen Angaben, Gebühren nach der Tabelle des RVG, Stand <span id="stand"></span>. Die Rechenregeln des Kostenprüfers sind noch nicht anwaltlich geprüft. Keine Rechtsberatung, keine Prüfung des Einzelfalls. <a href="/hinweise.html">Rechtliche Hinweise</a></p>
   </div>
 </section>
 
@@ -192,6 +228,7 @@ details.mehr{display:flex;flex-direction:column;gap:8px}
 <p class="fuss"><a href="/">Startseite</a><a href="/schufahelp/">SCHUFA-Check</a><a href="/impressum.html">Impressum</a><a href="/datenschutz.html">Datenschutz</a><a href="/hinweise.html">Rechtliche Hinweise</a></p>
 </main>
 <script src="/kopf.js?v=2"></script>
+<script src="/kosten.js?v=1"></script>
 <script>
 const STAND = '18.12.2026';
 const FRAGEN = [
@@ -204,15 +241,8 @@ function datum(s){ const [j,m,t] = s.split('-').map(Number); return new Date(j, 
 function zeig(d){ return d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'}); }
 function euro(c){ return (c/100).toLocaleString('de-DE',{minimumFractionDigits:2, maximumFractionDigits:2}) + ' €'; }
 function cent(s){ const t = String(s == null ? '' : s).replace(/[€\s]/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'); if (!t || !/^\d+(\.\d{1,2})?$/.test(t)) return null; return Math.round(parseFloat(t)*100); }
-// Volle Gebühr nach § 13 RVG (Fassung ab 01.06.2025), Beträge in Cent
-function volleGebuehr(wertCent, kleinUnbestritten){
-  const w = wertCent/100; if (kleinUnbestritten && w<=50) return 3150; if (w<=500) return 5150;
-  let g = 5150, ab = 500;
-  for (const [bis, schritt, plus] of [[2000,500,4150],[10000,1000,5950],[25000,3000,5500],[50000,5000,8600],[200000,15000,9950],[500000,30000,14000],[Infinity,50000,17500]]){
-    if (w<=ab) break; g += Math.ceil((Math.min(w,bis)-ab)/schritt)*plus; ab = bis; }
-  return g;
-}
-function mitSatz(voll, satz){ const geb = Math.max(1500, Math.round(voll*satz)); return {geb, aus: Math.min(2000, Math.round(geb*0.2))}; }
+// Gebührentabelle und Kostenprüfer: gemeinsamer Baustein /kosten.js
+const KOSTEN = typeof fnKosten !== 'undefined' ? fnKosten : require('../kosten.js'), volleGebuehr = KOSTEN.volleGebuehr, mitSatz = KOSTEN.mitSatz;
 
 function auswerten(f, a, heute){
   const k = [], wert = f.haupt || f.gesamt, wer = f.inkasso || 'das Inkassobüro';
@@ -237,23 +267,18 @@ function auswerten(f, a, heute){
     k.push({farbe: tage<=3 ? 'rot' : 'gelb', k:'Zahlungsfrist ' + zeig(f.frist), d:zeig(f.frist), st: tage<0 ? 'Frist seit ' + (-tage===1 ? 'einem Tag' : -tage + ' Tagen') + ' abgelaufen' : tage===0 ? 'Frist endet heute' : 'noch ' + (tage===1 ? 'ein Tag' : tage + ' Tage'), w:'Zahlungsfrist aus dem Schreiben', a:f.datum ? 'Schreiben vom ' + zeig(f.datum) : '',
       text: a.kennen==='ja' ? 'Bis zu diesem Tag verlangt ' + wer + ' die Zahlung.' : 'Bis zu diesem Tag verlangt ' + wer + ' die Zahlung. {Antworte|Antworten Sie} vorher schriftlich und so, dass {du|Sie} den Versand nachweisen {kannst|können}, am besten per Einschreiben.'});
   }
-  // Kosten
+  // Kosten: der Kostenprüfer rechnet Posten für Posten
   if (wert){
-    const klein = a.kennen==='ja' || a.kennen==='bezahlt', voll = volleGebuehr(wert, klein), regel = mitSatz(voll, 0.9), erst = mitSatz(voll, 0.5), hoch = mitSatz(voll, 1.3);
-    const verlangtGeb = f.gebuehr, neben = f.gesamt && f.haupt ? f.gesamt - f.haupt : null;
-    const zeilen = [['Hauptforderung als Grundlage', euro(wert)], ['Volle Gebühr nach § 13 RVG', euro(voll)], ['Regelfall: 0,9-Gebühr plus Auslagen', euro(regel.geb + regel.aus)], ['Bei Zahlung auf das erste Schreiben: 0,5-Gebühr plus Auslagen', euro(erst.geb + erst.aus)]];
-    let r;
-    if (verlangtGeb != null){
-      const verlangt = verlangtGeb + (f.auslagen || 0); zeilen.push(['Verlangt: Gebühr' + (f.auslagen ? ' plus Auslagen' : ''), euro(verlangt)]);
-      if (verlangtGeb <= regel.geb + 1 && (f.auslagen || 0) <= regel.aus + 1) r = {farbe:'gruen', d:euro(verlangt), st:'im üblichen Rahmen', text:'Die verlangte Gebühr entspricht höchstens der 0,9-Gebühr, die bei unbestrittenen Forderungen der Regelfall ist. Geschuldet sind Inkassokosten nur, wenn die Forderung besteht und {du|Sie} in Verzug {warst|waren}.'};
-      else if (verlangtGeb <= hoch.geb + 1) r = {farbe:'gelb', d:euro(verlangt), st:'über dem Regelsatz', text:'Die verlangte Gebühr liegt über der 0,9-Gebühr. Mehr ist nur bei besonders umfangreichen oder schwierigen Fällen vorgesehen. {Lass dir|Lassen Sie sich} die Kosten aufschlüsseln und begründen.', brief:'Inkassokosten beanstanden'};
-      else r = {farbe:'rot', d:euro(verlangt), st:'deutlich zu hoch', text:'Die verlangte Gebühr liegt über der 1,3-Gebühr. Das ist mehr, als eine Kanzlei für dieselbe Tätigkeit verlangen dürfte. {Beanstande|Beanstanden Sie} die Kosten schriftlich.', brief:'Inkassokosten beanstanden'};
-    } else if (neben != null){
-      zeilen.push(['Verlangt über die Hauptforderung hinaus', euro(neben)]);
-      r = neben <= regel.geb + regel.aus ? {farbe:'gruen', d:euro(neben), st:'Nebenkosten im üblichen Rahmen', text:'Zinsen und Kosten zusammen liegen nicht über der üblichen Inkassovergütung. Geschuldet sind sie nur, wenn die Forderung besteht und {du|Sie} in Verzug {warst|waren}.'}
-        : {farbe:'gelb', d:euro(neben), st:'Aufstellung prüfen', text:'Zinsen und Kosten zusammen liegen über der üblichen Inkassovergütung. Darin können auch Zinsen und Mahnkosten des Gläubigers stecken. {Lass dir|Lassen Sie sich} die Beträge einzeln aufschlüsseln. Genauer wird der Check, wenn {du|Sie} die Gebühr oben {einträgst|eintragen}.', brief:'Höhe bestreiten und Forderungsaufstellung verlangen'};
-    } else r = {farbe:'grau', d:euro(regel.geb + regel.aus), st:'übliche Obergrenze im Regelfall', text:'So viel dürfte ' + wer + ' im Regelfall höchstens an Gebühr und Auslagen verlangen. Für einen Vergleich {trag|tragen Sie} oben den Gesamtbetrag und die Hauptforderung ein.'};
-    r.w = 'Inkassokosten'; r.a = 'ohne Umsatzsteuer, ohne Zinsen'; r.zeilen = zeilen; k.push(r);
+    const lage = (a.kennen==='nein' || a.kennen==='hoehe') ? 'bestritten' : f.erst ? 'erst' : 'normal';
+    const kp = KOSTEN.pruefe({haupt: wert, gesamt: f.haupt ? f.gesamt : 0, gebuehr: f.gebuehr, auslagen: f.auslagen, ust: f.ust, mahn: f.mahn, mahnAnz: f.mahnAnz, konto: f.konto, auskunft: f.auskunft, einigung: f.einigung, anwalt: f.anwalt, zinsen: f.zinsen, lage});
+    const regel = mitSatz(kp.basis.voll, kp.basis.satz), satzText = String(kp.basis.satz).replace('.', ',');
+    const zeilen = [['Hauptforderung als Grundlage', euro(wert)], ['Volle Gebühr nach § 13 RVG', euro(kp.basis.voll)], ['Obergrenze hier: ' + satzText + '-Gebühr plus Auslagen', euro(regel.geb + regel.aus)]];
+    const r = !kp.posten.length ? {farbe:'grau', d:euro(regel.geb + regel.aus), st:'übliche Obergrenze', text:'So viel dürfte ' + wer + ' hier höchstens an Gebühr und Auslagen verlangen. Für die Prüfung {trag|tragen Sie} oben den Gesamtbetrag oder die einzelnen Kosten ein.'}
+      : kp.zuviel ? {farbe:'rot', d:euro(kp.zuviel), st:'zu viel verlangt', text:'Nach den festen Regeln werden ' + euro(kp.zuviel) + ' zu viel verlangt.' + (kp.klaeren ? ' Weitere ' + euro(kp.klaeren) + ' sind zu klären.' : '') + ' {Beanstande|Beanstanden Sie} die Kosten schriftlich.', brief:'Inkassokosten beanstanden'}
+      : kp.klaeren ? {farbe:'gelb', d:euro(kp.klaeren), st:'zu klären', text:'Bei ' + euro(kp.klaeren) + ' ist offen, ob {du|Sie} sie {schuldest|schulden}. {Lass dir|Lassen Sie sich} diese Posten erklären und belegen.', brief:'Inkassokosten beanstanden'}
+      : {farbe:'gruen', d:euro(kp.verlangt), st:'im üblichen Rahmen', text:'Die eingetragenen Kosten liegen im üblichen Rahmen. Geschuldet sind sie nur, wenn die Forderung besteht und {du|Sie} in Verzug {warst|waren}.'};
+    if (lage==='bestritten' && kp.posten.length) r.text += ' Weil {du|Sie} die Forderung {bestreitest|bestreiten}, gilt die niedrigere 0,9-Grenze nicht; geprüft wird gegen die 1,3-Gebühr.';
+    r.w = 'Kostenprüfer'; r.a = 'Inkassokosten und Nebenposten, Regeln Stand ' + KOSTEN.STAND; r.zeilen = zeilen; r.kosten = kp; k.push(r);
   }
   // Verzug
   if (a.mahnung==='nein' && a.titel==='nein') k.push({farbe:'gelb', d:'Keine Mahnung erhalten', st:'Verzug prüfen', w:'Inkassokosten und Verzug', a:'',
@@ -283,17 +308,21 @@ if (typeof document !== 'undefined'){
     return '<svg class="amp" viewBox="0 0 30 78" height="' + h + '" width="' + Math.round(h*30/78) + '" role="img" aria-label="Ampel: ' + (FARBEN[farbe] || 'aus') + '"><rect x="1" y="1" width="28" height="76" rx="5" fill="#55595f" stroke="#1d1f22" stroke-width="2"/>'
       + ['rot','gelb','gruen'].map((c, i) => '<circle cx="15" cy="' + (15+i*24) + '" r="9.5" fill="' + (c===farbe ? f[c] : '#8b9199') + '" stroke="#1d1f22" stroke-width="2"/>' + (c===farbe ? '<ellipse cx="12" cy="' + (11+i*24) + '" rx="4" ry="2.6" fill="#fff" opacity=".45"/>' : '')).join('') + '</svg>';
   }
-  const antworten = {}; let konto = null, beleg = null, letzte = null;
+  const antworten = {}; let konto = null, beleg = null, letzte = null, nurKosten = false;
   function einstellen(){
     document.querySelectorAll('[data-t]').forEach(el => { el.textContent = an(el.dataset.t); });
     const box = $('fragen'); box.textContent = '';
     FRAGEN.forEach(([id, frage, wahl]) => {
-      const fs = neu('fieldset'); fs.append(neu('legend', '', an(frage))); const liste = neu('div', 'arten'); liste.setAttribute('role', 'radiogroup');
+      const fs = neu('fieldset'); fs.dataset.frage = id; fs.append(neu('legend', '', an(frage))); const liste = neu('div', 'arten'); liste.setAttribute('role', 'radiogroup');
       wahl.forEach(([wert, text]) => { const l = neu('label'), r = neu('input'); r.type = 'radio'; r.name = 'q-' + id; r.value = wert; r.checked = antworten[id]===wert; r.addEventListener('change', () => { antworten[id] = wert; }); l.append(r, text); liste.append(l); });
       fs.append(liste); box.append(fs);
     });
   }
   function weg(name, fokus){
+    if (name==='kosten' || name==='angaben'){ nurKosten = name==='kosten'; document.body.classList.toggle('nur-kosten', nurKosten);
+      $('h-ang').textContent = nurKosten ? 'Kostenprüfer: die Beträge aus dem Schreiben' : 'Die Angaben aus dem Schreiben'; $('b-auswerten').textContent = nurKosten ? 'Kosten prüfen' : 'Check auswerten';
+      if (nurKosten){ $('mehr-kosten').open = true; for (const [id, w] of [['titel','nein'],['mahnung','unklar'],['erstes','nein'],['kennen','ja']]) if (!antworten[id]) antworten[id] = w; einstellen(); }
+      name = 'angaben'; }
     $('hochladen').hidden = name!=='hochladen'; if (name==='angaben') $('angaben').hidden = false;
     if (fokus){ $(name).scrollIntoView({behavior:'smooth', block:'start'}); $(name).focus({preventScroll:true}); }
   }
@@ -351,8 +380,9 @@ if (typeof document !== 'undefined'){
     ev.preventDefault(); const fehler = t => { $('f-fehler').textContent = an(t); };
     const zahl = id => { const v = $(id).value.trim(); return v ? cent(v) : undefined; };
     const f = {inkasso:$('f-inkasso').value.trim(), glaeubiger:$('f-glaeubiger').value.trim(), az:$('f-az').value.trim(), datum:$('f-datum').value ? datum($('f-datum').value) : null, frist:$('f-frist').value ? datum($('f-frist').value) : null,
-      gesamt:zahl('f-gesamt'), haupt:zahl('f-haupt'), gebuehr:zahl('f-gebuehr'), auslagen:zahl('f-auslagen'), jahr:null};
-    for (const [id, name] of [['gesamt','Gesamtbetrag'],['haupt','Hauptforderung'],['gebuehr','Gebühr'],['auslagen','Auslagenpauschale']]) if (f[id] === null) return fehler('Den Betrag bei „' + name + '“ kann der Check nicht lesen. {Trag|Tragen Sie} ihn bitte so ein: 196,83');
+      gesamt:zahl('f-gesamt'), haupt:zahl('f-haupt'), gebuehr:zahl('f-gebuehr'), auslagen:zahl('f-auslagen'), ust:zahl('f-ust'), mahn:zahl('f-mahn'), konto:zahl('f-kontof'), auskunft:zahl('f-auskunft'), einigung:zahl('f-einigung'), anwalt:zahl('f-anwalt'), zinsen:zahl('f-zinsen'), mahnAnz: parseInt($('f-mahnanz').value, 10) || 1, erst: $('f-erst').checked, jahr:null};
+    for (const [id, name] of [['gesamt','Gesamtbetrag'],['haupt','Hauptforderung'],['gebuehr','Gebühr'],['auslagen','Auslagenpauschale'],['ust','Umsatzsteuer'],['mahn','Mahnkosten'],['konto','Kontoführungsgebühr'],['auskunft','Auskünfte'],['einigung','Gebühr für Ratenzahlung'],['anwalt','Anwaltskosten'],['zinsen','Zinsen']]) if (f[id] === null) return fehler('Den Betrag bei „' + name + '“ kann der Check nicht lesen. {Trag|Tragen Sie} ihn bitte so ein: 196,83');
+    if (nurKosten && !f.haupt) return fehler('{Trag|Tragen Sie} bitte die Hauptforderung ein. Aus ihr berechnet der Kostenprüfer die Obergrenze.');
     if (!f.gesamt && !f.haupt) return fehler('{Trag|Tragen Sie} bitte den verlangten Gesamtbetrag oder die Hauptforderung ein.');
     if (f.gesamt && f.haupt && f.haupt > f.gesamt) return fehler('Die Hauptforderung ist höher als der Gesamtbetrag. {Prüfe|Prüfen Sie} bitte die beiden Beträge.');
     const j = $('f-jahr').value.trim(); if (j){ if (!/^(19|20)\d\d$/.test(j) || Number(j) > heute.getFullYear()) return fehler('{Trag|Tragen Sie} das Jahr bitte vierstellig ein, zum Beispiel 2026.'); f.jahr = Number(j); }
@@ -360,16 +390,19 @@ if (typeof document !== 'undefined'){
     fehler(''); letzte = f; zeichne(); $('ergebnis').scrollIntoView({behavior:'smooth', block:'start'}); $('ergebnis').focus({preventScroll:true});
   });
   function zeichne(){
-    if (!letzte) return; const f = letzte, karten = auswerten(f, antworten, heute), zahl = {rot:0, gelb:0, gruen:0, grau:0}; karten.forEach(x => zahl[x.farbe]++);
+    if (!letzte) return; const f = letzte, alle = auswerten(f, antworten, heute), karten = nurKosten ? alle.filter(x => x.kosten) : alle, zahl = {rot:0, gelb:0, gruen:0, grau:0}; karten.forEach(x => zahl[x.farbe]++);
     $('ergebnis').hidden = false; $('stand').textContent = STAND;
     const ges = zahl.rot ? 'rot' : zahl.gelb ? 'gelb' : 'gruen', erste = karten[0];
-    $('gesamt').innerHTML = ampel(ges, 104); const gp = neu('p');
+    $('gesamt').innerHTML = ampel(ges, 104); const gp = neu('p'); const kk = (alle.find(x => x.kosten) || {}).kosten;
+    if (kk && (kk.zuviel || (nurKosten && kk.posten.length))){ const z = neu('span', 'zuviel'); z.append(neu('span', 'kl', kk.zuviel ? 'Zu viel verlangt' : kk.klaeren ? 'Zu klären' : 'Geprüfte Kosten'), neu('span', 'gr ' + kk.farbe, euro(kk.zuviel || kk.klaeren || kk.verlangt))); gp.append(z); }
     gp.append(neu('b', '', an('{Deine|Ihre} Ampel steht auf ' + FARBEN[ges] + '.')), an(ges==='rot' ? 'Jetzt handeln: ' + (erste.k || erste.d) + '. Die Einzelheiten stehen darunter.' : ges==='gelb' ? 'Es gibt ' + (zahl.gelb===1 ? 'einen Punkt' : zahl.gelb + ' Punkte') + ', den {du|Sie} klären {solltest|sollten}.' : 'Nach {deinen|Ihren} Angaben ist nichts zu beanstanden.')); $('gesamt').append(gp);
     const liste = $('liste'); liste.textContent = '';
     karten.forEach(x => {
       const li = neu('li', 'eintrag'), o = neu('div', 'o'); o.innerHTML = ampel(x.farbe==='grau' ? '' : x.farbe, 112); const r = neu('div');
       r.append(neu('div', 'd', x.d), neu('div', 'st ' + x.farbe, (FARBEN[x.farbe] || 'Ampel aus') + ' · ' + x.st), neu('div', 'w', x.w)); if (x.a) r.append(neu('div', 'a', x.a)); o.append(r); li.append(o);
       const u = neu('div', 'u'); u.append(neu('p', '', an(x.text)));
+      if (x.kosten && x.kosten.posten.length){ const ul = neu('ul', 'posten'); x.kosten.posten.forEach(p => { const pl = neu('li'), pk = neu('span', 'pk ' + p.farbe, p.farbe==='gruen' ? '✓' : p.farbe==='grau' ? '·' : '!'); pk.setAttribute('aria-hidden', 'true'); const pt = neu('div');
+          pt.append(neu('b', '', p.name + ': '), neu('span', 'pz', 'verlangt ' + euro(p.verlangt) + (p.hoechstens != null && p.farbe!=='gruen' ? ', höchstens ' + euro(p.hoechstens) : '') + '. '), an(p.text)); pl.append(pk, pt); ul.append(pl); }); u.append(ul); }
       if (x.zeilen){ const dl = neu('dl', 'rechnung'); x.zeilen.forEach(([a, b]) => dl.append(neu('dt', '', a), neu('dd', '', b))); u.append(dl); }
       if (x.brief){ const b = neu('button', 'haupt', 'Brief „' + x.brief + '“'); b.type = 'button'; b.addEventListener('click', () => { $('paket').scrollIntoView({behavior:'smooth', block:'start'}); $('paket').focus({preventScroll:true}); }); u.append(b); }
       li.append(u); liste.append(li);
@@ -390,12 +423,15 @@ if (typeof document !== 'undefined'){
     if (!a.ok || !a.d.fall){ $('b-akte').disabled = false; return st('Der Fall ließ sich nicht anlegen. {Versuch|Versuchen Sie} es bitte noch einmal.'); }
     const e = await post('akte-eintrag', Object.assign({fall:a.d.fall, art:'eingang', datum: iso(f.datum || heute), titel:'Zahlungsaufforderung', von:f.inkasso, betrag:f.gesamt || f.haupt, az:f.az, frist: iso(f.frist), haupt:f.haupt || null}, beleg || {}));
     if (!e.ok){ $('b-akte').disabled = false; return st('Der Fall ist angelegt, das Schreiben ließ sich aber nicht ablegen. {Lade|Laden Sie} es bitte in der Akte hoch.'); }
+    const kk = (auswerten(f, antworten, heute).find(x => x.kosten) || {}).kosten;
+    if (kk && (kk.zuviel || kk.klaeren)){ const w = c => c ? feld(c) : ''; await post('akte', {aktion:'entwurf', fall:a.d.fall, kurz:'Inkassokosten beanstanden', werte:{haupt:w(f.haupt || f.gesamt), gesamt:w(f.haupt ? f.gesamt : 0), gebuehr:w(f.gebuehr), auslagen:w(f.auslagen), ust:w(f.ust), mahn:w(f.mahn), mahnanz:String(f.mahnAnz || 1), konto:w(f.konto), auskunft:w(f.auskunft), einigung:w(f.einigung), anwalt:w(f.anwalt), lage:kk.basis.lage, ton:'bestimmt', b_recht:true, b_aufstellung:true}}); }
     location.href = '/#akte';
   });
   fetch('/konto/ich', {cache:'no-store', credentials:'same-origin'}).then(r => r.ok ? r.json() : null).catch(() => null).then(k => {
     if (!k || !k.angemeldet) return; konto = k; anrede = k.anrede; $('konto-wer').textContent = 'Angemeldet: ' + k.email; $('konto-leiste').hidden = false; einstellen(); zeichne(); window.fnKopf(k, 'inkasso');
   });
   einstellen();
+  if (location.hash==='#kosten') weg('kosten', false);
 }
 if (typeof module !== 'undefined') module.exports = {auswerten, volleGebuehr, mitSatz, cent, datum};
 </script>
