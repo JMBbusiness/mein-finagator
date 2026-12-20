@@ -595,3 +595,13 @@ ul.fristen .knf{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .f input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 .zeile-f > button{height:32px;padding-top:0;padding-bottom:0;flex:none;box-sizing:border-box}
 @media (max-width:540px){.zeile-f > button{height:40px}}
+
+/* Beitritt zum Verein */
+.beitritt{border:1px solid var(--linie,#d5d9e0);border-top:3px solid #c9a24a;border-radius:10px;padding:14px 16px;margin:14px 0}
+.beitritt h3{margin:0 0 8px;font-size:1.05rem}
+.beitritt .haken{display:flex;gap:10px;align-items:flex-start;margin:10px 0;font-weight:400}
+.beitritt .haken input{margin-top:3px;flex:none}
+table.bank{border-collapse:collapse;margin:10px 0;width:100%;max-width:520px}
+table.bank th{text-align:left;font-weight:400;opacity:.75;padding:4px 14px 4px 0;white-space:nowrap;vertical-align:top}
+table.bank td{font-weight:600;padding:4px 0;word-break:break-word}
+.antrag{border-bottom:1px solid var(--linie,#d5d9e0);padding:10px 0}.antrag:last-child{border-bottom:0}.antrag p{margin:0 0 4px}

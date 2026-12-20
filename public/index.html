@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein FinaGator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=3719b22aba">
+<link rel="stylesheet" href="/seite.css?v=7e02d74b64">
 </head>
 <body>
 <main>
@@ -178,7 +178,8 @@
         <li><b>Die Wissensdatenbank.</b> <span id="m-v5"></span></li>
         <li><b>Das andere Briefpaket dazu.</b> <span id="m-v4"></span></li>
       </ul>
-      <div class="preiszeile" id="m-preis"><p class="klein">Zusätzlich zum Briefpaket für 27 €. Das zweite Briefpaket ist im Beitrag enthalten.</p><p class="preis">97 € <span>im Jahr</span></p></div>
+      <div class="preiszeile" id="m-preis"><p class="klein">Zusätzlich zum Briefpaket für 27 €. Das zweite Briefpaket ist im Beitrag enthalten.</p><p class="preis" id="m-preiszahl">97 € <span>im Jahr</span></p></div>
+      <div class="beitritt" id="m-beitritt" hidden></div>
       <p class="klein" id="m-grenze"></p>
       <p class="hinweis" id="m-gruendung">Der Verein wird gerade gegründet. Bis dahin ist das eine unverbindliche Vormerkung ohne Zahlung. Der Zusatz steht erst im Brief, wenn die Mitgliedschaft besteht.</p></div>
     <div class="aktionen" id="m-aktionen"><p class="status" id="m-status" role="status"></p><button type="button" class="zweit" id="m-zurueck" hidden>Vormerkung zurücknehmen</button><button type="button" id="m-knopf">Mitgliedschaft vormerken</button></div>
@@ -209,6 +210,7 @@
     <div class="inhalt"><p class="klein">Anonyme Zählung über alle Konten: welcher Brief wie oft verschickt wurde und was zurückkam. Ohne Namen, ohne Inhalte. Die Aufschlüsselung erscheint erst ab fünf Briefen einer Sorte.</p></div>
     <div id="wirkung-tabelle"></div>
   </section>
+  <section id="antraege" hidden><h2>Beitrittsanträge</h2><div class="inhalt"><p class="klein">Offene Anträge auf Mitgliedschaft. Schalten Sie frei, sobald der Beitrag auf dem Vereinskonto eingegangen ist. Das Mitglied bekommt dann seine Nummer und eine E-Mail.</p><div id="antraege-liste"></div></div></section>
   <section id="kunden"><h2>Kunden</h2>
     <div id="kunden-neu"></div>
     <div class="inhalt"><p class="klein" id="kunden-text">Alle Kundenkonten im Überblick. Ein Konto öffnen können Sie nur, wenn Sie es selbst angelegt haben oder der Kunde es für den Support freigeschaltet hat. Nur für Verwalter sichtbar.</p><p class="status" id="kunden-meld" role="status"></p></div>
@@ -340,6 +342,7 @@
     $('u-check').textContent = check ? (e===1 ? 'Ein Eintrag' : e + ' Einträge') + ' gespeichert, Stand ' + tag(ich.check_stand) + '.' : 'Noch kein Check gespeichert.';
     $('u-mitglied').textContent = ich.mitglied ? 'Mitglied im Verein FinaGator' + (ich.mitglied_nr ? ', Mitgliedsnummer ' + ich.mitglied_nr : '') + '.' : ich.vorgemerkt ? 'Vorgemerkt. Der Verein wird gerade gegründet.' : an('Noch kein Mitglied. Mit Mitgliedschaft: die Akte mit Fristen und Folgebriefen, der Zusatz im Briefkopf und das „INKASSO-Briefpaket“ dazu.');
     $('u-mitglied-knopf').textContent = ich.mitglied ? 'Öffnen' : 'Vorteile ansehen';
+    if (ich.beitritt && !ich.mitglied) $('u-mitglied').textContent = ich.beitritt.antrag ? an('Antrag gestellt. Die Mitgliedschaft beginnt, sobald {dein|Ihr} Beitrag eingegangen ist.') : an('Noch kein Mitglied. Mit Mitgliedschaft: die Akte mit Fristen und Folgebriefen, der Zusatz im Briefkopf und das „INKASSO-Briefpaket“ dazu.');
     $('m-stand').textContent = ich.mitglied ? an('{Du bist|Sie sind} Mitglied.') : ich.vorgemerkt ? an('{Du bist|Sie sind} vorgemerkt.') : '';
     $('m-stand').hidden = !$('m-stand').textContent;
     $('m-text').textContent = an('FinaGator ist ein Verein für Menschen, die ihre SCHUFA- und Inkasso-Themen selbst in die Hand nehmen. Die Mitgliedschaft kommt zum Briefpaket hinzu: Sie bringt die Akte und das jeweils andere Briefpaket.');
@@ -351,6 +354,7 @@
     $('m-grenze').innerHTML = an('Die Briefe {schreibst und verschickst du|schreiben und verschicken Sie} weiterhin selbst. Aus rechtlichen Gründen können und dürfen wir keine Rechtsberatung leisten, {deinen|Ihren} Einzelfall nicht prüfen und {dich|Sie} nicht vertreten.') + ' <a href="/hinweise.html">Rechtliche Hinweise</a>';
     $('m-gruendung').hidden = ich.mitglied; $('m-aktionen').hidden = ich.mitglied; $('m-preis').hidden = ich.mitglied;
     $('m-knopf').hidden = ich.vorgemerkt; $('m-zurueck').hidden = !ich.vorgemerkt;
+    zeichneBeitritt();
     $('akte-marke').hidden = ich.mitglied; $('akte-mehr').hidden = ich.mitglied; $('akte-aktionen').hidden = ich.mitglied; $('akte-fuss').hidden = !ich.mitglied;
     $('akte-text').textContent = !ich.mitglied ? an('In der Akte {führst du deine|führen Sie Ihre} Fälle nach dem Versand weiter. Sie gehört zur Mitgliedschaft. Mit ihr kommt auch das „INKASSO-Briefpaket“ dazu.')
       : akte.length ? '' : an('Noch ist kein Fall in der Akte. {Wähle|Wählen Sie} unter „SCHUFA & Co.“ bei einem Brief „In die Akte legen“, sobald {du ihn verschickt hast|Sie ihn verschickt haben}. Oder {wähle|wählen Sie} oben rechts „Neuer Fall“ und {lade|laden Sie} den ersten Beleg hoch, zum Beispiel ein Inkasso-Schreiben.');
@@ -1495,7 +1499,7 @@
     // Reihenfolge: offene Support-Anfragen wandern nach oben, sonst stehen die Kunden oben. Ohne Anfragen entfällt der Abschnitt.
     const offene = anfragen.filter(t => t.offen).length, vk = $('v-kunden');
     $('anfragen').hidden = !anfragen.length; $('anfragen').querySelector('h2').textContent = 'Support-Anfragen' + (offene ? ' · ' + offene + ' offen' : '');
-    (offene ? ['zahlen', 'anfragen', 'kunden', 'wirkung'] : ['zahlen', 'kunden', 'wirkung', 'anfragen']).forEach(id => vk.append($(id)));
+    (offene ? ['zahlen', 'antraege', 'anfragen', 'kunden', 'wirkung'] : ['zahlen', 'antraege', 'kunden', 'wirkung', 'anfragen']).forEach(id => vk.append($(id)));
     // Statistik: Anmeldungen je Tag, aus dem Anlagedatum der Konten
     const tagVon = sek => { const d = new Date(sek * 1000); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
     const jeTag = {}; kunden.forEach(x => { const t = tagVon(x.angelegt); jeTag[t] = (jeTag[t] || 0) + 1; });
@@ -1507,6 +1511,12 @@
     reihe.forEach(r => zt.append(el('div', {klasse: 'tag' + (r[1] ? '' : ' null'), title: de(r[0]) + ': ' + r[1]}, el('b', {text: r[1] ? String(r[1]) : ''}), el('i', {style: 'height:' + Math.round(r[1] / hoch * 56 + (r[1] ? 4 : 2)) + 'px'}), el('span', {text: r[0].slice(8) + '.' + r[0].slice(5, 7) + '.'}))));
     zt.setAttribute('aria-label', 'Neue Kunden je Tag in den letzten 14 Tagen: ' + reihe.map(r => de(r[0]) + ' ' + r[1]).join(', '));
     $('zahlen-text').textContent = 'Die Säulen zeigen die letzten 14 Tage. Gezählt wird der Tag, an dem das Konto angelegt wurde.';
+    const offeneA = kunden.filter(x => x.antrag).sort((x, y) => x.antrag - y.antrag), aL = $('antraege-liste'); aL.textContent = ''; $('antraege').hidden = !offeneA.length;
+    $('antraege').querySelector('h2').textContent = 'Beitrittsanträge' + (offeneA.length ? ' · ' + offeneA.length + ' offen' : ''); 
+    offeneA.forEach(x => { const nm = (x.vorname + ' ' + x.nachname).trim(), bJa = el('button', {type: 'button', text: 'Beitrag eingegangen: freischalten'}), bNein = el('button', {type: 'button', klasse: 'zweit', text: 'Antrag entfernen'}); let sicherA = false, sicherB = false;
+      bJa.addEventListener('click', () => { if (!sicherA){ sicherA = true; bJa.textContent = 'Wirklich freischalten'; return melde(nm + ' wird Mitglied und bekommt eine E-Mail. Tippen Sie zum Bestätigen noch einmal.'); } tu({aktion: 'aufnehmen', kunde: x.id}, nm + ' ist jetzt Mitglied.'); });
+      bNein.addEventListener('click', () => { if (!sicherB){ sicherB = true; bNein.textContent = 'Wirklich entfernen'; return melde('Der Antrag von ' + nm + ' wird entfernt. Das Konto bleibt bestehen. Tippen Sie zum Bestätigen noch einmal.'); } tu({aktion: 'antrag_weg', kunde: x.id}, 'Der Antrag ist entfernt.'); });
+      aL.append(el('div', {klasse: 'antrag'}, el('p', {}, el('strong', {text: nm}), ' · ' + (x.email || 'ohne E-Mail') + ' · Antrag vom ' + tag(x.antrag)), el('p', {text: 'Erwartet: ' + eu(x.antrag_betrag) + ' · Verwendungszweck: ' + x.zweck}), el('div', {klasse: 'knoepfe rechts'}, bNein, bJa))); });
     const al = $('anfragen-liste'); al.textContent = '';
     anfragen.forEach(t => { const bK = el('button', {type: 'button', klasse: 'zweit', text: 'Konto öffnen'}), bE = el('button', {type: 'button', klasse: 'zweit', text: t.offen ? 'Erledigt' : 'Wieder öffnen'}), ku = kunden.find(x => x.id === t.kunde);
       bK.addEventListener('click', () => oeffne(t.kunde)); bE.addEventListener('click', () => tu({aktion: 'ticket_status', ticket: t.id, offen: !t.offen}, t.offen ? 'Die Anfrage ist erledigt. Eine Freigabe des Kontos endet damit.' : 'Die Anfrage ist wieder offen.'));
@@ -1631,6 +1641,38 @@
   }));
   $('w-such').addEventListener('input', () => { wSuche = $('w-such').value; zeichneWissen(); });
   $('akte-knopf').addEventListener('click', () => { if (!ich.mitglied) location.hash = '#mitglied'; });
+  // Beitritt zum Verein: Antrag, Überweisung, Freischaltung nach Zahlungseingang. Ohne eingerichteten Verein bleibt es bei der Vormerkung.
+  const eu = c => (c / 100).toLocaleString('de-DE', c % 100 ? {minimumFractionDigits: 2, maximumFractionDigits: 2} : {maximumFractionDigits: 0}) + ' €';
+  function zeichneBeitritt(){
+    const b = ich.beitritt, box = $('m-beitritt'); box.textContent = ''; box.hidden = !b || ich.mitglied; if (!b) return;
+    $('m-gruendung').hidden = true;
+    if (ich.mitglied){ if (b.seit) { $('m-stand').textContent = an('{Du bist|Sie sind} Mitglied') + (ich.mitglied_nr ? ', Mitgliedsnummer ' + ich.mitglied_nr : '') + ', seit ' + tag(b.seit) + '.'; } return; }
+    $('m-knopf').hidden = true; $('m-zurueck').hidden = true;
+    $('m-preiszahl').innerHTML = ''; $('m-preiszahl').append(eu(b.beitrag) + ' ', el('span', {text: 'im Jahr'}));
+    const melde = x => { $('m-status').textContent = x; };
+    const tu = async (daten, text) => { const a = await ruf('beitritt', daten); if (!a.ok) return melde(an(a.d.fehler === 'anschrift' ? 'Für den Antrag fehlen noch Angaben: Nachname, Anschrift und Geburtsdatum. {Trag|Tragen Sie} sie bitte unter „Meine Daten“ ein.' : a.d.fehler === 'einverstanden' ? '{Setz|Setzen Sie} bitte den Haken, damit der Antrag gestellt werden kann.' : fehler(a))); ich = a.d; fuelle(); melde(text); };
+    if (b.antrag){
+      $('m-stand').hidden = false; $('m-stand').textContent = an('{Dein|Ihr} Antrag vom ' + tag(b.antrag) + ' ist eingegangen.');
+      const zeile = (n, w) => w ? el('tr', {}, el('th', {scope: 'row', text: n}), el('td', {text: w})) : null;
+      const kop = el('button', {type: 'button', klasse: 'zweit', text: 'Angaben kopieren'}), weg = el('button', {type: 'button', klasse: 'zweit', text: 'Antrag zurücknehmen'});
+      kop.addEventListener('click', async () => { try { await navigator.clipboard.writeText(['Empfänger: ' + b.inhaber, 'IBAN: ' + b.iban, b.bic ? 'BIC: ' + b.bic : '', 'Betrag: ' + eu(b.betrag), 'Verwendungszweck: ' + b.zweck].filter(Boolean).join('\n')); melde('Die Angaben sind kopiert.'); } catch(e){ melde(an('Kopieren hat nicht funktioniert. {Übertrag|Übertragen Sie} die Angaben bitte von Hand.')); } });
+      let sicher = false; weg.addEventListener('click', () => { if (!sicher){ sicher = true; weg.textContent = 'Wirklich zurücknehmen'; return melde(an('{Hast du|Haben Sie} schon überwiesen, {nimm|nehmen Sie} den Antrag bitte nicht zurück.')); } tu({aktion: 'zurueck'}, 'Der Antrag ist zurückgenommen.'); });
+      box.append(el('h3', {text: an('So {wirst du|werden Sie} Mitglied')}),
+        el('p', {text: an('{Überweise|Überweisen Sie} bitte den Beitrag für das erste Jahr. Sobald er eingegangen ist, schalten wir die Mitgliedschaft frei. Das dauert nach der Überweisung in der Regel ein bis drei Werktage. {Du bekommst|Sie bekommen} dann eine E-Mail.')}),
+        el('table', {klasse: 'bank'}, el('tbody', {}, zeile('Betrag', eu(b.betrag)), zeile('Empfänger', b.inhaber), zeile('IBAN', b.iban), zeile('BIC', b.bic), zeile('Bank', b.bank), zeile('Verwendungszweck', b.zweck))),
+        el('p', {klasse: 'klein', text: an('{Gib|Geben Sie} den Verwendungszweck bitte genau so an, damit wir die Zahlung zuordnen können. Die Angaben {hast du|haben Sie} auch per E-Mail bekommen.')}),
+        el('div', {klasse: 'knoepfe rechts'}, weg, kop));
+      return;
+    }
+    const erm = b.ermaessigt_bis && b.betrag < b.beitrag;
+    const haken = el('input', {type: 'checkbox', id: 'm-ok'}), text = el('span', {}, an('Ich beantrage die Aufnahme in den Verein ' + b.verein + ' und erkenne Satzung und Beitragsordnung an. Der Beitrag beträgt ' + eu(b.beitrag) + ' im Jahr.'), b.satzung ? ' ' : '', b.satzung ? el('a', {href: b.satzung, target: '_blank', rel: 'noopener', text: 'Satzung und Beitragsordnung lesen'}) : '');
+    const knopf = el('button', {type: 'button', text: 'Mitglied werden'});
+    knopf.addEventListener('click', () => tu({aktion: 'stellen', einverstanden: haken.checked}, an('Der Antrag ist gestellt. Die Bankverbindung steht hier und in {deiner|Ihrer} E-Mail.')));
+    box.append(el('h3', {text: 'Mitglied werden'}),
+      erm ? el('p', {klasse: 'hinweis', text: an('Weil {du|Sie} das Briefpaket gekauft {hast|haben}: Im ersten Jahr {zahlst du|zahlen Sie} ' + eu(b.betrag) + ' statt ' + eu(b.beitrag) + '. Das gilt bei einem Antrag bis zum ' + tag(b.ermaessigt_bis) + '.')}) : null,
+      el('p', {text: an('{Du stellst|Sie stellen} hier den Antrag und {überweist|überweisen} den Beitrag. Nach dem Zahlungseingang schalten wir die Mitgliedschaft frei.')}),
+      el('label', {klasse: 'haken', for: 'm-ok'}, haken, text), el('div', {klasse: 'knoepfe rechts'}, knopf));
+  }
   const merke = ja => async () => { const a = await ruf('vormerken', {ja}); if (!a.ok) return void ($('m-status').textContent = fehler(a)); ich = a.d; fuelle();
     $('m-status').textContent = ja ? an('Vorgemerkt. Sobald der Verein besteht, {bekommst du|bekommen Sie} das Angebot per E-Mail.') : 'Die Vormerkung ist zurückgenommen.'; };
   $('m-knopf').addEventListener('click', merke(true)); $('m-zurueck').addEventListener('click', merke(false));
