@@ -674,3 +674,6 @@ label.knopf{cursor:pointer}
 .rate-form{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
 .rate-form .f{flex:0 1 180px}
 @media (max-width:640px){.zahl-tab th:nth-child(4),.zahl-tab td:nth-child(4){display:none}}
+.zahl-tab .zt-kn{white-space:nowrap;text-align:right}.zahl-tab .zt-kn button{margin-left:10px}
+.zahl-tab tr.in-arbeit td{background:var(--grau-bg)}
+.zahl-edit-titel{font-size:13.5px;color:var(--head)}

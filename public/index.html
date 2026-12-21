@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein FinaGator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=9193b362f3">
+<link rel="stylesheet" href="/seite.css?v=a551ff2a26">
 </head>
 <body>
 <main>
@@ -1122,7 +1122,7 @@
     return a;
   }
   // ---- Ganze Akte hochladen: viele Schriftstücke auf einmal lesen, als Übersicht zeigen, in Fälle aufteilen und erst nach dem Ja anlegen
-  let stapel = null, rateAuf = 0, zahlAuf = 0;
+  let stapel = null, rateAuf = 0, zahlAuf = 0, zahlEdit = 0;   // zahlEdit: Zahlung, die im Kasten gerade berichtigt wird
   const ST_MAX = 40, ST_ARTEN = /\.(pdf|jpe?g|png|eml|docx)$/i;
   const ST_STOP = new Set(['inkasso', 'rechtsanwalt', 'rechtsanwälte', 'rechtsanwältin', 'rechtsanwaltsgesellschaft', 'kanzlei', 'forderung', 'forderungen', 'rechnung', 'schreiben', 'zahlung', 'mahnung', 'gesellschaft', 'gericht', 'amtsgericht', 'gerichtsvollzieher', 'gerichtsvollzieherin', 'obergerichtsvollzieher', 'obergerichtsvollzieherin',
     'sache', 'gegen', 'herrn', 'firma', 'betreff', 'aktenzeichen', 'zeichen', 'unbekannt', 'quittung', 'zwangsvollstreckungssache', 'vollmacht', 'letzte', 'aufforderung', 'zahlungsaufforderung', 'aktuelle', 'deutschland', 'management', 'service', 'services', 'finagator', 'verein', 'anwälte', 'zahnarzt', 'praxis']);
@@ -1452,13 +1452,16 @@
     inh.append(el('div', {klasse: 'naechster wasjetzt ' + s.farbe}, el('b', {text: 'Was jetzt?'}), el('p', {text: s.tipp}), kn), schau);
     // Zahlungen und Raten: was verlangt wurde, was seitdem gezahlt ist, was nach den Belegen offen bleibt, und wann die nächste Rate ansteht
     if (f.bereich === 'inkasso' && !f.abgeschlossen || f.rate){ const zs = zahlStand(f), aus = !!(f.rate && f.rate.aus);
-      if (zs.liste.length || (f.rate && !aus) || rateAuf === f.id || zahlAuf === f.id || (zs.basis && !f.abgeschlossen)){ const leer = !zs.liste.length && !(f.rate && !aus), box = el('section', {klasse: 'zahl-box', id: 'zahl-box'}, el('span', {klasse: 'etikett', text: 'Zahlungen und Raten'})), zz = (wert, text) => el('div', {klasse: 'zahl'}, el('b', {text: wert}), el('span', {text}));
+      if (zs.liste.length || (f.rate && !aus) || rateAuf === f.id || zahlAuf === f.id || (zs.basis && !f.abgeschlossen)){ if (zahlEdit && !zs.liste.some(e => e.id === zahlEdit)) zahlEdit = 0; const leer = !zs.liste.length && !(f.rate && !aus), box = el('section', {klasse: 'zahl-box', id: 'zahl-box'}, el('span', {klasse: 'etikett', text: 'Zahlungen und Raten'})), zz = (wert, text) => el('div', {klasse: 'zahl'}, el('b', {text: wert}), el('span', {text}));
         if (!leer) box.append(el('div', {klasse: 'zahlen drei'}, zz(zs.basis ? euro(zs.basis) : '–', zs.gef ? 'verlangt laut Schreiben vom ' + de(zs.gef.datum) : 'Forderung'), zz(euro(zs.gef ? zs.seitdem : zs.summe), zs.gef ? 'seitdem gezahlt' : 'gezahlt'), zz(zs.rest === null ? '–' : euro(zs.rest), an('offen nach {deinen|Ihren} Belegen'))));
-        if (zs.liste.length){ let offen = zs.basis; const tab = el('table', {klasse: 'zahl-tab'}, el('tr', {}, el('th', {scope: 'col', text: 'Gezahlt am'}), el('th', {scope: 'col', text: 'Betrag'}), el('th', {scope: 'col', text: 'Art'}), el('th', {scope: 'col', text: 'An wen'}), el('th', {scope: 'col', text: 'Danach offen'})));
+        if (zs.liste.length){ let offen = zs.basis; const tab = el('table', {klasse: 'zahl-tab'}, el('tr', {}, el('th', {scope: 'col', text: 'Gezahlt am'}), el('th', {scope: 'col', text: 'Betrag'}), el('th', {scope: 'col', text: 'Art'}), el('th', {scope: 'col', text: 'An wen'}), el('th', {scope: 'col', text: 'Danach offen'}), el('th', {scope: 'col'}, el('span', {klasse: 'nur-leser', text: 'Ändern'}))));
           zs.liste.forEach(e => { const zaehlt = zs.danach.includes(e); if (zaehlt) offen = Math.max(0, offen - (e.betrag || 0));
             const wahl = el('select', {'aria-label': 'Art der Zahlung vom ' + de(e.datum)}, ...['', 'rate', 'teil'].map(w => el('option', {value: w, text: ARTNAME[w || 'zahlung']}))); wahl.value = ZAHLART.includes(e.zahlart) ? e.zahlart : '';
             wahl.addEventListener('change', () => aendern({aktion: 'eintrag_aendern', eintrag: e.id, zahlart: wahl.value}, wahl.value === 'rate' ? 'Als Ratenzahlung eingetragen. Die nächste Rate steht vier Wochen später unter „Meine Fristen“.' : 'Die Art der Zahlung ist geändert.'));
-            tab.append(el('tr', {}, el('td', {text: de(e.datum)}), el('td', {text: euro(e.betrag || 0)}), el('td', {}, wahl), el('td', {text: e.an || '–'}), el('td', {text: zaehlt && zs.basis ? euro(offen) : 'im Schreiben schon berücksichtigt'}))); });
+            const bAe = el('button', {type: 'button', klasse: 'leise', text: zahlEdit === e.id ? 'Schließen' : 'Ändern', 'aria-label': 'Zahlung vom ' + de(e.datum) + ' ändern'}), bWeg = el('button', {type: 'button', klasse: 'leise', text: 'Entfernen', 'aria-label': 'Zahlung vom ' + de(e.datum) + ' entfernen'}); let sicherZ = false;
+            bAe.addEventListener('click', () => { zahlEdit = zahlEdit === e.id ? 0 : e.id; zahlAuf = 0; rateAuf = 0; tippt = false; zeichneAkte(); });
+            bWeg.addEventListener('click', () => { if (!sicherZ){ sicherZ = true; bWeg.textContent = 'Wirklich entfernen'; return; } zahlEdit = 0; aendern({aktion: 'eintrag_loeschen', eintrag: e.id}, 'Die Zahlung vom ' + de(e.datum) + ' ist entfernt.'); });
+            tab.append(el('tr', {klasse: zahlEdit === e.id ? 'in-arbeit' : ''}, el('td', {text: de(e.datum)}), el('td', {text: euro(e.betrag || 0)}), el('td', {}, wahl), el('td', {text: e.an || '–'}), el('td', {text: zaehlt && zs.basis ? euro(offen) : 'im Schreiben schon berücksichtigt'}), el('td', {klasse: 'zt-kn'}, bAe, bWeg))); });
           box.append(tab); }
         const heuteR = isoHeute(), rz = el('div', {klasse: 'rate-zeile'}), bR = el('button', {type: 'button', klasse: 'leise', text: zs.termin ? 'Termin oder Rate ändern' : 'Nächste Rate eintragen', 'aria-expanded': String(rateAuf === f.id)});
         if (zs.rest === 0 && (zs.letzteRate || (f.rate && !aus))) rz.append(el('b', {text: an('Nach {deinen|Ihren} Belegen ist alles bezahlt.')}));
@@ -1469,15 +1472,18 @@
         bZ.addEventListener('click', () => { zahlAuf = zahlAuf === f.id ? 0 : f.id; rateAuf = 0; zeichneAkte(); });
         rz.append(el('span', {klasse: 'rz-kn'}, bZ, ...(leer ? [] : [bR]))); box.append(rz);
         bR.addEventListener('click', () => { rateAuf = rateAuf === f.id ? 0 : f.id; zahlAuf = 0; zeichneAkte(); });
-        // Eine Zahlung gleich hier eintragen: heute gezahlt, Betrag der Rate, an wen wie zuletzt. Den Beleg reicht der Nutzer am Schritt nach.
-        if (zahlAuf === f.id){ tippt = true; const letzte = zs.liste[zs.liste.length - 1], mZ = el('p', {klasse: 'status', role: 'status'});
-          const iD = el('input', {type: 'date', id: 'zn-datum', value: heuteR, max: heuteR}), iB = el('input', {type: 'text', inputmode: 'decimal', id: 'zn-betrag', value: zs.rate ? centEin(zs.rate) : '', placeholder: 'z. B. 100,00'}), iW = el('input', {type: 'text', id: 'zn-an', maxlength: '160', value: letzte ? (letzte.an || '') : (f.gegenueber || '')});
-          const iA = el('select', {id: 'zn-art'}, ...['rate', 'teil', ''].map(w => el('option', {value: w, text: ARTNAME[w || 'zahlung']}))); iA.value = zs.termin || zs.letzteRate ? 'rate' : '';
-          const bS = el('button', {type: 'submit', text: 'Eintragen'}), bX = el('button', {type: 'button', klasse: 'zweit', text: 'Abbrechen'}); bX.addEventListener('click', () => { zahlAuf = 0; tippt = false; zeichneAkte(); });
+        // Eine Zahlung gleich hier eintragen (heute gezahlt, Betrag der Rate, an wen wie zuletzt) oder eine eingetragene berichtigen. Den Beleg reicht der Nutzer am Schritt nach.
+        const alt = zahlEdit ? zs.liste.find(e => e.id === zahlEdit) : null;
+        if (zahlAuf === f.id || alt){ tippt = true; const letzte = zs.liste[zs.liste.length - 1], mZ = el('p', {klasse: 'status', role: 'status'});
+          const iD = el('input', {type: 'date', id: 'zn-datum', value: alt ? alt.datum : heuteR, max: heuteR}), iB = el('input', {type: 'text', inputmode: 'decimal', id: 'zn-betrag', value: alt ? centEin(alt.betrag) : zs.rate ? centEin(zs.rate) : '', placeholder: 'z. B. 100,00'}), iW = el('input', {type: 'text', id: 'zn-an', maxlength: '160', value: alt ? (alt.an || '') : letzte ? (letzte.an || '') : (f.gegenueber || '')});
+          const iA = el('select', {id: 'zn-art'}, ...['rate', 'teil', ''].map(w => el('option', {value: w, text: ARTNAME[w || 'zahlung']}))); iA.value = alt ? (ZAHLART.includes(alt.zahlart) ? alt.zahlart : '') : zs.termin || zs.letzteRate ? 'rate' : '';
+          const bS = el('button', {type: 'submit', text: alt ? 'Speichern' : 'Eintragen'}), bX = el('button', {type: 'button', klasse: 'zweit', text: 'Abbrechen'}); bX.addEventListener('click', () => { zahlAuf = 0; zahlEdit = 0; tippt = false; zeichneAkte(); });
           const formZ = el('form', {klasse: 'rate-form', id: 'zahl-form', novalidate: ''}, el('label', {klasse: 'f', for: 'zn-datum'}, el('span', {text: 'Gezahlt am'}), iD), el('label', {klasse: 'f', for: 'zn-betrag'}, el('span', {text: 'Betrag in €'}), iB), el('label', {klasse: 'f', for: 'zn-art'}, el('span', {text: 'Art'}), iA), el('label', {klasse: 'f breit', for: 'zn-an'}, el('span', {text: 'An wen gezahlt?'}), iW), bS, bX);
           formZ.addEventListener('submit', async ev => { ev.preventDefault(); const betrag = centAus(iB.value); if (!iD.value) return void (mZ.textContent = an('{Trag|Tragen Sie} bitte ein, wann {du gezahlt hast|Sie gezahlt haben}.')); if (!betrag) return void (mZ.textContent = an('{Trag|Tragen Sie} bitte den Betrag ein, zum Beispiel 100,00.'));
-            bS.disabled = true; const a = await ruf('akte-eintrag', {fall: f.id, art: 'zahlung', zahlart: iA.value, datum: iD.value, betrag, an: iW.value.trim()}); if (!a.ok){ bS.disabled = false; return void (mZ.textContent = akteFehler(a)); }
-            zahlAuf = 0; tippt = false; fertig(a, (iA.value === 'rate' ? 'Die Ratenzahlung ist eingetragen. Die nächste Rate steht vier Wochen später unter „Meine Fristen“.' : 'Die Zahlung ist eingetragen.') + an(' Den Beleg {kannst du|können Sie} beim Schritt nachreichen.')); });
+            bS.disabled = true; const neuZ = {art: 'zahlung', zahlart: iA.value, datum: iD.value, betrag, an: iW.value.trim()};
+            const a = alt ? await ruf('akte', {aktion: 'eintrag_aendern', eintrag: alt.id, felder: Object.assign(felderAus(alt), neuZ)}) : await ruf('akte-eintrag', Object.assign({fall: f.id}, neuZ)); if (!a.ok){ bS.disabled = false; return void (mZ.textContent = akteFehler(a)); }
+            zahlAuf = 0; zahlEdit = 0; tippt = false; fertig(a, alt ? 'Die Zahlung ist berichtigt.' : (iA.value === 'rate' ? 'Die Ratenzahlung ist eingetragen. Die nächste Rate steht vier Wochen später unter „Meine Fristen“.' : 'Die Zahlung ist eingetragen.') + an(' Den Beleg {kannst du|können Sie} beim Schritt nachreichen.')); });
+          if (alt) box.append(el('b', {klasse: 'zahl-edit-titel', text: 'Zahlung vom ' + de(alt.datum) + ' berichtigen'}));
           box.append(formZ, mZ); }
         if (rateAuf === f.id){ tippt = true; const iB = el('input', {type: 'text', inputmode: 'decimal', id: 'rate-betrag', value: zs.rate ? centEin(zs.rate) : '', placeholder: 'z. B. 100,00'}), iA = el('input', {type: 'date', id: 'rate-ab', value: zs.termin || ''}), mR = el('p', {klasse: 'status', role: 'status'});
           const form = el('form', {klasse: 'rate-form', novalidate: ''}, el('label', {klasse: 'f', for: 'rate-betrag'}, el('span', {text: 'Höhe der Rate in €'}), iB), el('label', {klasse: 'f', for: 'rate-ab'}, el('span', {text: 'Nächste Rate bis'}), iA), el('button', {type: 'submit', text: 'Speichern'}));
