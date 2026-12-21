@@ -677,3 +677,6 @@ label.knopf{cursor:pointer}
 .zahl-tab .zt-kn{white-space:nowrap;text-align:right}.zahl-tab .zt-kn button{margin-left:10px}
 .zahl-tab tr.in-arbeit td{background:var(--grau-bg)}
 .zahl-edit-titel{font-size:13.5px;color:var(--head)}
+
+.wissen-fall{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:10px}
+.wissen-fall>h4{margin:0;font-size:14.5px}

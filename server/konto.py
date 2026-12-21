@@ -5,8 +5,8 @@ Laeuft hinter Caddy auf 127.0.0.1 (Pfad /konto/*). Nur Standardbibliothek.
 Protokolliert keine E-Mail-Adressen, Codes oder Links, nur Schritt und Fehlerart.
 
 Aufruf als Dienst:   konto.py
-Verwaltung:          konto.py anlegen <email> <vorname> <nachname> <du|sie> [briefpaket] [mitglied]
-                     konto.py mitglied <email> <0|1>     (ebenso: briefpaket, admin)
+Verwaltung:          konto.py anlegen <email> <vorname> <nachname> <du|sie> [briefpaket] [verwaltung] [mitglied]
+                     konto.py mitglied <email> <0|1>     (ebenso: briefpaket, verwaltung, admin)
                      konto.py erinnern                   (Erinnerungen zu abgelaufenen Fristen jetzt verschicken)
                      konto.py liste
                      konto.py loeschen <email>
@@ -47,6 +47,22 @@ EINLADUNG_TAGE = 14
 FREIGABE_TAGE = 14     # so lange darf der Support nach einer Freigabe längstens ins Konto sehen
 MAX_TICKETS_OFFEN = 5
 OHNE_MAIL = '@ohne.invalid'   # Platzhalter für Konten, die der Verwalter angelegt und noch nicht eingeladen hat
+
+# Preise des Betreibers der App in Euro: das Briefpaket und die Aufstockung mit Verwaltung (Akte und Fristen).
+# Überschreibbar in DATEN/preise.json, Felder "briefpaket" und "verwaltung".
+PREISE_STD = {'briefpaket': 27, 'verwaltung': 47}
+
+
+def preise():
+    try:
+        with open(os.path.join(DATEN, 'preise.json'), encoding='utf-8') as f: d = json.load(f)
+        aus = {}
+        for name, std in PREISE_STD.items():
+            w = float(d.get(name, std))
+            aus[name] = int(w) if 0 < w < 10000 else std
+        return aus if aus['verwaltung'] > aus['briefpaket'] else dict(PREISE_STD)
+    except Exception:
+        return dict(PREISE_STD)
 SITZUNG_TAGE = 90
 MAX_VERSUCHE = 5
 MAX_ANFRAGEN_JE_KONTO = 3      # je ZUGANG_MINUTEN
@@ -175,9 +191,13 @@ def einrichten():
         for name, art in (('bild', 'BLOB'), ('bild_stand', 'INTEGER NOT NULL DEFAULT 0'), ('check_json', 'TEXT'), ('check_stand', 'INTEGER NOT NULL DEFAULT 0'),
                           ('neu_email', 'TEXT'), ('neu_code_hash', 'TEXT'), ('neu_ablauf', 'INTEGER NOT NULL DEFAULT 0'), ('neu_versuche', 'INTEGER NOT NULL DEFAULT 0'), ('brief_json', 'TEXT'), ('vormerkung', 'INTEGER NOT NULL DEFAULT 0'), ('admin', 'INTEGER NOT NULL DEFAULT 0'), ('mitglied_nr', 'INTEGER')):
             if name not in vorhanden: v.execute('ALTER TABLE konten ADD COLUMN %s %s' % (name, art))
-        # Beitritt zum Verein: Antrag mit Betrag, Kaufdatum des Briefpakets (für den ermäßigten Erstbeitrag), Beginn der Mitgliedschaft
-        for name in ('antrag', 'antrag_betrag', 'briefpaket_seit', 'mitglied_seit'):
+        # Beitritt zum Verein: Antrag mit Betrag, Kaufdatum des Briefpakets, Beginn der Mitgliedschaft.
+        # verwaltung: Zugang zu Akte und Fristen. Er kommt mit dem aufgestockten Briefpaket, nicht mit der Mitgliedschaft.
+        for name in ('antrag', 'antrag_betrag', 'briefpaket_seit', 'mitglied_seit', 'verwaltung'):
             if name not in vorhanden: v.execute('ALTER TABLE konten ADD COLUMN %s INTEGER NOT NULL DEFAULT 0' % name)
+        if 'verwaltung' not in vorhanden:
+            # Bestandskonten: Wer die Akte als Mitglied hatte, behält sie.
+            v.execute('UPDATE konten SET verwaltung=1 WHERE mitglied=1')
         v.execute("CREATE TRIGGER IF NOT EXISTS paket_neu AFTER INSERT ON konten WHEN NEW.briefpaket=1 AND NEW.briefpaket_seit=0 BEGIN UPDATE konten SET briefpaket_seit=CAST(strftime('%s','now') AS INTEGER) WHERE id=NEW.id; END")
         v.execute("CREATE TRIGGER IF NOT EXISTS paket_dazu AFTER UPDATE OF briefpaket ON konten WHEN NEW.briefpaket=1 AND OLD.briefpaket=0 BEGIN UPDATE konten SET briefpaket_seit=CAST(strftime('%s','now') AS INTEGER) WHERE id=NEW.id; END")
         v.execute("CREATE TRIGGER IF NOT EXISTS mitglied_dazu AFTER UPDATE OF mitglied ON konten WHEN NEW.mitglied=1 AND OLD.mitglied=0 BEGIN UPDATE konten SET mitglied_seit=CAST(strftime('%s','now') AS INTEGER), antrag=0 WHERE id=NEW.id; END")
@@ -232,9 +252,8 @@ def verein():
 
 
 def beitrag_fuer(ve, k, jetzt):
-    """Betrag für das erste Jahr in Cent und, falls ermäßigt, bis wann das gilt (sonst 0)."""
-    bis = (k['briefpaket_seit'] + ve['tage'] * 86400) if ve['erstbeitrag'] and k['briefpaket'] and k['briefpaket_seit'] else 0
-    return (ve['erstbeitrag'], bis) if bis > jetzt else (ve['beitrag'], 0)
+    """Beitrag in Cent. Für alle Mitglieder gleich, unabhängig von einem Kauf beim Betreiber der App."""
+    return (ve['beitrag'], 0)
 
 
 def zweck(k):
@@ -258,8 +277,13 @@ def mail_beitritt(konto, ve, betrag, art):
     if art == 'aufnahme':
         zeilen = [gruss, '', ('dein Beitrag ist eingegangen. Du bist jetzt Mitglied im Verein %s.' if du else 'Ihr Beitrag ist eingegangen. Sie sind jetzt Mitglied im Verein %s.') % ve['name'],
                   ('Deine Mitgliedsnummer: %s' if du else 'Ihre Mitgliedsnummer: %s') % mg(konto['mitglied_nr']), '',
-                  ('Die Akte, die Wissensdatenbank und beide Briefpakete sind freigeschaltet. Der Zusatz „Mitglied im Verein“ steht ab sofort in deinen Briefen.' if du
-                   else 'Die Akte, die Wissensdatenbank und beide Briefpakete sind freigeschaltet. Der Zusatz „Mitglied im Verein“ steht ab sofort in Ihren Briefen.'), '', 'Zum Konto:', SEITE]
+                  ('Was du als Mitglied bekommst:' if du else 'Was Sie als Mitglied bekommen:'), '',
+                  '- Den Rundbrief mit neuen Urteilen, einfach erklärt.',
+                  '- Die Wissensdatenbank des Vereins, vollständig.',
+                  '- Einladungen zu den Infoabenden und zur Mitgliederversammlung.',
+                  ('- Den Zusatz „Mitglied im Verein“ mit deiner Mitgliedsnummer in deinen Briefen.' if du
+                   else '- Den Zusatz „Mitglied im Verein“ mit Ihrer Mitgliedsnummer in Ihren Briefen.'), '',
+                  ('Den nächsten Rundbrief bekommst du an diese Adresse.' if du else 'Den nächsten Rundbrief bekommen Sie an diese Adresse.'), '', 'Zum Vereinsbereich:', SEITE + '/#verein']
         return ('Willkommen im Verein %s' % ve['name']), '\n'.join(zeilen + ['', 'FinaGator', SEITE]) + '\n'
     zeilen = [gruss, '', ('dein Antrag auf Mitgliedschaft im Verein %s ist eingegangen.' if du else 'Ihr Antrag auf Mitgliedschaft im Verein %s ist eingegangen.') % ve['name'],
               ('Bitte überweise den Beitrag für das erste Jahr:' if du else 'Bitte überweisen Sie den Beitrag für das erste Jahr:'), '',
@@ -372,7 +396,7 @@ def erinnern():
     with db() as v:
         offen = {}
         for z in v.execute("""SELECT a.id, a.konto_id FROM akte a JOIN konten k ON k.id=a.konto_id JOIN fall f ON f.id=a.fall_id
-                              WHERE k.mitglied=1 AND f.abgeschlossen=0 AND a.antwort_am='' AND a.ergebnis='' AND a.erinnert=0 AND a.frist<?
+                              WHERE k.verwaltung=1 AND f.abgeschlossen=0 AND a.antwort_am='' AND a.ergebnis='' AND a.erinnert=0 AND a.frist<?
                               AND a.id=(SELECT b.id FROM akte b WHERE b.fall_id=a.fall_id AND b.empfaenger=a.empfaenger ORDER BY b.verschickt DESC, b.id DESC LIMIT 1)""", (heute,)):
             offen.setdefault(z['konto_id'], []).append(z['id'])
         for kid, ids in offen.items():
@@ -392,7 +416,7 @@ def erinnern():
         # Fristen und Termine aus erhaltenen Schreiben: drei Tage vorher, einmal
         bald = time.strftime('%Y-%m-%d', time.localtime(time.time() + 3 * 86400)); nah = {}
         for z in v.execute("""SELECT e.id, e.konto_id FROM ereignis e JOIN konten k ON k.id=e.konto_id JOIN fall f ON f.id=e.fall_id
-                              WHERE k.mitglied=1 AND f.abgeschlossen=0 AND e.art IN ('eingang','gericht') AND e.frist<>'' AND e.erledigt=0
+                              WHERE k.verwaltung=1 AND f.abgeschlossen=0 AND e.art IN ('eingang','gericht') AND e.frist<>'' AND e.erledigt=0
                               AND e.erinnert=0 AND e.frist>=? AND e.frist<=?""", (heute, bald)):
             nah.setdefault(z['konto_id'], []).append(z['id'])
         for kid, ids in nah.items():
@@ -412,7 +436,7 @@ def erinnern():
         # Ratenplan: drei Tage vor der nächsten Rate, je Termin einmal
         raten = {}
         for z in v.execute("""SELECT f.id, f.konto_id, f.rate_json, f.rate_erinnert FROM fall f JOIN konten k ON k.id=f.konto_id
-                              WHERE k.mitglied=1 AND f.abgeschlossen=0 AND (f.rate_json<>'' OR EXISTS (SELECT 1 FROM ereignis e WHERE e.fall_id=f.id AND e.zahlart='rate'))""").fetchall():
+                              WHERE k.verwaltung=1 AND f.abgeschlossen=0 AND (f.rate_json<>'' OR EXISTS (SELECT 1 FROM ereignis e WHERE e.fall_id=f.id AND e.zahlart='rate'))""").fetchall():
             try:
                 plan = json.loads(z['rate_json']) if z['rate_json'] else None
             except Exception:
@@ -561,7 +585,8 @@ class Dienst(BaseHTTPRequestHandler):
             angaben = {}
         vertritt = getattr(self, 'verwalter', None)
         return {'vertretung': bool(vertritt), 'betreut': bool(k['betreuer']), 'freigabe_bis': k['freigabe_bis'] if k['freigabe_bis'] > time.time() else 0, 'admin': bool(k['admin']) and not vertritt, 'briefdaten': angaben, 'vorgemerkt': bool(k['vormerkung']), 'angemeldet': True, 'vorname': k['vorname'], 'nachname': k['nachname'], 'anrede': k['anrede'], 'email': '' if k['email'].endswith(OHNE_MAIL) else k['email'],
-                'briefpaket': bool(k['briefpaket']), 'mitglied': bool(k['mitglied']), 'mitglied_nr': mg(k['mitglied_nr']) if k['mitglied'] else '', 'bild': k['bild_stand'] if k['bild'] else 0,
+                'briefpaket': bool(k['briefpaket']), 'verwaltung': bool(k['verwaltung']), 'preise': preise(),
+                'mitglied': bool(k['mitglied']), 'mitglied_nr': mg(k['mitglied_nr']) if k['mitglied'] else '', 'bild': k['bild_stand'] if k['bild'] else 0,
                 'check_stand': k['check_stand'] if k['check_json'] else 0,
                 'neu_email': k['neu_email'] if k['neu_email'] and k['neu_ablauf'] > time.time() else '', 'beitritt': self.beitritt_stand(k)}
 
@@ -625,7 +650,7 @@ class Dienst(BaseHTTPRequestHandler):
             self.send_header('Cache-Control', 'private, no-store'); self.send_header('X-Content-Type-Options', 'nosniff')
             self.end_headers(); self.wfile.write(daten); return
         if pfad in ('/konto/akte', '/konto/akte-datei'):
-            if not k['mitglied']: return self.antwort(403, {'fehler': 'mitglied'})
+            if not k['verwaltung']: return self.antwort(403, {'fehler': 'verwaltung'})
             with db() as v:
                 if pfad == '/konto/akte': return self.antwort(200, {'faelle': self.faelle(v, k)})
                 m = re.search(r'[?&]id=(\d+)', self.path)
@@ -787,11 +812,13 @@ class Dienst(BaseHTTPRequestHandler):
         self.fertig(v, k)
 
     def ansicht(self, v, k, d):
-        # Nur für Konten mit Verwalter-Kennzeichen: die eigene Ansicht umschalten (ohne Kauf, mit Briefpaket, als Mitglied).
+        # Nur für Konten mit Verwalter-Kennzeichen: die eigene Ansicht umschalten
+        # (ohne Kauf, mit Briefpaket, mit Verwaltung, zusätzlich als Mitglied).
         if not k['admin']: return self.antwort(403, {'fehler': 'verwalter'})
         stufe = d.get('stufe')
-        if stufe not in ('ohne', 'paket', 'mitglied'): return self.antwort(400, {'fehler': 'angaben'})
-        v.execute('UPDATE konten SET briefpaket=?, mitglied=? WHERE id=?', (int(stufe != 'ohne'), int(stufe == 'mitglied'), k['id'])); nummern_vergeben(v)
+        if stufe not in ('ohne', 'paket', 'verwaltung', 'mitglied'): return self.antwort(400, {'fehler': 'angaben'})
+        v.execute('UPDATE konten SET briefpaket=?, verwaltung=?, mitglied=? WHERE id=?',
+                  (int(stufe != 'ohne'), int(stufe in ('verwaltung', 'mitglied')), int(stufe == 'mitglied'), k['id'])); nummern_vergeben(v)
         self.fertig(v, k)
 
     def betreuung(self, v, k, d):
@@ -902,16 +929,18 @@ class Dienst(BaseHTTPRequestHandler):
         if aktion == 'neu':
             vor = str(d.get('vorname', '')).strip()[:80]; nach = str(d.get('nachname', '')).strip()[:80]; anrede = d.get('anrede') if d.get('anrede') in ('du', 'sie') else 'sie'
             if not vor or (anrede == 'sie' and not nach): return self.antwort(400, {'fehler': 'angaben'})
-            v.execute('INSERT INTO konten(email, vorname, nachname, anrede, briefpaket, mitglied, betreuer, angelegt) VALUES(?,?,?,?,?,?,?,?)',
-                      ('kunde-%s%s' % (secrets.token_hex(8), OHNE_MAIL), vor, nach, anrede, int(bool(d.get('briefpaket')) or bool(d.get('mitglied'))), int(bool(d.get('mitglied'))), k['id'], jetzt))
+            v.execute('INSERT INTO konten(email, vorname, nachname, anrede, briefpaket, verwaltung, mitglied, betreuer, angelegt) VALUES(?,?,?,?,?,?,?,?,?)',
+                      ('kunde-%s%s' % (secrets.token_hex(8), OHNE_MAIL), vor, nach, anrede, int(bool(d.get('briefpaket')) or bool(d.get('verwaltung'))),
+                       int(bool(d.get('verwaltung'))), int(bool(d.get('mitglied'))), k['id'], jetzt))
         elif aktion == 'als':
             v.execute('UPDATE sitzungen SET als=? WHERE hash=?', (kunde['id'], s)); return self.antwort(200, {'ok': True})
         elif aktion == 'stufe':
-            v.execute('UPDATE konten SET briefpaket=?, mitglied=? WHERE id=?', (int(bool(d.get('briefpaket')) or bool(d.get('mitglied'))), int(bool(d.get('mitglied'))), kunde['id'])); nummern_vergeben(v)
+            v.execute('UPDATE konten SET briefpaket=?, verwaltung=?, mitglied=? WHERE id=?',
+                      (int(bool(d.get('briefpaket')) or bool(d.get('verwaltung'))), int(bool(d.get('verwaltung'))), int(bool(d.get('mitglied'))), kunde['id'])); nummern_vergeben(v)
         elif aktion == 'aufnehmen':
             # Zahlung ist eingegangen: Mitgliedschaft freischalten, Nummer vergeben, Willkommens-Mail
             if not kunde['antrag'] or kunde['mitglied']: return self.antwort(409, {'fehler': 'keins'})
-            v.execute('UPDATE konten SET briefpaket=1, mitglied=1 WHERE id=?', (kunde['id'],)); nummern_vergeben(v)
+            v.execute('UPDATE konten SET mitglied=1 WHERE id=?', (kunde['id'],)); nummern_vergeben(v)
             ve, neu = verein(), v.execute('SELECT * FROM konten WHERE id=?', (kunde['id'],)).fetchone()
             try:
                 if ve: betreff, text = mail_beitritt(neu, ve, 0, 'aufnahme'); sende(neu['email'], betreff, text)
@@ -955,7 +984,7 @@ class Dienst(BaseHTTPRequestHandler):
             return self.antwort(400, {'fehler': 'angaben'})
         nummern_vergeben(v)
         liste = [{'id': z['id'], 'vorname': z['vorname'], 'nachname': z['nachname'], 'anrede': z['anrede'], 'email': '' if z['email'].endswith(OHNE_MAIL) else z['email'],
-                  'mitglied': bool(z['mitglied']), 'mitglied_nr': mg(z['mitglied_nr']) if z['mitglied'] else '', 'briefpaket': bool(z['briefpaket']), 'eingeladen': z['eingeladen'], 'angelegt': z['angelegt'],
+                  'mitglied': bool(z['mitglied']), 'mitglied_nr': mg(z['mitglied_nr']) if z['mitglied'] else '', 'briefpaket': bool(z['briefpaket']), 'verwaltung': bool(z['verwaltung']), 'eingeladen': z['eingeladen'], 'angelegt': z['angelegt'],
                   'antrag': 0 if z['mitglied'] else z['antrag'], 'antrag_betrag': z['antrag_betrag'], 'zweck': zweck(z) if z['antrag'] and not z['mitglied'] else '', 'mitglied_seit': z['mitglied_seit'] if z['mitglied'] else 0, 'eigen': z['betreuer'] == k['id'], 'freigabe_bis': z['freigabe_bis'] if z['freigabe_bis'] > jetzt else 0,
                   'faelle': v.execute('SELECT COUNT(*) FROM fall WHERE konto_id=?', (z['id'],)).fetchone()[0],
                   'tickets': v.execute('SELECT COUNT(*) FROM ticket WHERE konto_id=? AND offen=1', (z['id'],)).fetchone()[0]}
@@ -1079,7 +1108,7 @@ class Dienst(BaseHTTPRequestHandler):
             v.execute('UPDATE akte SET frist_vor=frist, frist=?, erinnert=0 WHERE id=?', (self.tage_plus(brief['frist'], tage), brief['id']))
 
     def akte(self, v, k, d):
-        if not k['mitglied']: return self.antwort(403, {'fehler': 'mitglied'})
+        if not k['verwaltung']: return self.antwort(403, {'fehler': 'verwaltung'})
         aktion = d.get('aktion'); tag = lambda w: w if isinstance(w, str) and ISO_RE.match(w) else ''
         ganz = lambda w: w if isinstance(w, int) and not isinstance(w, bool) else 0
         fall = v.execute('SELECT * FROM fall WHERE id=? AND konto_id=?', (ganz(d.get('fall')), k['id'])).fetchone()
@@ -1241,7 +1270,7 @@ class Dienst(BaseHTTPRequestHandler):
         return (str(d.get('name', 'Datei')).strip()[:120] or 'Datei', typ, daten)
 
     def akte_datei(self, v, k, d):
-        if not k['mitglied']: return self.antwort(403, {'fehler': 'mitglied'})
+        if not k['verwaltung']: return self.antwort(403, {'fehler': 'verwaltung'})
         if d.get('aktion') == 'loeschen':
             v.execute('DELETE FROM akte_datei WHERE id=? AND konto_id=?', (d.get('datei') if isinstance(d.get('datei'), int) else 0, k['id']))
             return self.antwort(200, {'faelle': self.faelle(v, k)})
@@ -1255,7 +1284,7 @@ class Dienst(BaseHTTPRequestHandler):
 
     def akte_eintrag(self, v, k, d):
         """Erhaltenes Schreiben, Zahlung oder eigenes Schreiben zum Fall legen, wahlweise mit Beleg."""
-        if not k['mitglied']: return self.antwort(403, {'fehler': 'mitglied'})
+        if not k['verwaltung']: return self.antwort(403, {'fehler': 'verwaltung'})
         tag = lambda w: w if isinstance(w, str) and ISO_RE.match(w) else ''
         fall = v.execute('SELECT id FROM fall WHERE id=? AND konto_id=?', (d.get('fall') if isinstance(d.get('fall'), int) else 0, k['id'])).fetchone()
         if not fall: return self.antwort(404, {'fehler': 'keins'})
@@ -1362,19 +1391,20 @@ def verwaltung(arg):
         if was == 'anlegen' and len(arg) >= 5:
             email, vor, nach, anrede = arg[1].strip().lower(), arg[2], arg[3], arg[4].lower()
             if not MAIL_RE.match(email) or anrede not in ('du', 'sie'): sys.exit('E-Mail oder Anrede (du|sie) ungültig.')
-            paket = int(arg[5]) if len(arg) > 5 else 0; mitglied = int(arg[6]) if len(arg) > 6 else 0
-            v.execute('''INSERT INTO konten(email, vorname, nachname, anrede, briefpaket, mitglied, angelegt) VALUES(?,?,?,?,?,?,?)
+            paket = int(arg[5]) if len(arg) > 5 else 0; verw = int(arg[6]) if len(arg) > 6 else 0; mitglied = int(arg[7]) if len(arg) > 7 else 0
+            v.execute('''INSERT INTO konten(email, vorname, nachname, anrede, briefpaket, verwaltung, mitglied, angelegt) VALUES(?,?,?,?,?,?,?,?)
                          ON CONFLICT(email) DO UPDATE SET vorname=excluded.vorname, nachname=excluded.nachname, anrede=excluded.anrede,
-                         briefpaket=excluded.briefpaket, mitglied=excluded.mitglied''', (email, vor, nach, anrede, paket, mitglied, int(time.time())))
+                         briefpaket=excluded.briefpaket, verwaltung=excluded.verwaltung, mitglied=excluded.mitglied''',
+                      (email, vor, nach, anrede, paket or verw, verw, mitglied, int(time.time())))
             nummern_vergeben(v); print('Konto gespeichert:', email)
-        elif was in ('mitglied', 'briefpaket', 'admin') and len(arg) == 3 and arg[2] in ('0', '1'):
+        elif was in ('mitglied', 'briefpaket', 'verwaltung', 'admin') and len(arg) == 3 and arg[2] in ('0', '1'):
             n = v.execute('UPDATE konten SET %s=? WHERE email=?' % was, (int(arg[2]), arg[1].strip().lower())).rowcount
             nummern_vergeben(v); print(('%s=%s gesetzt für' % (was.capitalize(), arg[2])) if n else 'Kein Konto mit dieser Adresse:', arg[1])
         elif was == 'erinnern':
             print('Erinnerungen verschickt:', erinnern())
         elif was == 'liste':
             for k in v.execute('SELECT * FROM konten ORDER BY id'):
-                print('%d  %s  %s %s  %s  Briefpaket=%d  Mitglied=%d  Vormerkung=%s' % (k['id'], k['email'], k['vorname'], k['nachname'], k['anrede'], k['briefpaket'], k['mitglied'], time.strftime('%d.%m.%Y', time.localtime(k['vormerkung'])) if k['vormerkung'] else 'nein'))
+                print('%d  %s  %s %s  %s  Briefpaket=%d  Verwaltung=%d  Mitglied=%d  Vormerkung=%s' % (k['id'], k['email'], k['vorname'], k['nachname'], k['anrede'], k['briefpaket'], k['verwaltung'], k['mitglied'], time.strftime('%d.%m.%Y', time.localtime(k['vormerkung'])) if k['vormerkung'] else 'nein'))
         elif was == 'loeschen' and len(arg) == 2:
             n = v.execute('DELETE FROM konten WHERE email=?', (arg[1].strip().lower(),)).rowcount
             print('Gelöscht:' if n else 'Kein Konto mit dieser Adresse:', arg[1])

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein FinaGator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=a551ff2a26">
+<link rel="stylesheet" href="/seite.css?v=e2cfc22b87">
 </head>
 <body>
 <main>
@@ -18,7 +18,7 @@
     <nav class="ich-menue" id="ich-menue" aria-label="Mein Konto" hidden>
       <div class="wer" id="ich-wer"></div>
       <a href="#daten">Meine Daten</a>
-      <a href="#mitglied">Mitgliedschaft<small id="ich-mg"></small></a>
+      <a href="#verein">Verein<small id="ich-mg"></small></a>
       <a href="#kunden" class="nur-verwalter" hidden>Kunden verwalten</a>
       <a href="/hinweise.html">Rechtliche Hinweise</a>
       <button type="button" id="k-ab">Abmelden</button>
@@ -61,7 +61,7 @@
 
 <div id="bereich" hidden>
 <nav class="reiter" aria-label="Bereiche">
-  <a href="#uebersicht">Übersicht</a><a href="#schufa">SCHUFA &amp; Co.</a><a href="#inkasso">INKASSO</a><a href="#akte" data-m>Akte &amp; Fristen</a><a href="#wissen" data-m>Wissen</a><a href="#support">Support</a>
+  <a href="#uebersicht">Übersicht</a><a href="#schufa">SCHUFA &amp; Co.</a><a href="#inkasso">INKASSO</a><a href="#akte" data-v>Akte &amp; Fristen</a><a href="#wissen" data-m>Wissen</a><a href="#support">Support</a>
 </nav>
 
 <div class="adminleiste vertretung" id="vertretung" hidden role="group" aria-label="Arbeit im Kundenkonto">
@@ -71,7 +71,7 @@
 
 <div class="adminleiste" id="admin-leiste" hidden role="group" aria-label="Ansicht für Verwalter">
   <span><b>Ansicht testen.</b> Nur für Verwalter sichtbar.</span>
-  <div class="wahl"><button type="button" data-stufe="ohne">Ohne Kauf</button><button type="button" data-stufe="paket">Mit Briefpaket</button><button type="button" data-stufe="mitglied">Als Mitglied</button></div>
+  <div class="wahl"><button type="button" data-stufe="ohne">Ohne Kauf</button><button type="button" data-stufe="paket">Briefpaket</button><button type="button" data-stufe="verwaltung">Mit Verwaltung</button><button type="button" data-stufe="mitglied">Dazu Mitglied</button></div>
 </div>
 
 <div class="ansicht" id="v-uebersicht">
@@ -81,7 +81,7 @@
     <section class="karte"><h2>INKASSO</h2><div class="inhalt"><p id="u-inkasso"></p></div><div class="aktionen"><a class="knopf zweit" href="#inkasso">Öffnen</a></div></section>
     <section class="karte"><h2>Meine Akte</h2><div class="inhalt"><p id="u-akte"></p></div><div class="aktionen"><a class="knopf" href="#akte">Öffnen</a></div></section>
     <section class="karte"><h2>Wissen</h2><div class="inhalt"><p id="u-wissen"></p></div><div class="aktionen"><a class="knopf" href="#wissen">Öffnen</a></div></section>
-    <section class="karte"><h2>Mitgliedschaft</h2><div class="inhalt"><p id="u-mitglied"></p></div><div class="aktionen"><a class="knopf" href="#mitglied" id="u-mitglied-knopf">Vorteile ansehen</a></div></section>
+    <section class="karte"><h2>Verein</h2><div class="inhalt"><p id="u-mitglied"></p></div><div class="aktionen"><a class="knopf" href="#verein" id="u-mitglied-knopf">Verein ansehen</a></div></section>
   </div>
 </div>
 
@@ -134,7 +134,7 @@
 <div class="ansicht" id="v-akte" hidden>
   <div class="zahlen" id="akte-zahlen" hidden></div>
   <section id="fristen" hidden><h2>Meine Fristen</h2><div class="inhalt"><p class="klein" id="fristen-text"></p><ul class="fristen" id="fristen-liste"></ul></div></section>
-  <section id="akte"><h2 tabindex="-1" id="akte-titel">Meine Akte <span class="marke-m" id="akte-marke"><svg viewBox="0 0 24 24" aria-hidden="true" width="13" height="13"><path d="M7 10V8a5 5 0 0 1 10 0v2h1.2c.4 0 .8.4.8.8v8.400000000000002c0 .4-.4.8-.8.8H5.8a.8.8 0 0 1-.8-.8v-8.400000000000002c0-.4.4-.8.8-.8zm2.200000000000002 0h5.6V8a2.800000000000002 2.800000000000002 0 0 0-5.6 0z" fill="currentColor"/></svg> In der Mitgliedschaft enthalten</span></h2>
+  <section id="akte"><h2 tabindex="-1" id="akte-titel">Meine Akte <span class="marke-m" id="akte-marke"><svg viewBox="0 0 24 24" aria-hidden="true" width="13" height="13"><path d="M7 10V8a5 5 0 0 1 10 0v2h1.2c.4 0 .8.4.8.8v8.400000000000002c0 .4-.4.8-.8.8H5.8a.8.8 0 0 1-.8-.8v-8.400000000000002c0-.4.4-.8.8-.8zm2.200000000000002 0h5.6V8a2.800000000000002 2.800000000000002 0 0 0-5.6 0z" fill="currentColor"/></svg> Mit dem Paket mit Verwaltung</span></h2>
     <div id="akte-neu" hidden></div>
     <div class="inhalt"><p id="akte-text"></p>
       <div id="akte-vorschau" hidden></div>
@@ -146,12 +146,22 @@
         <li><b>Die Akte findet Widersprüche in den Unterlagen.</b> Ein anderes Aktenzeichen, dieselbe Rechnung in zwei Verfahren, eine Zahlung, die im nächsten Schreiben fehlt, ein Bescheid, dessen Vorgänger nicht vorliegt: Das fällt auf, bevor es teuer wird.</li>
         <li><b>Die ganze Akte als PDF.</b> Mit Verlauf, Zahlungsübersicht und allen Belegen als Anlagen, zum Beispiel für die Anwältin oder den Anwalt.</li>
         <li><b>Der passende Folgebrief.</b> Bleibt die Antwort aus oder kommt eine Ablehnung, liegt die Erinnerung, die Nachfrage oder die Beschwerde fertig ausgefüllt bereit.</li>
-        <li><b>Das andere Briefpaket dazu.</b> Zum gekauften „<b>SCHUFA-Briefpaket</b>“ kommt das „<b>INKASSO-Briefpaket</b>“, und umgekehrt. Beide liegen in derselben Akte.</li>
       </ul></details>
       <p class="status" id="akte-meld" role="status"></p>
       <div class="filter" id="akte-filter" hidden></div></div>
     <div id="akte-tabelle"></div>
-    <div class="aktionen" id="akte-aktionen"><p class="status" id="akte-status" role="status"></p><button type="button" id="akte-knopf">Akte freischalten</button></div>
+    <div class="aktionen" id="akte-aktionen"><p class="status" id="akte-status" role="status"></p><button type="button" id="akte-knopf">Paket mit Verwaltung ansehen</button></div>
+  </section>
+  <section id="b-verwaltung" hidden><h2 tabindex="-1">Briefpaket mit Verwaltung</h2>
+    <div class="inhalt"><p id="bv-text"></p>
+      <ul class="vorteile">
+        <li><b>Die Akte.</b> <span data-t="{Deine|Ihre} Fälle an einem Ort: Belege hochladen, Schritte nach Datum, Zahlungen und Raten."></span></li>
+        <li><b>Fristen und Erinnerungen.</b> <span data-t="Die Antwortfrist läuft mit. {Du bekommst|Sie bekommen} eine E-Mail, wenn ein Termin naht oder eine Frist abläuft."></span></li>
+        <li><b>Folgebriefe.</b> Bleibt die Antwort aus, liegt die Erinnerung oder die Beschwerde fertig ausgefüllt bereit.</li>
+        <li><b>Die ganze Akte als PDF.</b> Mit Verlauf, Zahlungsübersicht und allen Belegen als Anlagen.</li>
+      </ul>
+      <div class="preiszeile" id="bv-preiszeile"><p class="klein" id="bv-klein"></p><p class="preis" id="bv-preis"></p></div>
+      <p class="hinweis" id="bv-hinweis"></p></div>
   </section>
   <section id="fall" hidden aria-labelledby="fall-titel"></section>
   <p class="klein" id="akte-fuss" hidden>Die Hinweise zu den nächsten Schritten sind allgemein und keine Prüfung des Einzelfalls. Die Hinweise auf Unstimmigkeiten vergleichen nur die eingetragenen Angaben und bewerten nichts. Die Folgebriefe und die Schreiben an die Gegenseite sind Entwürfe und noch nicht anwaltlich geprüft. <span data-t="Hochladen {kannst du|können Sie} PDF bis 8 MB sowie Fotos (JPG, PNG); die Fotos werden dabei verkleinert."></span></p>
@@ -164,25 +174,34 @@
       <p class="status" id="w-treffer" role="status"></p>
       <div class="wissen" id="w-inhalt"></div>
       <p class="klein">Die Zusammenfassungen sind allgemeine Informationen. Sie sind keine Rechtsberatung und keine Prüfung des Einzelfalls. <a href="/hinweise.html">Rechtliche Hinweise</a></p></div>
-    <div class="aktionen" id="w-aktionen"><p class="status">97 € im Jahr, zusammen mit der Akte.</p><a class="knopf" href="#mitglied">Wissen freischalten</a></div>
+    <div class="aktionen" id="w-aktionen"><p class="status" id="w-preis"></p><a class="knopf" href="#verein">Verein ansehen</a></div>
   </section>
 </div>
 
-<div class="ansicht" id="v-mitglied" hidden>
-  <section class="mitglied"><h2 tabindex="-1">Mitgliedschaft im FinaGator</h2>
+<div class="ansicht" id="v-verein" hidden>
+  <section class="mitglied"><h2 tabindex="-1">Verein FinaGator</h2>
     <div class="inhalt"><p id="m-stand" class="wert"></p><p id="m-text"></p>
       <ul class="vorteile">
-        <li><b>Rückenwind im Brief.</b> <span id="m-v1"></span></li>
-        <li><b>Die Akte.</b> <span id="m-v2"></span></li>
-        <li><b>Folgebriefe und nächste Schritte.</b> <span id="m-v3"></span></li>
-        <li><b>Die Wissensdatenbank.</b> <span id="m-v5"></span></li>
-        <li><b>Das andere Briefpaket dazu.</b> <span id="m-v4"></span></li>
+        <li><b>Der Rundbrief.</b> <span id="m-v1"></span></li>
+        <li><b>Die Wissensdatenbank.</b> <span id="m-v2"></span></li>
+        <li><b>Infoabende und Austausch.</b> <span id="m-v3"></span></li>
+        <li><b>Gemeinsam auftreten.</b> <span id="m-v4"></span></li>
+        <li><b>Rückenwind im Brief.</b> <span id="m-v5"></span></li>
       </ul>
-      <div class="preiszeile" id="m-preis"><p class="klein">Zusätzlich zum Briefpaket für 27 €. Das zweite Briefpaket ist im Beitrag enthalten.</p><p class="preis" id="m-preiszahl">97 € <span>im Jahr</span></p></div>
+      <div class="preiszeile" id="m-preis"><p class="klein">Der Beitrag ist für alle Mitglieder gleich und hängt nicht davon ab, wie oft jemand die Angebote nutzt.</p><p class="preis" id="m-preiszahl">97 € <span>im Jahr</span></p></div>
       <div class="beitritt" id="m-beitritt" hidden></div>
       <p class="klein" id="m-grenze"></p>
       <p class="hinweis" id="m-gruendung">Der Verein wird gerade gegründet. Bis dahin ist das eine unverbindliche Vormerkung ohne Zahlung. Der Zusatz steht erst im Brief, wenn die Mitgliedschaft besteht.</p></div>
     <div class="aktionen" id="m-aktionen"><p class="status" id="m-status" role="status"></p><button type="button" class="zweit" id="m-zurueck" hidden>Vormerkung zurücknehmen</button><button type="button" id="m-knopf">Mitgliedschaft vormerken</button></div>
+  </section>
+  <section id="vereinsarbeit"><h2 tabindex="-1">Rundbrief, Termine, Stellungnahmen</h2>
+    <div class="inhalt"><p id="va-text"></p>
+      <ul class="vorteile">
+        <li><b>Rundbrief.</b> <span id="va-rund"></span></li>
+        <li><b>Termine.</b> <span id="va-termine"></span></li>
+        <li><b>Stellungnahmen.</b> <span id="va-stell"></span></li>
+      </ul>
+      <p class="klein" id="va-impressum"></p></div>
   </section>
 </div>
 
@@ -295,9 +314,12 @@
 (function(){
   const $ = id => document.getElementById(id);
   const MANN = $('p-bild').innerHTML, SCHLOSS = $('akte-marke').querySelector('svg').outerHTML;
-  const ANSICHTEN = {uebersicht:['uebersicht'], schufa:['check','briefe'], inkasso:['inkasso'], akte:['akte'], wissen:['wissen'], mitglied:['mitglied'], daten:['daten'], support:['support'], kunden:['kunden']};
-  const ALT = {check:'schufa', briefe:'schufa'};
+  const ANSICHTEN = {uebersicht:['uebersicht'], schufa:['check','briefe'], inkasso:['inkasso'], akte:['akte'], wissen:['wissen'], verein:['verein'], daten:['daten'], support:['support'], kunden:['kunden']};
+  const ALT = {check:'schufa', briefe:'schufa', mitglied:'verein'};
   const FARBEN = {rot:'Rot', gelb:'Gelb', gruen:'Grün', grau:'Grau'};
+  const PREISE_STD = {briefpaket: 27, verwaltung: 47};
+  // Preise des Betreibers der App. Der Server schickt sie mit, sonst gilt der Standard.
+  const preisTxt = (was) => (((ich && ich.preise) || PREISE_STD)[was] || PREISE_STD[was]) + ' €';
   const FEHLER = {zuviel:'Zu viele Versuche. {Probier|Probieren Sie} es bitte in einer Stunde noch einmal.', email:'{Trag|Tragen Sie} bitte eine gültige E-Mail-Adresse ein, zum Beispiel name@beispiel.de.',
     ungueltig:'Der Code oder Link ist falsch oder abgelaufen. {Fordere|Fordern Sie} bitte einen neuen an.', versand:'Die E-Mail konnte nicht verschickt werden. {Probier|Probieren Sie} es bitte später noch einmal.',
     mail:'Der Versand ist noch nicht eingerichtet.', gleich:'Das ist schon die aktuelle Adresse.', angaben:'{Gib|Geben Sie} bitte Vorname und Anrede an, bei „Sie“ auch den Nachnamen.',
@@ -332,7 +354,7 @@
     $('e-form').closest('section').hidden = !!ich.vertretung;
     $('betreuung').hidden = !(ich.betreut && !ich.vertretung); $('betreuung-text').textContent = an('Dieses Konto hat FinaGator für {dich|Sie} angelegt. Unser Verwalter kann {deine|Ihre} Akte weiter einsehen und bearbeiten, um {dir|Ihnen} zu helfen. {Du kannst|Sie können} das jederzeit beenden. Danach {hast nur noch du|haben nur noch Sie} Zugriff.');
     zeichneKunden(); zeichneSupport();
-    const stufe = ich.mitglied ? 'mitglied' : ich.briefpaket ? 'paket' : 'ohne';
+    const stufe = ich.mitglied ? 'mitglied' : ich.verwaltung ? 'verwaltung' : ich.briefpaket ? 'paket' : 'ohne';
     document.querySelectorAll('#admin-leiste [data-stufe]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.stufe === stufe)));
     $('ich-wer').textContent = ich.vertretung ? 'Kundenkonto: ' + (ich.vorname + ' ' + ich.nachname).trim() : 'Angemeldet: ' + ich.email;
     $('ich-mg').textContent = ich.mitglied ? (ich.mitglied_nr || 'Mitglied') : 'noch kein Mitglied';
@@ -341,43 +363,62 @@
     $('u-text').textContent = an('Das ist {dein|Ihr} persönlicher Bereich. Hier {findest du|finden Sie} {deinen|Ihren} SCHUFA-Check mit den Briefen, {deine|Ihre} Akte und {deine|Ihre} Daten.');
     const e = check ? check.eintraege.length : 0;
     $('u-check').textContent = check ? (e===1 ? 'Ein Eintrag' : e + ' Einträge') + ' gespeichert, Stand ' + tag(ich.check_stand) + '.' : 'Noch kein Check gespeichert.';
-    $('u-mitglied').textContent = ich.mitglied ? 'Mitglied im Verein FinaGator' + (ich.mitglied_nr ? ', Mitgliedsnummer ' + ich.mitglied_nr : '') + '.' : ich.vorgemerkt ? 'Vorgemerkt. Der Verein wird gerade gegründet.' : an('Noch kein Mitglied. Mit Mitgliedschaft: die Akte mit Fristen und Folgebriefen, der Zusatz im Briefkopf und das „INKASSO-Briefpaket“ dazu.');
-    $('u-mitglied-knopf').textContent = ich.mitglied ? 'Öffnen' : 'Vorteile ansehen';
-    if (ich.beitritt && !ich.mitglied) $('u-mitglied').textContent = ich.beitritt.antrag ? an('Antrag gestellt. Die Mitgliedschaft beginnt, sobald {dein|Ihr} Beitrag eingegangen ist.') : an('Noch kein Mitglied. Mit Mitgliedschaft: die Akte mit Fristen und Folgebriefen, der Zusatz im Briefkopf und das „INKASSO-Briefpaket“ dazu.');
+    const MITGLIED_KURZ = 'Noch kein Mitglied. Der Verein wertet Urteile aus, lädt zu Infoabenden ein und vertritt die Interessen der Mitglieder.';
+    $('u-mitglied').textContent = ich.mitglied ? 'Mitglied im Verein FinaGator' + (ich.mitglied_nr ? ', Mitgliedsnummer ' + ich.mitglied_nr : '') + '.' : ich.vorgemerkt ? 'Vorgemerkt. Der Verein wird gerade gegründet.' : MITGLIED_KURZ;
+    $('u-mitglied-knopf').textContent = ich.mitglied ? 'Öffnen' : 'Verein ansehen';
+    if (ich.beitritt && !ich.mitglied) $('u-mitglied').textContent = ich.beitritt.antrag ? an('Antrag gestellt. Die Mitgliedschaft beginnt, sobald {dein|Ihr} Beitrag eingegangen ist.') : MITGLIED_KURZ;
     $('m-stand').textContent = ich.mitglied ? an('{Du bist|Sie sind} Mitglied.') : ich.vorgemerkt ? an('{Du bist|Sie sind} vorgemerkt.') : '';
     $('m-stand').hidden = !$('m-stand').textContent;
-    $('m-text').textContent = an('FinaGator ist ein Verein für Menschen, die ihre SCHUFA- und Inkasso-Themen selbst in die Hand nehmen. Die Mitgliedschaft kommt zum Briefpaket hinzu: Sie bringt die Akte und das jeweils andere Briefpaket.');
-    $('m-v1').textContent = an('{Deine|Ihre} Briefe tragen im Briefkopf den Zusatz „Mitglied im Verein FinaGator“ mit Mitgliedsnummer.');
-    $('m-v2').textContent = an('Zu jedem Brief {hältst du|halten Sie} fest, wann er verschickt wurde, {behältst|behalten} die Antwortfrist im Blick und {legst|legen} Schreiben, Zahlungen und Belege ab. Die Akte findet Widersprüche in den Unterlagen, bevor sie teuer werden, und geht als PDF an die Anwältin oder den Anwalt.' + (ich.mitglied ? ' Sie steht unter „Briefe & Akte“.' : ''));
-    $('m-v3').textContent = an('Bleibt die Antwort aus oder kommt eine Ablehnung, liegt der passende Folgebrief fertig ausgefüllt bereit, dazu ein Hinweis, was als Nächstes üblich ist.');
-    $('m-v4').innerHTML = an('{Hast du|Haben Sie} das „<b>SCHUFA-Briefpaket</b>“ gekauft, {bekommst du|bekommen Sie} als Mitglied das „<b>INKASSO-Briefpaket</b>“ dazu, und umgekehrt. Beide liegen in derselben Akte.');
-    $('m-v5').textContent = 'Urteile zu SCHUFA und INKASSO, nach Themen sortiert und in einfacher Sprache erklärt. Sie wird gerade aufgebaut.';
-    $('m-grenze').innerHTML = an('Die Briefe {schreibst und verschickst du|schreiben und verschicken Sie} weiterhin selbst. Aus rechtlichen Gründen können und dürfen wir keine Rechtsberatung leisten, {deinen|Ihren} Einzelfall nicht prüfen und {dich|Sie} nicht vertreten.') + ' <a href="/hinweise.html">Rechtliche Hinweise</a>';
+    $('m-text').textContent = an('FinaGator ist ein Verein für Verbraucherschutz bei Schulden, Inkasso und Auskunfteien. Der Verein wertet Urteile aus, informiert {dich|Sie} laufend und tritt gegenüber Inkassounternehmen, Auskunfteien und Politik gemeinsam auf. Jedes Mitglied bekommt dasselbe.');
+    $('m-v1').textContent = an('Neue Urteile zu SCHUFA und Inkasso, einfach erklärt, regelmäßig per E-Mail. {Du erfährst|Sie erfahren} damit früh, was sich zu {deinen|Ihren} Gunsten geändert hat.');
+    $('m-v2').textContent = an('Alle ausgewerteten Urteile nach Themen sortiert, mit Suche. Als Mitglied {liest du|lesen Sie} jede Erklärung vollständig.');
+    $('m-v3').textContent = an('Online-Infoabende zu einem Thema, mit {deinen|Ihren} Fragen, und der Austausch mit anderen Mitgliedern.');
+    $('m-v4').textContent = an('Häufen sich Fälle bei einem Inkassounternehmen, bündelt der Verein sie zu einer Beschwerde bei der Aufsicht. Das kann ein Einzelner nicht leisten.');
+    $('m-v5').textContent = an('{Deine|Ihre} Briefe tragen im Briefkopf den Zusatz „Mitglied im Verein FinaGator“ mit Mitgliedsnummer.');
+    $('m-grenze').innerHTML = an('Der Verein informiert allgemein und vertritt gemeinsame Interessen. Er prüft {deinen|Ihren} Einzelfall nicht, berät {dich|Sie} nicht rechtlich und vertritt {dich|Sie} nicht. Die Briefe {schreibst und verschickst du|schreiben und verschicken Sie} selbst.') + ' <a href="/hinweise.html">Rechtliche Hinweise</a>';
+    $('va-text').textContent = an('Das ist die Arbeit, für die der Beitrag da ist. {Du findest|Sie finden} hier, was der Verein zuletzt gemacht hat.');
+    $('va-rund').textContent = ich.mitglied ? an('{Du bekommst|Sie bekommen} ihn an {deine|Ihre} hinterlegte Adresse. Der erste Rundbrief erscheint, sobald der Verein gegründet ist.') : 'Erscheint regelmäßig für alle Mitglieder. Das Archiv steht hier, sobald der Verein gegründet ist.';
+    $('va-termine').textContent = 'Die nächsten Infoabende und die Mitgliederversammlung stehen hier, sobald der Verein gegründet ist.';
+    $('va-stell').textContent = 'Beschwerden und Stellungnahmen des Vereins stehen hier, sobald der Verein gegründet ist.';
+    $('va-impressum').innerHTML = 'Anschrift, Satzung und Impressum des Vereins stehen hier, sobald er besteht. Die App selbst betreibt nicht der Verein. <a href="/impressum.html">Impressum des Betreibers</a>';
     $('m-gruendung').hidden = ich.mitglied; $('m-aktionen').hidden = ich.mitglied; $('m-preis').hidden = ich.mitglied;
     $('m-knopf').hidden = ich.vorgemerkt; $('m-zurueck').hidden = !ich.vorgemerkt;
     zeichneBeitritt();
-    $('akte-marke').hidden = ich.mitglied; $('akte-mehr').hidden = ich.mitglied; $('akte-aktionen').hidden = ich.mitglied; $('akte-fuss').hidden = !ich.mitglied;
-    $('akte-text').textContent = !ich.mitglied ? an('In der Akte {führst du deine|führen Sie Ihre} Fälle nach dem Versand weiter. Sie gehört zur Mitgliedschaft. Mit ihr kommt auch das „INKASSO-Briefpaket“ dazu.')
+    $('akte-marke').hidden = ich.verwaltung; $('akte-mehr').hidden = ich.verwaltung; $('akte-aktionen').hidden = ich.verwaltung; $('akte-fuss').hidden = !ich.verwaltung;
+    $('akte-text').textContent = !ich.verwaltung ? an('In der Akte {führst du deine|führen Sie Ihre} Fälle nach dem Versand weiter: Belege, Fristen und Folgebriefe. Sie gehört zum Briefpaket mit Verwaltung für ' + preisTxt('verwaltung') + '.')
       : akte.length ? '' : an('Noch ist kein Fall in der Akte. {Wähle|Wählen Sie} unter „SCHUFA & Co.“ bei einem Brief „In die Akte legen“, sobald {du ihn verschickt hast|Sie ihn verschickt haben}. Oder {wähle|wählen Sie} oben rechts „Neuer Fall“ und {lade|laden Sie} den ersten Beleg hoch, zum Beispiel ein Inkasso-Schreiben.');
     $('akte-text').hidden = !$('akte-text').textContent;
     $('b-akte-zeiger').hidden = !ich.briefpaket;
+    $('b-akte-zeiger').innerHTML = ich.verwaltung
+      ? 'Nach dem Versand geht es in <a href="#akte">Meine Akte</a> weiter: Frist, Antwort und der passende Folgebrief.'
+      : an('Was nach dem Versand kommt, {führst du|führen Sie} mit dem Paket mit Verwaltung weiter: Frist, Antwort und Folgebrief. ') + '<a href="#akte">Unter „Akte &amp; Fristen“ ansehen</a>';
+    { const auf = $('b-verwaltung'); auf.hidden = ich.verwaltung;
+      if (!ich.verwaltung){
+        $('bv-text').textContent = ich.briefpaket
+          ? an('{Dein|Ihr} Briefpaket deckt die Briefe ab. Was danach kommt, {führst du|führen Sie} mit der Verwaltung weiter.')
+          : an('Das Briefpaket für ' + preisTxt('briefpaket') + ' deckt die Briefe ab. Mit der Verwaltung {führst du|führen Sie} {deinen|Ihren} Fall danach weiter.');
+        $('bv-klein').textContent = ich.briefpaket ? 'Aufstockung auf das Paket mit Verwaltung.' : 'Statt ' + preisTxt('briefpaket') + ' für das Briefpaket allein.';
+        $('bv-preis').innerHTML = ''; $('bv-preis').append(preisTxt('verwaltung') + ' ', el('span', {text: 'einmalig'}));
+        $('bv-hinweis').textContent = 'Der Kauf wird gerade angebunden. Bis dahin schaltet FinaGator das Paket nach Absprache frei.';
+      } }
     $('i-text').textContent = an('{Du lädst|Sie laden} das Inkasso-Schreiben hoch oder {tippst|tippen} die Angaben ein und {beantwortest|beantworten} vier Fragen. Der Check zeigt, was jetzt zu tun ist, bis wann, und ob die Kosten im üblichen Rahmen liegen.');
     { const n = akte.filter(g => g.bereich === 'inkasso').length, alt = $('i-faelle'); if (alt) alt.remove();
-      { ['i-checks', 'i-checks-titel'].forEach(id => { const x = $(id); if (x) x.remove(); }); const mit = ich.mitglied ? akte.filter(g => checkErg(g)) : [];
+      { ['i-checks', 'i-checks-titel'].forEach(id => { const x = $(id); if (x) x.remove(); }); const mit = ich.verwaltung ? akte.filter(g => checkErg(g)) : [];
         if (mit.length){ const ul = el('ul', {klasse: 'i-checks', id: 'i-checks'}, ...mit.map(g => { const E = checkErg(g), bild = el('span', {klasse: 'bild'}); bild.innerHTML = window.InkassoCheck.ampelBild(E.farbe, 44);
             const zu = el('button', {type: 'button', klasse: 'zweit', text: 'Zum Fall'}); zu.addEventListener('click', () => { fallOffen = g.id; fallAuf = ''; fallBrief = -1; location.hash = '#akte'; });
             return el('li', {}, bild, el('div', {klasse: 'wer'}, el('b', {text: 'Fall ' + g.nr + ': ' + g.titel}), el('small', {text: E.name + ': ' + E.bedeutung + (g.check.am ? ' · Check vom ' + de(g.check.am) : '')})),
               el('div', {klasse: 'kn'}, el('a', {klasse: 'knopf', href: '/inkassohelp/?fall=' + g.id, text: 'Ergebnis ansehen'}), zu)); }));
           $('i-text').before(el('p', {klasse: 'klein', id: 'i-checks-titel', text: an('Diese Checks {hast du|haben Sie} schon gemacht. Das Ergebnis liegt beim Fall, {du musst|Sie müssen} nichts neu eingeben.')}), ul); }
         $('i-start').textContent = mit.length ? 'Neuen Check starten' : 'INKASSO-Check starten'; $('i-start').className = mit.length ? 'knopf zweit' : 'knopf'; }
-      if (ich.mitglied){ const p = el('p', {id: 'i-faelle'}, n ? (n === 1 ? 'Ein INKASSO-Fall liegt' : n + ' INKASSO-Fälle liegen') + ' in der Akte. ' : an('INKASSO-Fälle {führst du|führen Sie} schon jetzt in der Akte: Belege hochladen, Schritte ansehen, Briefe schreiben. '), el('a', {href: '#akte', text: 'Zu „Meine Akte“'})); $('i-text').after(p); } }
-    $('i-zugang').textContent = ich.mitglied ? an('Als Mitglied {legst du|legen Sie} das Ergebnis des Checks als Fall in „Meine Akte“ und {schreibst|schreiben} die Briefe dort.')
-      : an('Das „INKASSO-Briefpaket“ kostet einzeln 27 €. Als Mitglied {bekommst du|bekommen Sie} es zum „SCHUFA-Briefpaket“ dazu.');
-    $('u-inkasso').textContent = ich.mitglied ? 'In Vorbereitung. Das „INKASSO-Briefpaket“ ist in der Mitgliedschaft enthalten.' : 'In Vorbereitung.';
+      if (ich.verwaltung){ const p = el('p', {id: 'i-faelle'}, n ? (n === 1 ? 'Ein INKASSO-Fall liegt' : n + ' INKASSO-Fälle liegen') + ' in der Akte. ' : an('INKASSO-Fälle {führst du|führen Sie} schon jetzt in der Akte: Belege hochladen, Schritte ansehen, Briefe schreiben. '), el('a', {href: '#akte', text: 'Zu „Meine Akte“'})); $('i-text').after(p); } }
+    $('i-zugang').textContent = ich.verwaltung ? an('Mit der Verwaltung {legst du|legen Sie} das Ergebnis des Checks als Fall in „Meine Akte“ und {schreibst|schreiben} die Briefe dort.')
+      : an('Das „INKASSO-Briefpaket“ kostet ' + preisTxt('briefpaket') + '. Mit Verwaltung für ' + preisTxt('verwaltung') + ' {führst du|führen Sie} den Fall in der Akte weiter.');
+    $('u-inkasso').textContent = 'In Vorbereitung.';
     { const ueber = akte.filter(f => stand(f).kurz === 'Frist abgelaufen').length, tun = akte.filter(f => stand(f).gruppe === 'handeln').length;
-      $('u-akte').textContent = !ich.mitglied ? 'Fälle, Fristen und Folgebriefe. In der Mitgliedschaft enthalten.' : !akte.length ? 'Noch kein Fall.' : (akte.length === 1 ? 'Ein Fall' : akte.length + ' Fälle') + (tun ? ', ' + tun + (tun === 1 ? ' braucht' : ' brauchen') + ' einen nächsten Schritt' + (ueber ? ' (' + ueber + ' Frist abgelaufen)' : '') + '.' : ', nichts zu tun.'); }
-    document.querySelectorAll('.reiter a[data-m]').forEach(a => { const alt = a.querySelector('.rs'); if (alt) alt.remove();
-      if (!ich.mitglied) a.insertAdjacentHTML('beforeend', '<span class="rs">' + SCHLOSS + '<span class="nur-vorleser"> (in der Mitgliedschaft enthalten)</span></span>'); });
+      $('u-akte').textContent = !ich.verwaltung ? 'Fälle, Fristen und Folgebriefe. Im Paket mit Verwaltung enthalten.' : !akte.length ? 'Noch kein Fall.' : (akte.length === 1 ? 'Ein Fall' : akte.length + ' Fälle') + (tun ? ', ' + tun + (tun === 1 ? ' braucht' : ' brauchen') + ' einen nächsten Schritt' + (ueber ? ' (' + ueber + ' Frist abgelaufen)' : '') + '.' : ', nichts zu tun.'); }
+    document.querySelectorAll('.reiter a[data-m], .reiter a[data-v]').forEach(a => { const alt = a.querySelector('.rs'); if (alt) alt.remove();
+      const zu = a.hasAttribute('data-v') ? !ich.verwaltung : !ich.mitglied;
+      if (zu) a.insertAdjacentHTML('beforeend', '<span class="rs">' + SCHLOSS + '<span class="nur-vorleser">' + (a.hasAttribute('data-v') ? ' (im Paket mit Verwaltung enthalten)' : ' (in der Mitgliedschaft enthalten)') + '</span></span>'); });
     zeichneAkte();
     // Briefpaket
     $('b-knopf').textContent = ''; $('b-knopf').hidden = true; $('b-hinweis').textContent = ''; $('b-hinweis').hidden = true; $('b-briefe').textContent = '';
@@ -428,7 +469,7 @@
         k2.addEventListener('click', () => { $('druckblatt').innerHTML = blatt.innerHTML; document.body.classList.add('druck'); window.print(); });
         const k0 = document.createElement('button'); k0.type = 'button'; k0.className = 'zweit schloss';
         const ablage = document.createElement('form'); ablage.className = 'zeile-f'; ablage.hidden = true; ablage.noValidate = true;
-        if (ich.mitglied){
+        if (ich.verwaltung){
           k0.textContent = 'In die Akte legen'; k0.setAttribute('aria-expanded', 'false');
           const f1 = document.createElement('div'); f1.className = 'f'; f1.style.maxWidth = '170px'; const l1 = document.createElement('label'); l1.textContent = 'Verschickt am'; const d1 = document.createElement('input'); d1.type = 'date'; d1.id = 'ab-d-' + i; l1.htmlFor = d1.id; d1.value = isoHeute(); f1.append(l1, d1);
           const f2 = document.createElement('div'); f2.className = 'f'; f2.style.maxWidth = '190px'; const l2 = document.createElement('label'); l2.textContent = 'Versandart'; const s2 = document.createElement('select'); s2.id = 'ab-a-' + i; l2.htmlFor = s2.id;
@@ -443,7 +484,7 @@
             akte = a.d.faelle; fallOffen = a.d.fall; fallForm = false; fallBrief = -1; fuelle(); $('akte-meld').textContent = 'Der Fall ist angelegt.'; location.hash = '#akte';
           });
         }
-        else { k0.innerHTML = SCHLOSS; k0.append('Als verschickt merken'); k0.setAttribute('aria-label', 'Als verschickt merken: in der Mitgliedschaft enthalten'); k0.addEventListener('click', () => { location.hash = '#mitglied'; }); }
+        else { k0.innerHTML = SCHLOSS; k0.append('Als verschickt merken'); k0.setAttribute('aria-label', 'Als verschickt merken: im Paket mit Verwaltung enthalten'); k0.addEventListener('click', zurVerwaltung); }
         inh.append(blatt, ablage); kn.append(st, k0, k1, k2); feld.append(inh, kn); sec.append(feld);
       });
       zeige(Math.min(gewaehlt, fertige.length - 1));
@@ -471,19 +512,19 @@
         const p = document.createElement('span'); p.className = 'pille ' + (FARBEN[r.farbe] ? r.farbe : 'grau'); p.textContent = FARBEN[r.farbe] || 'Grau';
         const w = document.createElement('b'); w.textContent = r.partner || 'Ohne Namen'; const art = document.createElement('span'); art.className = 'klein'; art.textContent = r.art || '';
         z.append(p, w, art); const t = document.createElement('span'); t.textContent = an(r.text || ''); li.append(z, t);
-        // Offene Forderung: als INKASSO-Fall in der Akte weiterführen (Mitgliedschaft)
-        if ((check.eintraege[i] || {}).typ === 'offen'){ const wer = r.partner || 'Ohne Namen', da = akte.find(g => g.bereich === 'inkasso' && g.gegenueber === wer) || (ich.mitglied ? fallZu(wer) : null), st = el('span', {klasse: 'status', role: 'status'});
-          const b = el('button', {type: 'button', klasse: 'zweit'}); if (!ich.mitglied) b.innerHTML = SCHLOSS + ' '; b.append(da ? 'Fall ' + da.nr + ' öffnen' : 'Als INKASSO-Fall führen');
+        // Offene Forderung: als INKASSO-Fall in der Akte weiterführen (Paket mit Verwaltung)
+        if ((check.eintraege[i] || {}).typ === 'offen'){ const wer = r.partner || 'Ohne Namen', da = akte.find(g => g.bereich === 'inkasso' && g.gegenueber === wer) || (ich.verwaltung ? fallZu(wer) : null), st = el('span', {klasse: 'status', role: 'status'});
+          const b = el('button', {type: 'button', klasse: 'zweit'}); if (!ich.verwaltung) b.innerHTML = SCHLOSS + ' '; b.append(da ? 'Fall ' + da.nr + ' öffnen' : 'Als INKASSO-Fall führen');
           b.addEventListener('click', async () => {
-            if (!ich.mitglied) return void (location.hash = '#mitglied');
+            if (!ich.verwaltung) return void zurVerwaltung();
             if (da){ fallOffen = da.id; fallAuf = ''; return void (location.hash = '#akte'); }
             b.disabled = true; let a = await ruf('akte', {aktion: 'fall_neu', titel: 'Offene Forderung: ' + wer, bereich: 'inkasso', gegenueber: wer, aus_check: true, beteiligte: [{rolle: rolleZu(wer) === 'Sonstige' ? 'Gläubiger' : rolleZu(wer), name: wer, az: ''}]});
             if (!a.ok){ b.disabled = false; return void (st.textContent = akteFehler(a)); }
             const id = a.d.fall, a2 = await ruf('akte', {aktion: 'aendern', fall: id, notiz: ('Aus dem SCHUFA-Check vom ' + tag(ich.check_stand) + ': ' + (r.zeile || wer)).slice(0, 2000)}); if (a2.ok) a = a2;
             akte = a.d.faelle; fallOffen = id; fallAuf = ''; fallBrief = -1; fallMeld = 'Der INKASSO-Fall ist angelegt. Als Erstes die Forderungsaufstellung verlangen oder vorhandene Schreiben eintragen.'; fuelle(); location.hash = '#akte'; });
           if (da) li.append(el('div', {klasse: 'zeile weiter'}, b, el('span', {klasse: 'liegt', text: an('Liegt als Fall ' + da.nr + ' in {deiner|Ihrer} Akte' + (da.schufa_stand ? ', übernommen am ' + tag(da.angelegt) : '') + '.')}), st));
-          else li.append(el('div', {klasse: 'zeile weiter'}, b, el('span', {klasse: 'klein', text: ich.mitglied ? an('Forderung klären: Nachweise verlangen, Zahlungen und Schreiben ablegen, Vergleich vorschlagen.') : an('In der Mitgliedschaft enthalten: Forderung in der Akte klären, Nachweise verlangen, Vergleich vorschlagen.')}), st)); }
-        if ((check.eintraege[i] || {}).typ !== 'offen'){ const dazu = ich.mitglied ? fallZu(r.partner) : null;
+          else li.append(el('div', {klasse: 'zeile weiter'}, b, el('span', {klasse: 'klein', text: ich.verwaltung ? an('Forderung klären: Nachweise verlangen, Zahlungen und Schreiben ablegen, Vergleich vorschlagen.') : an('Im Paket mit Verwaltung enthalten: Forderung in der Akte klären, Nachweise verlangen, Vergleich vorschlagen.')}), st)); }
+        if ((check.eintraege[i] || {}).typ !== 'offen'){ const dazu = ich.verwaltung ? fallZu(r.partner) : null;
           if (dazu){ const b = el('button', {type: 'button', klasse: 'zweit', text: 'Fall ' + dazu.nr + ' öffnen'}); b.addEventListener('click', () => { fallOffen = dazu.id; fallAuf = ''; location.hash = '#akte'; });
             li.append(el('div', {klasse: 'zeile weiter'}, b, el('span', {klasse: 'klein', text: an('Zu dieser Stelle gibt es einen INKASSO-Fall in {deiner|Ihrer} Akte. Dort liegt der Brief an die Auskunftei mit den Belegen als Anlagen.')}))); } }
         cl.append(li);
@@ -494,7 +535,7 @@
     document.querySelectorAll('input[name="d-anrede"]').forEach(r => { r.checked = r.value === ich.anrede; });
     $('e-jetzt').textContent = ich.email;
     $('n-tel').value = bd.telefon || ''; $('n-mail').checked = bd.erinnern !== false; $('n-wa').checked = !!bd.whatsapp;
-    $('n-wozu').textContent = an('Die Erinnerungen gehören zur Akte der Mitgliedschaft. So {verpasst du|verpassen Sie} keine Frist und {weißt|wissen}, wann ein Folgebrief fällig ist.');
+    $('n-wozu').textContent = an('Die Erinnerungen gehören zur Akte im Paket mit Verwaltung. So {verpasst du|verpassen Sie} keine Frist und {weißt|wissen}, wann ein Folgebrief fällig ist.');
     $('n-wa-text').textContent = an('Ich bin einverstanden, dass ich diese Hinweise zusätzlich per WhatsApp an die Mobilnummer oben bekomme.');
     $('d-wozu').textContent = an('Name und Anschrift stehen im Kopf {deiner|Ihrer} Briefe. Geburtsdatum und Geburtsort braucht die Auskunftei, um {dich|Sie} eindeutig zuzuordnen. Die Anrede bestimmt, wie wir {dich|Sie} hier und in E-Mails ansprechen.');
     $('e-wozu').textContent = an('An diese Adresse gehen der Anmelde-Link und alle Nachrichten. Eine neue Adresse {bestätigst du|bestätigen Sie} mit einem Code.');
@@ -1276,14 +1317,14 @@
     f.append(el('div', {klasse: 'raster'}, feld('Was ist es?', iArt), feld('Datum', iD), feld('Von wem oder an wen?', iW), feld('Betrag in €', iB), feld('Worum geht es?', iT, true), feld('Aktenzeichen', iA), feld('Frist bis (wenn genannt)', iF)), el('div', {klasse: 'zeile2'}, bS, bX, m));
     return f;
   }
-  // Nichtmitglieder sehen die Akte schon: der eigene Brief als Fall 1, die nächsten Schritte mit Schloss.
+  // Ohne Verwaltung ist die Akte schon zu sehen: der eigene Brief als Fall 1, die nächsten Schritte mit Schloss.
   function zeichneVorschau(fertige){
-    const v = $('akte-vorschau'); v.textContent = ''; v.hidden = ich.mitglied; if (ich.mitglied) return;
+    const v = $('akte-vorschau'); v.textContent = ''; v.hidden = ich.verwaltung; if (ich.verwaltung) return;
     const b = fertige[0], n = fertige.length;
-    $('akte-text').textContent = an(b ? an('So sieht {deine|Ihre} Akte aus. ') + (n === 1 ? an('{Dein|Ihr} Brief ist schon als Fall vorbereitet.') : an('{Deine|Ihre} ') + n + ' Briefe sind schon als Fälle vorbereitet.') + an(' Weiterführen {kannst du|können Sie} sie mit der Mitgliedschaft.')
-      : 'So sieht die Akte aus: Jeder Brief wird zu einem Fall, Schritt für Schritt nach Datum. Die Akte gehört zur Mitgliedschaft.');
+    $('akte-text').textContent = an(b ? an('So sieht {deine|Ihre} Akte aus. ') + (n === 1 ? an('{Dein|Ihr} Brief ist schon als Fall vorbereitet.') : an('{Deine|Ihre} ') + n + ' Briefe sind schon als Fälle vorbereitet.') + an(' Weiterführen {kannst du|können Sie} sie mit dem Paket mit Verwaltung.')
+      : 'So sieht die Akte aus: Jeder Brief wird zu einem Fall, Schritt für Schritt nach Datum. Die Akte gehört zum Briefpaket mit Verwaltung.');
     $('akte-text').hidden = false;
-    const zu = (nr, was, zeile) => { const w = el('div', {klasse: 'was leise-t'}); w.innerHTML = SCHLOSS + ' '; w.append(was, el('span', {klasse: 'nur-vorleser', text: ' (in der Mitgliedschaft enthalten)'}));
+    const zu = (nr, was, zeile) => { const w = el('div', {klasse: 'was leise-t'}); w.innerHTML = SCHLOSS + ' '; w.append(was, el('span', {klasse: 'nur-vorleser', text: ' (im Paket mit Verwaltung enthalten)'}));
       return el('li', {}, el('div', {klasse: 'links'}, el('span', {klasse: 'nr kommt', text: String(nr)})), el('div', {}, w, el('div', {klasse: 'zeile', text: an(zeile)}))); };
     const eins = el('li', {}, el('div', {klasse: 'links'}, el('span', {klasse: 'nr', text: '1'})), el('div', {}, el('div', {klasse: 'was', text: b ? b.titel : 'Brief an die SCHUFA'}),
       b ? el('div', {klasse: 'zeile'}, an('Liegt in {deinem|Ihrem} „SCHUFA-Briefpaket“ bereit. '), el('a', {href: '#schufa', text: 'Zum Brief'})) : el('div', {klasse: 'zeile', text: 'Der erste Brief aus dem „SCHUFA-Briefpaket“.'})));
@@ -1292,12 +1333,13 @@
         zu(2, 'Versand festhalten, die Frist läuft mit', 'Mit Erinnerung per E-Mail, bevor die Frist abläuft.'),
         zu(3, 'Antwort hochladen', 'Die Akte liest das Schreiben und fragt nur kurz nach: „Stimmt das?“'),
         zu(4, 'Folgebrief, wenn keine Antwort kommt', 'Der passende nächste Brief liegt fertig ausgefüllt bereit.')),
-      n > 1 ? el('p', {klasse: 'klein', text: n === 2 ? 'Aus dem zweiten Brief wird Fall 2.' : 'Aus den weiteren Briefen werden Fall 2 bis ' + n + '.'}) : null,
-      el('div', {klasse: 'hinweis-kasten'}, el('b', {text: 'Was jetzt? '}), an('Schritt 1 {machst du|machen Sie} selbst. Ab Schritt 2 geht es mit der Mitgliedschaft weiter, für 97 € im Jahr.')));
+      ...(n > 1 ? [el('p', {klasse: 'klein', text: n === 2 ? 'Aus dem zweiten Brief wird Fall 2.' : 'Aus den weiteren Briefen werden Fall 2 bis ' + n + '.'})] : []),
+      el('div', {klasse: 'hinweis-kasten'}, el('b', {text: 'Was jetzt? '}), an('Schritt 1 {machst du|machen Sie} selbst. Ab Schritt 2 geht es mit dem Paket mit Verwaltung weiter, für ' + preisTxt('verwaltung') + ' einmalig.')));
   }
   // Wissensdatenbank: Themen links, Urteile rechts. Für Nichtmitglieder liefert der Server nur zwei Erklärungen je Thema.
   function zeichneWissen(){
     $('w-marke').innerHTML = SCHLOSS + ' In der Mitgliedschaft enthalten'; $('w-marke').hidden = ich.mitglied; $('w-aktionen').hidden = ich.mitglied;
+    $('w-preis').textContent = 'Die Wissensdatenbank gehört zur Vereinsarbeit' + (ich.beitritt ? ', der Beitrag beträgt ' + eu(ich.beitritt.beitrag) + ' im Jahr.' : '.');
     const gesamt = wissen.reduce((z, t) => z + t.urteile.length, 0);
     $('u-wissen').textContent = gesamt ? (gesamt === 1 ? 'Ein Urteil' : gesamt + ' Urteile') + ', einfach erklärt.' + (ich.mitglied ? '' : ' In der Mitgliedschaft enthalten.') : 'Urteile, einfach erklärt. Wird gerade aufgebaut.' + (ich.mitglied ? '' : ' In der Mitgliedschaft enthalten.');
     $('w-text').textContent = an('Urteile zu SCHUFA und INKASSO, nach Themen sortiert und kurz in einfacher Sprache erklärt.' + (ich.mitglied ? '' : an(' Zwei Urteile je Thema {liest du|lesen Sie} frei, alle weiteren gehören zur Mitgliedschaft.')));
@@ -1309,14 +1351,7 @@
     const thema = wissen.find(t => t.id === wThema), links = el('div', {klasse: 'w-themen', role: 'group', 'aria-label': 'Themen'}), rechts = el('div', {klasse: 'w-liste'});
     wissen.forEach(t => { const k = el('button', {type: 'button', 'aria-pressed': String(!sucht && t.id === wThema)}, el('span', {text: t.name}), t.urteile.length ? el('span', {klasse: 'w-zahl', text: String(t.urteile.length)}) : null);
       k.addEventListener('click', () => { wThema = t.id; wSuche = ''; $('w-such').value = ''; zeichneWissen(); }); links.append(k); });
-    const karte = (u, wo) => {
-      const kopf = el('div', {klasse: 'u-kopf'}, el('span', {text: [wo, u.gericht, de(u.datum), u.az].filter(Boolean).join(' · ')}), u.frei && !ich.mitglied ? el('span', {klasse: 'u-frei', text: 'Frei lesbar'}) : null);
-      const a = el('article', {klasse: 'urteil' + (u.frei ? '' : ' zu')}, kopf, el('h4', {text: u.titel}));
-      if (u.frei){ a.append(el('p', {}, el('b', {text: 'Kurz erklärt: '}), u.kurz || ''));
-        if (u.passt) a.append(el('p', {klasse: 'klein', text: 'Passt zu: ' + u.passt}));
-        if (u.quelle) a.append(el('p', {klasse: 'klein'}, el('a', {href: u.quelle, target: '_blank', rel: 'noopener noreferrer', text: 'Zum Urteil im Wortlaut'}))); }
-      else { const z = el('p', {klasse: 'klein u-zu'}); z.innerHTML = SCHLOSS + ' '; z.append('Die Erklärung gehört zur Mitgliedschaft.'); a.append(z); }
-      return a; };
+    const karte = urteilKarte;
     let gezeigt = [];
     if (sucht){
       wissen.forEach(t => t.urteile.forEach(u => { const text = [t.name, u.gericht, de(u.datum), u.az, u.titel, u.kurz, u.passt].filter(Boolean).join(' ').toLowerCase();
@@ -1334,9 +1369,9 @@
     box.append(links, rechts);
   }
   function zeichneAkte(){
-    const an_ = ich.mitglied && akte.length > 0;
+    const an_ = ich.verwaltung && akte.length > 0;
     $('akte-zahlen').hidden = !an_; $('akte-filter').hidden = !an_; $('akte-tabelle').textContent = ''; $('fall').hidden = true; $('fall').textContent = ''; $('akte-neu').textContent = ''; $('akte-neu').hidden = !ich.mitglied;
-    if (!ich.mitglied) return;
+    if (!ich.verwaltung) return;
     $('akte-text').hidden = akte.length > 0;
     // Neuer Fall: entsteht aus dem ersten Beleg. Ohne Beleg genügt ein Name.
     $('akte').classList.remove('mit-liste');
@@ -1419,6 +1454,36 @@
       $('akte-tabelle').append(el('p', {klasse: 'klein ausgeblendet'}, (weg === 1 ? 'Ein weiterer Fall ist' : weg + ' weitere Fälle sind') + ' durch die Auswahl oben ausgeblendet. ', alle)); }
     const f = akte.find(x => x.id === fallOffen); if (f) zeichneFall(f, st.get(f.id));
   }
+  function urteilKarte(u, wo){
+      const kopf = el('div', {klasse: 'u-kopf'}, el('span', {text: [wo, u.gericht, de(u.datum), u.az].filter(Boolean).join(' · ')}), u.frei && !ich.mitglied ? el('span', {klasse: 'u-frei', text: 'Frei lesbar'}) : null);
+      const a = el('article', {klasse: 'urteil' + (u.frei ? '' : ' zu')}, kopf, el('h4', {text: u.titel}));
+      if (u.frei){ a.append(el('p', {}, el('b', {text: 'Kurz erklärt: '}), u.kurz || ''));
+        if (u.passt) a.append(el('p', {klasse: 'klein', text: 'Passt zu: ' + u.passt}));
+        if (u.quelle) a.append(el('p', {klasse: 'klein'}, el('a', {href: u.quelle, target: '_blank', rel: 'noopener noreferrer', text: 'Zum Urteil im Wortlaut'}))); }
+      else { const z = el('p', {klasse: 'klein u-zu'}); z.innerHTML = SCHLOSS + ' '; z.append('Die Erklärung gehört zur Mitgliedschaft.'); a.append(z); }
+      return a; }
+
+  // Welche Themen der Wissensdatenbank zu einem Fall passen. Fehlt ein Thema, wird es übersprungen.
+  const WISSEN_ZU = {inkasso: ['inkassokosten', 'bestrittene-forderung', 'verwechslung', 'schadensersatz', 'erledigte-forderungen'],
+                     schufa: ['erledigte-forderungen', 'score', 'verwechslung', 'bestrittene-forderung', 'restschuldbefreiung', 'schadensersatz']};
+  // Die Arbeit des Vereins am Fall: die ausgewerteten Urteile zum passenden Thema.
+  function wissenZumFall(f){
+    const ids = WISSEN_ZU[f.bereich] || [], treffer = [];
+    wissen.forEach(t => { if (ids.indexOf(t.id) < 0) return; t.urteile.forEach(u => treffer.push([u, t])); });
+    if (!treffer.length) return null;
+    const d = el('div', {klasse: 'wissen-fall'}, el('h4', {text: 'Dazu hat der Verein Urteile ausgewertet'}),
+      el('p', {klasse: 'klein', text: ich.mitglied
+        ? an('Aus der Wissensdatenbank des Vereins, passend zu diesem Fall. {Du kannst dich|Sie können sich} im Schreiben darauf berufen.')
+        : an('Der Verein wertet Urteile aus und erklärt sie. Als Mitglied {liest du|lesen Sie} jede Erklärung vollständig.')}));
+    const liste = el('div', {klasse: 'w-liste'});
+    treffer.slice(0, 2).forEach(x => liste.append(urteilKarte(x[0], x[1].name)));
+    d.append(liste);
+    const b = el('button', {type: 'button', klasse: 'zweit', text: treffer.length > 2 ? 'Alle ' + treffer.length + ' Urteile ansehen' : 'In der Wissensdatenbank ansehen'});
+    b.addEventListener('click', () => { wThema = treffer[0][1].id; wSuche = ''; location.hash = '#wissen'; });
+    d.append(el('div', {klasse: 'knoepfe'}, b));
+    return d;
+  }
+
   function zeichneFall(f, s){
     tippt = false;   // jedes Neuzeichnen schließt offene Formulare, also gilt die Sperre nicht mehr
     const box = $('fall'); box.hidden = false; const v = f.briefe[f.briefe.length - 1], heute = isoHeute(), start = beginn(f);
@@ -1758,6 +1823,7 @@
     if (fallAuf === 'bet' || fallForm) det.setAttribute('open', '');
     const bKlapp = el('button', {type: 'button', text: 'Fall zuklappen'});
     bKlapp.addEventListener('click', () => { fallOffen = 0; fallForm = false; fallBrief = -1; fallAuf = ''; fallMeld = ''; zeichneAkte(); const ak = $('v-akte'); if (ak) ak.scrollIntoView({block: 'start'}); });
+    { const w = wissenZumFall(f); if (w) inh.append(w); }
     box.append(inh, el('div', {klasse: 'aktionen'}, meld, bWeg, bZu, bPdf, bKlapp));
   }
   let kunden = [], kundeNeu = false, anfragen = [], meineTickets = [], wirkung = [];
@@ -1830,13 +1896,14 @@
     // Neuer Kunde
     const auf = el('button', {type: 'button', id: 'kunden-neu-knopf', text: 'Neuer Kunde', 'aria-expanded': String(kundeNeu)});
     const sA = el('select', {id: 'kn-anrede'}, el('option', {value: 'sie', text: 'Sie'}), el('option', {value: 'du', text: 'Du'})), fA = el('div', {klasse: 'f'}, el('label', {for: 'kn-anrede', text: 'Anrede'}), sA); fA.style.maxWidth = '90px';
-    const [f1, iV] = feld('kn-vor', 'Vorname', 'text', ''), [f2, iN] = feld('kn-nach', 'Nachname', 'text', ''), hM = el('input', {type: 'checkbox', id: 'kn-mitglied'}), hB = el('input', {type: 'checkbox', id: 'kn-paket'}); hM.checked = true;
+    const [f1, iV] = feld('kn-vor', 'Vorname', 'text', ''), [f2, iN] = feld('kn-nach', 'Nachname', 'text', ''), hM = el('input', {type: 'checkbox', id: 'kn-mitglied'}), hV = el('input', {type: 'checkbox', id: 'kn-verwaltung'}), hB = el('input', {type: 'checkbox', id: 'kn-paket'}); hV.checked = true;
     const form = el('form', {klasse: 'vform', novalidate: ''}, el('span', {klasse: 'etikett', text: 'Neuen Kunden anlegen'}), el('div', {klasse: 'zeile-f'}, fA, f1, f2),
-      el('label', {klasse: 'haken', for: 'kn-mitglied'}, hM, ' Mitgliedschaft kostenfrei freischalten (Akte und beide Briefpakete)'), el('label', {klasse: 'haken', for: 'kn-paket'}, hB, ' Nur das Briefpaket freischalten'),
+      el('label', {klasse: 'haken', for: 'kn-verwaltung'}, hV, ' Briefpaket mit Verwaltung freischalten (Briefe, Akte und Fristen)'), el('label', {klasse: 'haken', for: 'kn-paket'}, hB, ' Nur das Briefpaket freischalten (ohne Akte)'),
+      el('label', {klasse: 'haken', for: 'kn-mitglied'}, hM, ' Dazu Mitglied im Verein (Wissensdatenbank und Zusatz im Brief)'),
       el('p', {klasse: 'klein', text: 'Eine E-Mail-Adresse ist noch nicht nötig. Das Konto gehört zunächst nur zu Ihrer Kundenliste. Mit „Einladen“ bekommt der Kunde später seinen eigenen Zugang.'}), el('div', {klasse: 'knoepfe rechts'}, el('button', {type: 'submit', text: 'Kunden anlegen'})));
     form.hidden = !kundeNeu; neu.classList.toggle('offen-neu', kundeNeu);
     auf.addEventListener('click', () => { kundeNeu = !kundeNeu; form.hidden = !kundeNeu; neu.classList.toggle('offen-neu', kundeNeu); auf.setAttribute('aria-expanded', String(kundeNeu)); if (kundeNeu) iV.focus(); });
-    form.addEventListener('submit', async ev => { ev.preventDefault(); const alt = kundeNeu; kundeNeu = false; if (!await tu({aktion: 'neu', anrede: sA.value, vorname: iV.value, nachname: iN.value, mitglied: hM.checked, briefpaket: hB.checked}, 'Der Kunde ist angelegt. Mit „Konto öffnen“ arbeiten Sie in seiner Akte.')){ kundeNeu = alt; } });
+    form.addEventListener('submit', async ev => { ev.preventDefault(); const alt = kundeNeu; kundeNeu = false; if (!await tu({aktion: 'neu', anrede: sA.value, vorname: iV.value, nachname: iN.value, mitglied: hM.checked, verwaltung: hV.checked, briefpaket: hB.checked}, 'Der Kunde ist angelegt. Mit „Konto öffnen“ arbeiten Sie in seiner Akte.')){ kundeNeu = alt; } });
     neu.append(auf, el('div', {klasse: 'inhalt'}, form));
     if (!kunden.length) return void tab.append(el('p', {klasse: 'klein leer', text: 'Noch kein Kunde.'}));
     const t = el('table', {klasse: 'faelle kunden'}, el('thead', {}, el('tr', {}, ...['Kunde', 'Zugang', 'Stufe', 'Ihr Zugriff', ''].map(x => el('th', {scope: 'col', text: x}))))), tb = el('tbody'); t.append(tb);
@@ -1848,11 +1915,12 @@
       fE.addEventListener('submit', async ev => { ev.preventDefault(); bS.disabled = true; if (!await tu({aktion: 'einladen', kunde: k.id, email: iE.value}, 'Die Einladung an ' + iE.value.trim() + ' ist verschickt.')) bS.disabled = false; });
       zeileE.append(el('td', {colspan: '5'}, fE));
       if (k.eigen) b(k.email ? 'Erneut einladen' : 'Einladen', 'zweit', () => { zeileE.hidden = !zeileE.hidden; if (!zeileE.hidden) iE.focus(); });
-      b(k.mitglied ? 'Mitgliedschaft entziehen' : 'Mitgliedschaft freischalten', 'zweit', () => tu({aktion: 'stufe', kunde: k.id, mitglied: !k.mitglied, briefpaket: k.briefpaket}, k.mitglied ? 'Die Mitgliedschaft ist entzogen.' : 'Die Mitgliedschaft ist freigeschaltet.'));
+      b(k.verwaltung ? 'Verwaltung entziehen' : 'Verwaltung freischalten', 'zweit', () => tu({aktion: 'stufe', kunde: k.id, mitglied: k.mitglied, verwaltung: !k.verwaltung, briefpaket: k.briefpaket}, k.verwaltung ? 'Die Verwaltung ist entzogen.' : 'Die Verwaltung ist freigeschaltet.'));
+      b(k.mitglied ? 'Mitgliedschaft entziehen' : 'Mitgliedschaft freischalten', 'zweit', () => tu({aktion: 'stufe', kunde: k.id, mitglied: !k.mitglied, verwaltung: k.verwaltung, briefpaket: k.briefpaket}, k.mitglied ? 'Die Mitgliedschaft ist entzogen.' : 'Die Mitgliedschaft ist freigeschaltet.'));
       let sicher = false; if (k.eigen) b('Löschen', 'zweit', x => { if (!sicher){ sicher = true; x.textContent = 'Wirklich löschen'; return melde('Das Konto von ' + name + ' wird mit allen Fällen und Belegen endgültig gelöscht. Tippen Sie zum Bestätigen noch einmal.'); } tu({aktion: 'loeschen', kunde: k.id}, 'Das Konto ist gelöscht.'); });
       tb.append(el('tr', {}, el('td', {}, el('strong', {text: name}), el('small', {text: (k.faelle === 1 ? '1 Fall' : k.faelle + ' Fälle') + (k.tickets ? ' · ' + (k.tickets === 1 ? '1 offene Anfrage' : k.tickets + ' offene Anfragen') : '') + ' · seit ' + tag(k.angelegt)})),
         el('td', {'data-t': 'Zugang'}, k.email || 'noch nicht eingeladen', k.eingeladen ? el('small', {text: 'eingeladen am ' + tag(k.eingeladen)}) : null),
-        el('td', {'data-t': 'Stufe'}, k.mitglied ? 'Mitglied' + (k.mitglied_nr ? ' ' + k.mitglied_nr : '') : k.briefpaket ? 'Briefpaket' : 'ohne Kauf'), el('td', {'data-t': 'Ihr Zugriff'}, k.eigen ? 'von Ihnen angelegt' : k.freigabe_bis ? 'freigeschaltet' : 'kein Zugriff', !k.eigen && k.freigabe_bis ? el('small', {text: 'bis ' + tag(k.freigabe_bis)}) : null), el('td', {}, kn)), zeileE); });
+        el('td', {'data-t': 'Stufe'}, [k.verwaltung ? 'Paket mit Verwaltung' : k.briefpaket ? 'Briefpaket' : 'ohne Kauf', k.mitglied ? 'Mitglied' + (k.mitglied_nr ? ' ' + k.mitglied_nr : '') : ''].filter(Boolean).join(' · ')), el('td', {'data-t': 'Ihr Zugriff'}, k.eigen ? 'von Ihnen angelegt' : k.freigabe_bis ? 'freigeschaltet' : 'kein Zugriff', !k.eigen && k.freigabe_bis ? el('small', {text: 'bis ' + tag(k.freigabe_bis)}) : null), el('td', {}, kn)), zeileE); });
     tab.append(t);
   }
   function ansicht(fokus){
@@ -1875,7 +1943,7 @@
     }
     const c = await ruf('check'); check = c.ok && c.d.check ? c.d.check : null;
     { const w = await ruf('wissen'); wissen = w.ok && Array.isArray(w.d.themen) ? w.d.themen : []; }
-    if (ich.mitglied){ const ak = await ruf('akte'); akte = ak.ok ? ak.d.faelle : []; if (akte.length === 1 && !fallOffen) fallOffen = akte[0].id; } else akte = [];
+    if (ich.verwaltung){ const ak = await ruf('akte'); akte = ak.ok ? ak.d.faelle : []; if (akte.length === 1 && !fallOffen) fallOffen = akte[0].id; } else akte = [];
     try { const m = Number(sessionStorage.getItem('fn-fall')), br = sessionStorage.getItem('fn-brief'); sessionStorage.removeItem('fn-fall'); sessionStorage.removeItem('fn-brief');
       if (m && akte.some(g => g.id === m)){ fallOffen = m; fallAuf = ''; fallForm = false; akteFilter = 'alle'; akteBereich = ''; fallBrief = br ? 0 : -1; } } catch(e){}
     if (ich.admin){ const ku = await ruf('kunden', {aktion: 'liste'}); kunden = ku.ok ? ku.d.kunden : []; anfragen = ku.ok ? ku.d.tickets : []; wirkung = ku.ok ? (ku.d.wirkung || []) : []; } else { kunden = []; anfragen = []; wirkung = []; }
@@ -1941,7 +2009,9 @@
     await lade();
   }));
   $('w-such').addEventListener('input', () => { wSuche = $('w-such').value; zeichneWissen(); });
-  $('akte-knopf').addEventListener('click', () => { if (!ich.mitglied) location.hash = '#mitglied'; });
+  // Zum Angebot des Betreibers: der Kasten „Briefpaket mit Verwaltung“ steht unter „Akte & Fristen“
+  function zurVerwaltung(){ location.hash = '#akte'; setTimeout(() => { const a = $('b-verwaltung'); if (!a.hidden){ a.scrollIntoView({block: 'start'}); const h = a.querySelector('h2'); if (h) h.focus({preventScroll: true}); } }, 80); }
+  $('akte-knopf').addEventListener('click', () => { if (!ich.verwaltung) zurVerwaltung(); });
   // Beitritt zum Verein: Antrag, Überweisung, Freischaltung nach Zahlungseingang. Ohne eingerichteten Verein bleibt es bei der Vormerkung.
   const eu = c => (c / 100).toLocaleString('de-DE', c % 100 ? {minimumFractionDigits: 2, maximumFractionDigits: 2} : {maximumFractionDigits: 0}) + ' €';
   function zeichneBeitritt(){

@@ -6,7 +6,7 @@
 <title>Fristenrechner: Wann wird mein SCHUFA-Eintrag gelöscht? · SchufaHelp</title>
 <meta name="description" content="Kostenloser Fristenrechner: Löschdatum für jeden SCHUFA-Eintrag berechnen. Datenkopie hochladen oder Eintrag selbst eingeben, Ergebnis als Ampel.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=a551ff2a26">
+<link rel="stylesheet" href="/seite.css?v=e2cfc22b87">
 <style>
 body:not([data-frei]) .gruppe-anrede{display:none}
 .check{display:flex;flex-direction:column;gap:16px}
@@ -264,20 +264,36 @@ section.abschluss .status{color:#fff}
 </section>
 
 <section class="mitglied" id="angebot" aria-labelledby="h-angebot" hidden tabindex="-1">
-  <h2 id="h-angebot">Mit Rückenwind: Mitglied im Verein FinaGator</h2>
+  <h2 id="h-angebot">Gleich mit Verwaltung?</h2>
   <div class="inhalt">
-    <p data-t="{Dein|Ihr} Briefpaket ist ausgewählt. Als Mitglied im Verein FinaGator {gehst du|gehen Sie} nicht allein an die Sache."></p>
+    <p data-t="{Dein|Ihr} Briefpaket ist ausgewählt. Mit der Verwaltung {führst du deinen|führen Sie Ihren} Fall nach dem Versand weiter, statt ihn aus den Augen zu verlieren."></p>
     <ul class="vorteile">
-      <li data-t="{Deine|Ihre} Briefe tragen den Zusatz „Mitglied im Verein FinaGator“ mit Mitgliedsnummer."></li>
       <li data-t="Die Akte: Versand, Fristen, Antworten und der passende Folgebrief an einem Ort."></li>
-      <li data-th="Das „&lt;b&gt;INKASSO-Briefpaket&lt;/b&gt;“ dazu: Als Mitglied {bekommst du|bekommen Sie} es ohne weitere Kosten, sobald der INKASSO-Check fertig ist."></li>
-      <li data-t="Tipps für die nächsten Schritte, passend zu {deiner|Ihrer} Auswertung."></li>
+      <li data-t="Eine E-Mail, bevor eine Frist abläuft oder ein Termin ansteht."></li>
+      <li data-t="Belege hochladen: Die Akte sortiert sie nach Datum und zeigt Widersprüche, bevor sie teuer werden."></li>
+      <li data-t="Die ganze Akte als PDF, zum Beispiel für die Anwältin oder den Anwalt."></li>
     </ul>
-    <div class="preiszeile"><p class="klein">Zusätzlich zum Briefpaket für 27 €.</p><p class="preis">97 € <span>im Jahr</span></p></div>
+    <div class="preiszeile"><p class="klein">Statt 27 € für die Briefe allein. Einmalig, kein Abo.</p><p class="preis">47 € <span>einmalig</span></p></div>
     <p class="klein" data-th="Die Briefe {schreibst und verschickst du|schreiben und verschicken Sie} weiterhin selbst. Aus rechtlichen Gründen können und dürfen wir keine Rechtsberatung leisten, {deinen|Ihren} Einzelfall nicht prüfen und {dich|Sie} nicht vertreten. &lt;a href=&quot;/hinweise.html&quot;&gt;Rechtliche Hinweise&lt;/a&gt;"></p>
+    <p class="hinweis">Im Prototyp ist der Kauf noch nicht angebunden.</p>
+  </div>
+  <div class="aktionen"><p class="status" id="angebot-status" role="status"></p><button type="button" class="zweit" id="b-ohne">Nein danke, nur die Briefe</button><button type="button" id="b-auf">Mit Verwaltung nehmen</button></div>
+</section>
+
+<section class="mitglied" id="verein-kurz" aria-labelledby="h-verein" hidden>
+  <h2 id="h-verein">Der Verein FinaGator</h2>
+  <div class="inhalt">
+    <p data-t="SchufaHelp ist ein Projekt des Vereins FinaGator. Der Verein setzt sich für Verbraucher bei Schulden, Inkasso und Auskunfteien ein. Mitglied {wirst du|werden Sie}, wenn {du|Sie} diese Arbeit unterstützen {willst|wollen}; mit den Briefen und der Verwaltung hat das nichts zu tun."></p>
+    <ul class="vorteile">
+      <li data-t="Der Rundbrief mit neuen Urteilen, einfach erklärt."></li>
+      <li data-t="Die Wissensdatenbank des Vereins, vollständig."></li>
+      <li data-t="Infoabende und der Austausch mit anderen Mitgliedern."></li>
+      <li data-t="{Deine|Ihre} Briefe tragen den Zusatz „Mitglied im Verein FinaGator“ mit Mitgliedsnummer."></li>
+    </ul>
+    <div class="preiszeile"><p class="klein">Der Beitrag ist für alle Mitglieder gleich.</p><p class="preis">97 € <span>im Jahr</span></p></div>
     <p class="hinweis">Der Verein wird gerade gegründet. Bis dahin ist das eine unverbindliche Vormerkung ohne Zahlung. Der Zusatz steht erst im Brief, wenn die Mitgliedschaft besteht.</p>
   </div>
-  <div class="aktionen"><p class="status" id="angebot-status" role="status"></p><button type="button" class="zweit" id="b-ohne">Nein danke, nur die Briefe</button><button type="button" id="b-mitglied">Mitgliedschaft vormerken</button></div>
+  <div class="aktionen"><p class="status" id="verein-status" role="status"></p><button type="button" class="zweit" id="b-mitglied">Mitgliedschaft vormerken</button></div>
 </section>
 
 </div>
@@ -640,10 +656,11 @@ if (typeof document !== 'undefined'){
   $('b-kauf').addEventListener('click', () => {
     if (konto && konto.briefpaket){ location.href = '/#briefe'; return; }
     $('kauf-hinweis').textContent='Im Prototyp ist der Kauf noch nicht angebunden. Hier führt der Knopf später zur Bestellseite, danach folgt das Angebot unten.';
-    $('angebot-status').textContent=''; $('angebot').hidden=false; $('angebot').scrollIntoView({behavior:'smooth',block:'start'}); $('angebot').focus({preventScroll:true});
+    $('angebot-status').textContent=''; $('angebot').hidden=false; $('verein-kurz').hidden=false; $('angebot').scrollIntoView({behavior:'smooth',block:'start'}); $('angebot').focus({preventScroll:true});
   });
-  $('b-mitglied').addEventListener('click', () => { $('angebot-status').textContent = an('Vorgemerkt. Sobald der Verein besteht, {bekommst du|bekommen Sie} das Angebot per E-Mail. Im Prototyp wird noch nichts gespeichert oder verschickt.'); });
-  $('b-ohne').addEventListener('click', () => { $('angebot-status').textContent = an('In Ordnung. {Du bekommst|Sie bekommen} die Briefe ohne den Zusatz. Die Mitgliedschaft bleibt später jederzeit möglich.'); });
+  $('b-mitglied').addEventListener('click', () => { $('verein-status').textContent = an('Vorgemerkt. Sobald der Verein besteht, {bekommst du|bekommen Sie} das Angebot per E-Mail. Im Prototyp wird noch nichts gespeichert oder verschickt.'); });
+  $('b-auf').addEventListener('click', () => { $('angebot-status').textContent = an('Notiert: {dein|Ihr} Paket mit Verwaltung für 47 €. Im Prototyp ist der Kauf noch nicht angebunden.'); });
+  $('b-ohne').addEventListener('click', () => { $('angebot-status').textContent = an('In Ordnung, dann nur die Briefe für 27 €. Die Verwaltung {kannst du|können Sie} später dazunehmen.'); });
   async function verkleinern(datei){
     const bild = await createImageBitmap(datei);
     const f = Math.min(1, 2200 / Math.max(bild.width, bild.height));
