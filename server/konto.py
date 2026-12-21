@@ -141,6 +141,9 @@ def einrichten():
         es = {z['name'] for z in v.execute('PRAGMA table_info(ereignis)')}
         for name, art in (('rechnung', "TEXT NOT NULL DEFAULT ''"), ('haupt', 'INTEGER'), ('bezug', "TEXT NOT NULL DEFAULT ''"), ('bezug_datum', "TEXT NOT NULL DEFAULT ''")):
             if name not in es: v.execute('ALTER TABLE ereignis ADD COLUMN %s %s' % (name, art))
+        # Einlieferungsbeleg am Brief: der Nachweis merkt sich seinen Brief, der Brief seine Frist vor der Verschiebung auf den Tag der Einlieferung.
+        if 'zu_brief' not in es: v.execute('ALTER TABLE ereignis ADD COLUMN zu_brief INTEGER NOT NULL DEFAULT 0')
+        if 'frist_vor' not in {z['name'] for z in v.execute('PRAGMA table_info(akte)')}: v.execute("ALTER TABLE akte ADD COLUMN frist_vor TEXT NOT NULL DEFAULT ''")
         # Ein Beleg kann zu mehreren Einträgen gehören (Rechnung und Zahlung in einer Datei): der Eintrag merkt sich seine Datei.
         if 'beleg' not in {z['name'] for z in v.execute('PRAGMA table_info(ereignis)')}:
             v.execute('ALTER TABLE ereignis ADD COLUMN beleg INTEGER NOT NULL DEFAULT 0'); belege_nachtragen = True
@@ -909,11 +912,11 @@ class Dienst(BaseHTTPRequestHandler):
 
     def faelle(self, v, k):
         briefe, dateien, ereignisse = {}, {}, {}
-        for z in v.execute('SELECT id, fall_id, titel, kurz, empfaenger, text, verschickt, art, frist, antwort_am, ergebnis FROM akte WHERE konto_id=? ORDER BY verschickt, id', (k['id'],)):
+        for z in v.execute('SELECT id, fall_id, titel, kurz, empfaenger, text, verschickt, art, frist, frist_vor, antwort_am, ergebnis FROM akte WHERE konto_id=? ORDER BY verschickt, id', (k['id'],)):
             briefe.setdefault(z['fall_id'], []).append(dict(z))
         for z in v.execute('SELECT id, fall_id, akte_id, ereignis_id, name, typ, length(daten) AS groesse FROM akte_datei WHERE konto_id=? ORDER BY id', (k['id'],)):
             dateien.setdefault(z['fall_id'], []).append({'id': z['id'], 'name': z['name'], 'typ': z['typ'], 'groesse': z['groesse'], 'brief': z['akte_id'], 'eintrag': z['ereignis_id']})
-        for z in v.execute('SELECT id, fall_id, art, datum, titel, von, an, betrag, az, frist, konto, zweck, erledigt, rechnung, haupt, bezug, bezug_datum, beleg FROM ereignis WHERE konto_id=? ORDER BY datum, id', (k['id'],)):
+        for z in v.execute('SELECT id, fall_id, art, datum, titel, von, an, betrag, az, frist, konto, zweck, erledigt, rechnung, haupt, bezug, bezug_datum, beleg, zu_brief FROM ereignis WHERE konto_id=? ORDER BY datum, id', (k['id'],)):
             ereignisse.setdefault(z['fall_id'], []).append(dict(z, erledigt=bool(z['erledigt'])))
         aus = []
         for z in map(dict, v.execute('SELECT id, nr, titel, bereich, gegenueber, notiz, abgeschlossen, beteiligte, forderung, stufe, entwurf, schufa_stand, angelegt FROM fall WHERE konto_id=? ORDER BY nr, id', (k['id'],))):
@@ -949,6 +952,34 @@ class Dienst(BaseHTTPRequestHandler):
         if m > 12: j, m = j + 1, 1
         import calendar
         return '%04d-%02d-%02d' % (j, m, min(t, calendar.monthrange(j, m)[1]))
+
+    @staticmethod
+    def sendung(text):
+        """Sendungsnummer eines Einschreibens (z. B. RJ 7041 8197 9DE) ohne Leerzeichen, sonst ''."""
+        m = re.search(r'R[A-Z]\d{9}DE', re.sub(r'[\s.\-]', '', str(text or '').upper()))
+        return m.group(0) if m else ''
+
+    @staticmethod
+    def tage_plus(iso, n):
+        import datetime
+        return (datetime.date.fromisoformat(iso) + datetime.timedelta(days=n)).isoformat()
+
+    def nachweis_loesen(self, v, e):
+        # Zuordnung aufheben. Hängt danach kein Nachweis mehr am Brief, gilt wieder die Frist aus dem Brief.
+        if not e['zu_brief']: return
+        v.execute('UPDATE ereignis SET zu_brief=0 WHERE id=?', (e['id'],))
+        if e['zu_brief'] > 0 and not v.execute('SELECT 1 FROM ereignis WHERE zu_brief=? AND id<>?', (e['zu_brief'], e['id'])).fetchone():
+            v.execute("UPDATE akte SET frist=frist_vor, frist_vor='', erinnert=0 WHERE id=? AND frist_vor<>''", (e['zu_brief'],))
+
+    def nachweis_zuordnen(self, v, e, brief):
+        # Der Einlieferungsbeleg gehört zum Brief. Die Antwortfrist läuft ab dem Tag der Einlieferung: Sie verschiebt sich um die Tage zwischen Brief und Einlieferung.
+        import datetime
+        self.nachweis_loesen(v, e)
+        v.execute('UPDATE ereignis SET zu_brief=? WHERE id=?', (brief['id'], e['id']))
+        try: tage = (datetime.date.fromisoformat(e['datum']) - datetime.date.fromisoformat(brief['verschickt'])).days
+        except Exception: tage = 0
+        if tage > 0 and not brief['frist_vor'] and brief['frist']:
+            v.execute('UPDATE akte SET frist_vor=frist, frist=?, erinnert=0 WHERE id=?', (self.tage_plus(brief['frist'], tage), brief['id']))
 
     def akte(self, v, k, d):
         if not k['mitglied']: return self.antwort(403, {'fehler': 'mitglied'})
@@ -986,10 +1017,23 @@ class Dienst(BaseHTTPRequestHandler):
             else:
                 alle.pop(kurz, None)
             v.execute('UPDATE fall SET entwurf=? WHERE id=?', (json.dumps(alle, ensure_ascii=False), fall['id']))
+        elif aktion == 'zuordnen':
+            # Nachweis (Einlieferungsbeleg) an einen eigenen Brief hängen, lösen (brief: 0) oder als eigenen Schritt bestätigen (brief: -1)
+            e = v.execute("SELECT * FROM ereignis WHERE id=? AND konto_id=? AND art='nachweis'", (ganz(d.get('eintrag')), k['id'])).fetchone()
+            if not e: return self.antwort(404, {'fehler': 'keins'})
+            ziel = d.get('brief') if isinstance(d.get('brief'), int) and not isinstance(d.get('brief'), bool) else 0
+            if ziel > 0:
+                b = v.execute('SELECT * FROM akte WHERE id=? AND konto_id=? AND fall_id=?', (ziel, k['id'], e['fall_id'])).fetchone()
+                if not b: return self.antwort(404, {'fehler': 'keins'})
+                self.nachweis_zuordnen(v, e, b)
+            else:
+                self.nachweis_loesen(v, e)
+                if ziel == -1: v.execute('UPDATE ereignis SET zu_brief=-1 WHERE id=?', (e['id'],))
         elif aktion in ('eintrag_aendern', 'eintrag_loeschen'):
             e = v.execute('SELECT * FROM ereignis WHERE id=? AND konto_id=?', (ganz(d.get('eintrag')), k['id'])).fetchone()
             if not e: return self.antwort(404, {'fehler': 'keins'})
             if aktion == 'eintrag_loeschen':
+                self.nachweis_loesen(v, e)
                 v.execute('DELETE FROM ereignis WHERE id=?', (e['id'],))
                 # Die Datei geht mit, wenn kein anderer Eintrag mehr auf sie zeigt.
                 v.execute('DELETE FROM akte_datei WHERE konto_id=? AND (id=? OR ereignis_id=?) AND NOT EXISTS (SELECT 1 FROM ereignis WHERE beleg=akte_datei.id)', (k['id'], e['beleg'], e['id']))
@@ -1016,6 +1060,10 @@ class Dienst(BaseHTTPRequestHandler):
                     if not z: return self.antwort(404, {'fehler': 'keins'})
                     ziel = z['id']
                 if ziel:
+                    self.nachweis_loesen(v, e)
+                    # Die Datei wandert mit, wenn im alten Fall kein anderer Schritt mehr auf sie zeigt.
+                    if e['beleg'] and not v.execute('SELECT 1 FROM ereignis WHERE beleg=? AND id<>? AND fall_id=?', (e['beleg'], e['id'], e['fall_id'])).fetchone():
+                        v.execute('UPDATE akte_datei SET fall_id=? WHERE id=? AND konto_id=?', (ziel, e['beleg'], k['id']))
                     v.execute('UPDATE ereignis SET fall_id=? WHERE id=?', (ziel, e['id']))
                     v.execute('UPDATE akte_datei SET fall_id=? WHERE ereignis_id=? AND konto_id=?', (ziel, e['id'], k['id']))
                     neu_id = ziel
@@ -1039,14 +1087,15 @@ class Dienst(BaseHTTPRequestHandler):
             z = v.execute('SELECT * FROM akte WHERE id=? AND konto_id=?', (ganz(d.get('brief')), k['id'])).fetchone()
             if not z: return self.antwort(404, {'fehler': 'keins'})
             if aktion == 'brief_loeschen':
+                v.execute('UPDATE ereignis SET zu_brief=0 WHERE zu_brief=? AND konto_id=?', (z['id'], k['id']))
                 v.execute('DELETE FROM akte WHERE id=?', (z['id'],))
             else:
                 verschickt = tag(d.get('verschickt')) or z['verschickt']; frist = tag(d.get('frist')) or z['frist']
                 if frist < verschickt: return self.antwort(400, {'fehler': 'angaben'})
                 kurz = str(d.get('kurz', z['kurz'])).strip()[:60] or z['kurz']; empf = str(d.get('empfaenger', z['empfaenger'])).strip()[:200] or z['empfaenger']
                 text = str(d['text'])[:20000] if isinstance(d.get('text'), str) and d['text'].strip() else z['text']
-                v.execute('UPDATE akte SET verschickt=?, frist=?, kurz=?, empfaenger=?, text=?, erinnert=? WHERE id=?',
-                          (verschickt, frist, kurz, empf, text, z['erinnert'] if frist == z['frist'] else 0, z['id']))
+                v.execute('UPDATE akte SET verschickt=?, frist=?, frist_vor=?, kurz=?, empfaenger=?, text=?, erinnert=? WHERE id=?',
+                          (verschickt, frist, z['frist_vor'] if frist == z['frist'] else '', kurz, empf, text, z['erinnert'] if frist == z['frist'] else 0, z['id']))
         elif aktion in ('aendern', 'loeschen'):
             if not fall: return self.antwort(404, {'fehler': 'keins'})
             if aktion == 'loeschen':
@@ -1138,6 +1187,10 @@ class Dienst(BaseHTTPRequestHandler):
         if datei:
             vorhanden = v.execute('INSERT INTO akte_datei(fall_id, konto_id, ereignis_id, name, typ, daten, angelegt) VALUES(?,?,?,?,?,?,?)', (fall['id'], k['id'], eid) + datei + (int(time.time()),)).lastrowid
         if vorhanden: v.execute('UPDATE ereignis SET beleg=? WHERE id=?', (vorhanden, eid))
+        if art == 'nachweis':
+            nr = self.sendung(t('titel', 200) + ' ' + t('az', 200))
+            passend = [b for b in v.execute('SELECT * FROM akte WHERE fall_id=? AND konto_id=? ORDER BY verschickt DESC, id DESC', (fall['id'], k['id'])).fetchall() if nr and nr in re.sub(r'[\s.\-]', '', b['text'].upper())]
+            if len(passend) == 1: self.nachweis_zuordnen(v, v.execute('SELECT * FROM ereignis WHERE id=?', (eid,)).fetchone(), passend[0])
         v.execute('UPDATE fall SET abgeschlossen=0 WHERE id=?', (fall['id'],))
         self.antwort(200, {'faelle': self.faelle(v, k), 'fall': fall['id'], 'eintrag': eid, 'datei': vorhanden})
 

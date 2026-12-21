@@ -605,3 +605,8 @@ table.bank{border-collapse:collapse;margin:10px 0;width:100%;max-width:520px}
 table.bank th{text-align:left;font-weight:400;opacity:.75;padding:4px 14px 4px 0;white-space:nowrap;vertical-align:top}
 table.bank td{font-weight:600;padding:4px 0;word-break:break-word}
 .antrag{border-bottom:1px solid var(--linie,#d5d9e0);padding:10px 0}.antrag:last-child{border-bottom:0}.antrag p{margin:0 0 4px}
+
+/* Einlieferungsbeleg am Brief */
+.am-brief{border-left:3px solid #c9a24a;padding:2px 0 2px 10px;margin:6px 0}.am-brief p{margin:0 0 2px}
+.zu-brief{margin:8px 0}.zu-brief .zwei{margin-top:8px;flex-wrap:wrap}
+.ziel-fall{display:block;margin:8px 0}.ziel-fall select{max-width:100%}
