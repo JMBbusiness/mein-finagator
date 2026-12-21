@@ -664,10 +664,11 @@ label.knopf{cursor:pointer}
 .zahl-tab th,.zahl-tab td{text-align:left;padding:5px 10px 5px 0;border-bottom:1px solid var(--line)}
 .zahl-tab th{font-weight:600;color:var(--muted);font-size:12px}
 .zahl-tab tr:last-child td{border-bottom:0}
-.zahl-tab td:nth-child(2),.zahl-tab td:nth-child(4){white-space:nowrap}
+.zahl-tab td:nth-child(2),.zahl-tab td:nth-child(5){white-space:nowrap}
+.zahl-tab select{font:400 12.5px var(--body);height:28px;border:1px solid var(--feld-rand);border-radius:6px;background:var(--feld);color:var(--ink);max-width:150px}
 .rate-zeile{display:flex;gap:6px 12px;align-items:baseline;flex-wrap:wrap;font-size:13.5px}
 .rate-zeile b{color:var(--head)}.rate-zeile b.spaet{color:var(--rot)}
 .rate-zeile button{margin-left:auto}
 .rate-form{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
 .rate-form .f{flex:0 1 180px}
-@media (max-width:640px){.zahlen.drei{grid-template-columns:1fr}.zahl-tab th:nth-child(3),.zahl-tab td:nth-child(3){display:none}}
+@media (max-width:640px){.zahl-tab th:nth-child(4),.zahl-tab td:nth-child(4){display:none}}

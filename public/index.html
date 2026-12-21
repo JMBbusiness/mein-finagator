@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein FinaGator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=5bb3794106">
+<link rel="stylesheet" href="/seite.css?v=c1cb4be053">
 </head>
 <body>
 <main>
@@ -635,14 +635,14 @@
   }
   // Ergebnis des INKASSO-Checks, der am Fall gespeichert ist: Ampel, Begründung und der eine passende Brief
   const checkErg = f => f.bereich === 'inkasso' && f.check && window.InkassoCheck ? window.InkassoCheck.ergebnis(f.check) : null;
-  // Nächster Termin eines Ratenplans: jede Rate einen Monat nach der vorigen; Gezahltes ab 20 Tage vor der ersten Rate deckt der Reihe nach die Raten ab. Dieselbe Regel wie rate_termin in server/konto.py.
-  const rateTermin = (plan, zahlungen) => { if (!plan || !plan.betrag || !plan.ab) return ''; const [j, m, t] = plan.ab.split('-').map(Number), g = new Date(j, m - 1, t - 20, 12), grenze = g.getFullYear() + '-' + String(g.getMonth() + 1).padStart(2, '0') + '-' + String(g.getDate()).padStart(2, '0');
-    const gedeckt = Math.floor(zahlungen.filter(e => e.datum >= grenze).reduce((x, e) => x + (e.betrag || 0), 0) / plan.betrag), mon = (m - 1) + gedeckt, jahr = j + Math.floor(mon / 12), monat = mon % 12, letzter = new Date(jahr, monat + 1, 0).getDate();
-    return jahr + '-' + String(monat + 1).padStart(2, '0') + '-' + String(Math.min(t, letzter)).padStart(2, '0'); };
+  // Nächster Termin für eine Rate: vier Wochen nach der letzten Ratenzahlung. Ein von Hand eingetragener Termin gilt, bis dafür eine Ratenzahlung eingetragen ist (in den 20 Tagen davor oder danach). Dieselbe Regel wie rate_termin in server/konto.py.
+  const rateTermin = (plan, zahlungen) => { plan = plan || {}; if (plan.aus) return ''; const letzte = zahlungen.filter(e => e.zahlart === 'rate').map(e => e.datum).sort().pop() || '';
+    if (plan.ab && (!letzte || tage(letzte, plan.ab) > 20)) return plan.ab; if (!letzte) return ''; const [j, m, t] = letzte.split('-').map(Number), d = new Date(j, m - 1, t + 28, 12);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   // Zahlungen eines Falls: Ausgangspunkt ist der zuletzt verlangte Betrag, davon gehen die Zahlungen nach diesem Schreiben ab
   const zahlStand = f => { const liste = f.eintraege.filter(e => e.art === 'zahlung').sort((a, b) => a.datum.localeCompare(b.datum)), gef = f.eintraege.filter(e => (e.art === 'eingang' || e.art === 'gericht') && e.betrag).sort((a, b) => a.datum.localeCompare(b.datum)).slice(-1)[0];
     const basis = gef ? gef.betrag : (f.forderung || 0), danach = liste.filter(e => !gef || e.datum > gef.datum), seitdem = danach.reduce((x, e) => x + (e.betrag || 0), 0), rest = basis ? Math.max(0, basis - seitdem) : null;
-    return {liste, gef, basis, danach, seitdem, rest, summe: liste.reduce((x, e) => x + (e.betrag || 0), 0), termin: f.rate && rest !== 0 ? rateTermin(f.rate, liste) : ''}; };
+    return {liste, gef, basis, danach, seitdem, rest, summe: liste.reduce((x, e) => x + (e.betrag || 0), 0), termin: rest !== 0 ? rateTermin(f.rate, liste) : '', rate: (f.rate && f.rate.betrag) || (liste.filter(e => e.zahlart === 'rate').slice(-1)[0] || {}).betrag || 0, letzteRate: liste.filter(e => e.zahlart === 'rate').slice(-1)[0] || null}; };
   function stand(f){
     const v = f.briefe[f.briefe.length - 1], heute = isoHeute();
     if (f.abgeschlossen || (v && v.ergebnis === 'erledigt')) return {gruppe:'erledigt', farbe:'gruen', kurz:'Erledigt', schritt:'Nichts mehr zu tun', zusatz: f.bereich === 'schufa' ? 'in der nächsten Datenkopie prüfen' : '', tipp: f.bereich === 'schufa' ? an('Der Fall ist abgeschlossen. {Prüfe|Prüfen Sie} in der nächsten Datenkopie, ob wirklich alles geändert oder gelöscht ist.') : 'Der Fall ist abgeschlossen. Die Unterlagen bleiben in der Akte.'};
@@ -972,7 +972,7 @@
   async function pdfBauen(ids, meld, knopf){
     knopf.disabled = true; meld.textContent = 'Einen Moment …';
     try {
-      await skript('/pdf-lib.min.js'); await skript('/akte-pdf.js?v=9');
+      await skript('/pdf-lib.min.js'); await skript('/akte-pdf.js?v=10');
       const bd = ich.briefdaten || {}, wahl = akte.filter(g => ids.includes(g.id)).sort((a, b) => (beginn(a) || '9').localeCompare(beginn(b) || '9'));
       const bytes = await window.aktePdf({person: {mitglied: ich.mitglied, mitglied_nr: ich.mitglied_nr || '', name: (ich.vorname + ' ' + ich.nachname).trim(), zeilen: [bd.strasse, [bd.plz, bd.ort].filter(Boolean).join(' ')].filter(Boolean)}, stand: de(isoHeute()),
         faelle: wahl.map(g => { const s = stand(g); return {f: g, kurz: s.kurz, schritt: s.schritt, hinweise: alleHinweise(g)}; }),
@@ -985,7 +985,9 @@
     knopf.disabled = false;
   }
   // ---- Belege hochladen: lesen lassen, nachfragen, als Schritt ablegen
-  const ARTNAME = {rechnung: 'Rechnung', zahlung: 'Zahlung', erstattung: 'Geld zurück', eingang: 'Brief erhalten', gericht: 'Vom Gericht', ausgang: 'Mein Brief', nachweis: 'Nachweis'};
+  // rate und teil sind Zahlungen mit einer Angabe mehr (zahlart): gespeichert wird die Art „zahlung“
+  const ARTNAME = {rechnung: 'Rechnung', zahlung: 'Zahlung', rate: 'Ratenzahlung', teil: 'Teilzahlung', erstattung: 'Geld zurück', eingang: 'Brief erhalten', gericht: 'Vom Gericht', ausgang: 'Mein Brief', nachweis: 'Nachweis'};
+  const ZAHLART = ['rate', 'teil'], artName = e => ARTNAME[e.art === 'zahlung' && ZAHLART.includes(e.zahlart) ? e.zahlart : e.art];
   // Keine Aktenzeichen: Rechnungsnummern und Sendungsnummern von Einschreiben
   const keinAz = (nr, rechnung) => (rechnung && rgGleich(nr, rechnung)) || /^R[A-Z]\s?[\d\s.]{8,}\s?\d?DE/i.test(nr.trim());
   let schlange = null, tippt = false, schrittAuf = 0, schonDa = [];   // schonDa: Meldungen zu Belegen, die es im Fall bereits gibt
@@ -994,7 +996,7 @@
     const zeichen = art === 'nachweis' ? [] : (r.aktenzeichen || []).filter(a => a && a.nr && !keinAz(a.nr, r.rechnung));
     return {art, datum: r.datum || '', von: zahl ? r.zahler : aus ? '' : r.absender, an: zahl || aus ? r.empfaenger : '', titel: zahl ? '' : r.betreff, betrag: r.betrag || null, az: zeichen.map(a => a.nr).join('; '), rechnung: r.rechnung || '',
       haupt: art === 'rechnung' ? (r.hauptforderung || r.betrag || null) : (r.hauptforderung || null), frist: zahl ? '' : (r.frist || ''), konto: r.konto || '', zweck: r.zweck || '', bezug: r.bezug || '', bezug_datum: r.bezug_datum || '', azNamen: zeichen, unsicher: !!r.unsicher, notiz: r.notiz || '', seite: r.seite || 1}; };
-  const felderAus = x => ({art: x.art, datum: x.datum, titel: x.titel || '', von: x.von || '', an: x.an || '', betrag: x.betrag || null, az: x.az || '', frist: x.frist || '', konto: x.konto || '', zweck: x.zweck || '', rechnung: x.rechnung || '', haupt: x.haupt || null, bezug: x.bezug_datum ? (x.bezug || '') : '', bezug_datum: x.bezug_datum || ''});
+  const felderAus = x => ({art: x.art, datum: x.datum, titel: x.titel || '', von: x.von || '', an: x.an || '', betrag: x.betrag || null, az: x.az || '', frist: x.frist || '', konto: x.konto || '', zweck: x.zweck || '', rechnung: x.rechnung || '', haupt: x.haupt || null, bezug: x.bezug_datum ? (x.bezug || '') : '', bezug_datum: x.bezug_datum || '', zahlart: x.art === 'zahlung' && ZAHLART.includes(x.zahlart) ? x.zahlart : ''});
   const gegenVon = x => x.art === 'zahlung' || x.art === 'ausgang' ? (x.an || '') : (x.von || '');
   // Derselbe Beleg noch einmal (zum Beispiel einzeln und zusätzlich in einer Sammeldatei): gleiche Art, gleiches Datum, gleicher Betrag, bei Briefen auch dieselbe Nummer
   // Die vier großen Auskunfteien für Verbraucher. Anschriften laut Verbraucherzentralen und den Informationsblättern der Auskunfteien, Stand Dezember 2026.
@@ -1071,7 +1073,7 @@
       ({r, grund} = await frageBeleg(d));
       // E-Mail: aus Kopf und Text wird ein PDF-Blatt, das wie jeder Beleg in der Akte liegt
       if (d.typ === 'message/rfc822' || d.typ === WORD){ const wort = d.typ === WORD; if (!r || !r.mail) return {d: null, grund: grund || (wort ? 'Die Word-Datei ließ sich nicht lesen.' : 'Die E-Mail ließ sich nicht lesen.'), r: null};
-        try { await skript('/pdf-lib.min.js'); await skript('/akte-pdf.js?v=9'); const bytes = await window.mailPdf(r.mail); let bin = ''; for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+        try { await skript('/pdf-lib.min.js'); await skript('/akte-pdf.js?v=10'); const bytes = await window.mailPdf(r.mail); let bin = ''; for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
           d = {name: ((wort ? '' : 'E-Mail ') + (r.mail.betreff || d.name)).replace(/[\\/:*?"<>|]/g, ' ').slice(0, 90) + '.pdf', typ: 'application/pdf', daten: btoa(bin)}; }
         catch(e){ return {d: null, grund: 'Die Datei ließ sich nicht als Beleg aufbereiten.', r: null}; } }
       return {d, grund, r}; }
@@ -1222,7 +1224,7 @@
     const ziele = () => [...s.gruppen.map(g => [String(g.id), g.fall ? 'Fall ' + (akte.find(f => f.id === g.fall) || {}).nr + ': ' + (akte.find(f => f.id === g.fall) || {}).titel : 'Neuer Fall: ' + g.titel]), ['neu', 'Eigener neuer Fall']];
     const zeile = k => { const x = k.x, li = el('li', {klasse: 'st-zeile' + (k.nehmen ? '' : ' aus')}), an2 = x.art === 'zahlung' || x.art === 'ausgang', wer = gegenVon(x), hak = el('input', {type: 'checkbox', 'aria-label': 'Übernehmen'}); hak.checked = !!k.nehmen; hak.disabled = !x.datum || s.legtAn;
       hak.addEventListener('change', () => { k.nehmen = hak.checked; zeichneAkte(); });
-      const mitte = el('div', {klasse: 'st-was'}, el('b', {text: (x.datum ? de(x.datum) : 'Datum fehlt') + ' · ' + ARTNAME[x.art]}),
+      const mitte = el('div', {klasse: 'st-was'}, el('b', {text: (x.datum ? de(x.datum) : 'Datum fehlt') + ' · ' + artName(x)}),
         el('span', {text: [wer ? (an2 ? 'an ' : 'von ') + wer : '', x.betrag ? euro(x.betrag) : '', x.frist ? 'Frist ' + de(x.frist) : ''].filter(Boolean).join(' · ') || (x.titel || '')}),
         el('small', {text: [x.titel && wer ? x.titel : '', x.az ? 'Az. ' + x.az : '', x.rechnung ? 'Rechnung ' + x.rechnung : '', k.name + (x.seite > 1 || s.karten.filter(y => y.gruppe === k.gruppe).length > 1 ? ', Seite ' + x.seite : '')].filter(Boolean).join(' · ')}));
       if (k.doppelt) mitte.append(el('small', {klasse: 'st-hinweis', text: 'Doppelt: ' + k.doppelt + '. Wird nicht noch einmal abgelegt.'}));
@@ -1263,13 +1265,13 @@
   // Angaben eines Schriftstücks in der Übersicht berichtigen
   function stapelForm(s, k){
     const x = k.x, f = el('form', {klasse: 'st-form', novalidate: ''}), feld = (titel, eing, breit) => el('label', {klasse: 'f' + (breit ? ' breit' : '')}, el('span', {text: titel}), eing), m = el('p', {klasse: 'status', role: 'status'});
-    const iArt = el('select', {}, ...['eingang', 'gericht', 'ausgang', 'zahlung', 'erstattung', 'rechnung', 'nachweis'].map(a => el('option', {value: a, text: ARTNAME[a]}))); iArt.value = x.art;
+    const iArt = el('select', {}, ...['eingang', 'gericht', 'ausgang', 'zahlung', 'rate', 'teil', 'erstattung', 'rechnung', 'nachweis'].map(a => el('option', {value: a, text: ARTNAME[a]}))); iArt.value = x.art === 'zahlung' && ZAHLART.includes(x.zahlart) ? x.zahlart : x.art;
     const iD = el('input', {type: 'date', value: x.datum || '', max: isoHeute()}), iW = el('input', {type: 'text', maxlength: '200', value: gegenVon(x)}), iT = el('input', {type: 'text', maxlength: '200', value: x.titel || ''}), iB = el('input', {type: 'text', inputmode: 'decimal', value: centEin(x.betrag)}), iA = el('input', {type: 'text', maxlength: '200', value: x.az || ''}), iF = el('input', {type: 'date', value: x.frist || ''});
     const bS = el('button', {type: 'submit', text: 'Übernehmen'}), bX = el('button', {type: 'button', klasse: 'zweit', text: 'Abbrechen'});
     bX.addEventListener('click', () => { s.aendert = null; if (!x.datum && !gegenVon(x) && !x.titel){ k.x = null; k.grp = 0; } zeichneAkte(); });
     f.addEventListener('submit', ev => { ev.preventDefault(); const betrag = iB.value.trim() ? centAus(iB.value) : null;
       if (!iD.value) return void (m.textContent = an('{Trag|Tragen Sie} bitte das Datum ein.')); if (iB.value.trim() && !betrag) return void (m.textContent = an('Den Betrag kann ich nicht lesen. {Trag|Tragen Sie} ihn bitte so ein: 196,83'));
-      const art = iArt.value, zuAn = art === 'zahlung' || art === 'ausgang'; Object.assign(x, {art, datum: iD.value, titel: art === 'zahlung' ? '' : iT.value.trim(), betrag, az: iA.value.trim(), frist: art === 'zahlung' ? '' : iF.value, von: zuAn ? (art === 'zahlung' ? x.von : '') : iW.value.trim(), an: zuAn ? iW.value.trim() : '', unsicher: false});
+      const art = ZAHLART.includes(iArt.value) ? 'zahlung' : iArt.value, zuAn = art === 'zahlung' || art === 'ausgang'; Object.assign(x, {art, zahlart: ZAHLART.includes(iArt.value) ? iArt.value : '', datum: iD.value, titel: art === 'zahlung' ? '' : iT.value.trim(), betrag, az: iA.value.trim(), frist: art === 'zahlung' ? '' : iF.value, von: zuAn ? (art === 'zahlung' ? x.von : '') : iW.value.trim(), an: zuAn ? iW.value.trim() : '', unsicher: false});
       k.nehmen = true; s.aendert = null; stapelDoppelt(s); zeichneAkte(); });
     f.append(el('div', {klasse: 'raster'}, feld('Was ist es?', iArt), feld('Datum', iD), feld('Von wem oder an wen?', iW), feld('Betrag in €', iB), feld('Worum geht es?', iT, true), feld('Aktenzeichen', iA), feld('Frist bis (wenn genannt)', iF)), el('div', {klasse: 'zeile2'}, bS, bX, m));
     return f;
@@ -1374,7 +1376,7 @@
         const eigen = [...f.briefe.map(b => b.verschickt), ...f.eintraege.filter(x => x.art === 'zahlung' || x.art === 'ausgang').map(x => x.datum)];
         // Termine vom Gericht: nicht mehr, wenn die Vollstreckung als beendet eingetragen ist; ein vergangener Termin auch nicht, wenn danach schon selbst geschrieben oder gezahlt wurde
         f.eintraege.forEach(x => { if (x.frist && !x.erledigt && (x.art === 'gericht' ? f.stufe !== 'beendet' && (x.frist >= heuteF || !eigen.some(d => d >= x.datum)) : (x.art === 'eingang' && !eigen.some(d => d >= x.datum)))) zeilen.push({d: x.frist, f, eintrag: x, was: an(x.art === 'gericht' ? 'Frist oder Termin vom Gericht' : 'Frist der Gegenseite: bis dahin {musst du|müssen Sie} reagieren'), zu: (x.titel || 'Schreiben') + (x.von ? ' von ' + x.von : '') + ' vom ' + de(x.datum)}); }); });
-      akte.forEach(f => { if (!f.rate || st.get(f.id).gruppe === 'erledigt') return; const zs = zahlStand(f); if (zs.termin) zeilen.push({d: zs.termin, f, was: 'Nächste Rate: ' + euro(f.rate.betrag), zu: 'Ratenplan'}); });
+      akte.forEach(f => { if (st.get(f.id).gruppe === 'erledigt') return; const zs = zahlStand(f); if (zs.termin) zeilen.push({d: zs.termin, f, was: 'Nächste Rate' + (zs.rate ? ': ' + euro(zs.rate) : ''), zu: zs.letzteRate && !(f.rate && f.rate.ab === zs.termin) ? 'vier Wochen nach der Ratenzahlung vom ' + de(zs.letzteRate.datum) : 'eingetragener Termin'}); });
       if (check) (check.ergebnis || []).forEach(r => { if (!r.termin || !/^\d{4}-\d{2}-\d{2}$/.test(r.termin) || r.farbe === 'grau') return;
         zeilen.push({d: r.termin, schufa: true, was: r.farbe === 'rot' ? 'SCHUFA-Eintrag müsste gelöscht sein: ' + (r.partner || 'ohne Namen') : r.farbe === 'gelb' ? 'SCHUFA-Eintrag: Löschung früher möglich, ' + (r.partner || 'ohne Namen') : 'SCHUFA-Eintrag wird gelöscht: ' + (r.partner || 'ohne Namen'), zu: (r.art || 'Eintrag') + ' · aus dem SCHUFA-Check vom ' + tag(ich.check_stand)}); });
       zeilen.sort((a, b) => a.d.localeCompare(b.d));
@@ -1449,24 +1451,28 @@
         inh.append(el('p', {klasse: 'klein check-fehlt', id: 'check-fehlt'}, an('Zu diesem Fall gibt es noch keinen Check. Die Angaben aus dem Fall werden übernommen, {du beantwortest|Sie beantworten} nur noch vier Fragen. '), el('a', {href: zumCheck, text: 'INKASSO-Check zu diesem Fall machen'}))); }
     inh.append(el('div', {klasse: 'naechster wasjetzt ' + s.farbe}, el('b', {text: 'Was jetzt?'}), el('p', {text: s.tipp}), kn), schau);
     // Zahlungen und Raten: was verlangt wurde, was seitdem gezahlt ist, was nach den Belegen offen bleibt, und wann die nächste Rate ansteht
-    if (f.bereich === 'inkasso' && !f.abgeschlossen || f.rate){ const zs = zahlStand(f);
-      if (zs.liste.length || f.rate || rateAuf === f.id){ const box = el('section', {klasse: 'zahl-box', id: 'zahl-box'}, el('span', {klasse: 'etikett', text: 'Zahlungen und Raten'})), zz = (wert, text) => el('div', {klasse: 'zahl'}, el('b', {text: wert}), el('span', {text}));
+    if (f.bereich === 'inkasso' && !f.abgeschlossen || f.rate){ const zs = zahlStand(f), aus = !!(f.rate && f.rate.aus);
+      if (zs.liste.length || (f.rate && !aus) || rateAuf === f.id){ const box = el('section', {klasse: 'zahl-box', id: 'zahl-box'}, el('span', {klasse: 'etikett', text: 'Zahlungen und Raten'})), zz = (wert, text) => el('div', {klasse: 'zahl'}, el('b', {text: wert}), el('span', {text}));
         box.append(el('div', {klasse: 'zahlen drei'}, zz(zs.basis ? euro(zs.basis) : '–', zs.gef ? 'verlangt laut Schreiben vom ' + de(zs.gef.datum) : 'Forderung'), zz(euro(zs.gef ? zs.seitdem : zs.summe), zs.gef ? 'seitdem gezahlt' : 'gezahlt'), zz(zs.rest === null ? '–' : euro(zs.rest), an('offen nach {deinen|Ihren} Belegen'))));
-        if (zs.liste.length){ let offen = zs.basis; const tab = el('table', {klasse: 'zahl-tab'}, el('tr', {}, el('th', {scope: 'col', text: 'Gezahlt am'}), el('th', {scope: 'col', text: 'Betrag'}), el('th', {scope: 'col', text: 'An wen'}), el('th', {scope: 'col', text: 'Danach offen'})));
-          zs.liste.forEach(e => { const zaehlt = zs.danach.includes(e); if (zaehlt) offen = Math.max(0, offen - (e.betrag || 0)); tab.append(el('tr', {}, el('td', {text: de(e.datum)}), el('td', {text: euro(e.betrag || 0)}), el('td', {text: e.an || '–'}), el('td', {text: zaehlt && zs.basis ? euro(offen) : 'im Schreiben schon berücksichtigt'}))); });
+        if (zs.liste.length){ let offen = zs.basis; const tab = el('table', {klasse: 'zahl-tab'}, el('tr', {}, el('th', {scope: 'col', text: 'Gezahlt am'}), el('th', {scope: 'col', text: 'Betrag'}), el('th', {scope: 'col', text: 'Art'}), el('th', {scope: 'col', text: 'An wen'}), el('th', {scope: 'col', text: 'Danach offen'})));
+          zs.liste.forEach(e => { const zaehlt = zs.danach.includes(e); if (zaehlt) offen = Math.max(0, offen - (e.betrag || 0));
+            const wahl = el('select', {'aria-label': 'Art der Zahlung vom ' + de(e.datum)}, ...['', 'rate', 'teil'].map(w => el('option', {value: w, text: ARTNAME[w || 'zahlung']}))); wahl.value = ZAHLART.includes(e.zahlart) ? e.zahlart : '';
+            wahl.addEventListener('change', () => aendern({aktion: 'eintrag_aendern', eintrag: e.id, zahlart: wahl.value}, wahl.value === 'rate' ? 'Als Ratenzahlung eingetragen. Die nächste Rate steht vier Wochen später unter „Meine Fristen“.' : 'Die Art der Zahlung ist geändert.'));
+            tab.append(el('tr', {}, el('td', {text: de(e.datum)}), el('td', {text: euro(e.betrag || 0)}), el('td', {}, wahl), el('td', {text: e.an || '–'}), el('td', {text: zaehlt && zs.basis ? euro(offen) : 'im Schreiben schon berücksichtigt'}))); });
           box.append(tab); }
-        const heuteR = isoHeute(), rz = el('div', {klasse: 'rate-zeile'}), bR = el('button', {type: 'button', klasse: 'leise', text: f.rate ? 'Ratenplan ändern' : 'Ratenplan eintragen', 'aria-expanded': String(rateAuf === f.id)});
-        if (f.rate && zs.rest === 0) rz.append(el('b', {text: an('Nach {deinen|Ihren} Belegen ist alles bezahlt.')}));
-        else if (f.rate){ const r = tage(heuteR, zs.termin); rz.append(el('b', {klasse: r < 0 ? 'spaet' : '', text: 'Nächste Rate: ' + euro(f.rate.betrag) + ' am ' + de(zs.termin)}), el('span', {text: r < 0 ? (r === -1 ? 'seit einem Tag fällig' : 'seit ' + (-r) + ' Tagen fällig') + an('. Schon gezahlt? Dann {lade|laden Sie} den Beleg hoch oder {trag|tragen Sie} die Zahlung ein.') : r === 0 ? 'heute' : r === 1 ? 'morgen' : 'in ' + r + ' Tagen'})); }
-        else rz.append(el('span', {text: an('{Zahlst du|Zahlen Sie} in Raten? Dann erinnert die Akte an die nächste Rate.')}));
+        const heuteR = isoHeute(), rz = el('div', {klasse: 'rate-zeile'}), bR = el('button', {type: 'button', klasse: 'leise', text: zs.termin ? 'Termin oder Rate ändern' : 'Nächste Rate eintragen', 'aria-expanded': String(rateAuf === f.id)});
+        if (zs.rest === 0 && (zs.letzteRate || (f.rate && !aus))) rz.append(el('b', {text: an('Nach {deinen|Ihren} Belegen ist alles bezahlt.')}));
+        else if (zs.termin){ const r = tage(heuteR, zs.termin), vonHand = f.rate && f.rate.ab === zs.termin;
+          rz.append(el('b', {klasse: r < 0 ? 'spaet' : '', text: 'Nächste Rate: ' + (zs.rate ? euro(zs.rate) + ' ' : '') + 'bis ' + de(zs.termin)}), el('span', {text: (r < 0 ? (r === -1 ? 'seit einem Tag fällig' : 'seit ' + (-r) + ' Tagen fällig') : r === 0 ? 'heute' : r === 1 ? 'morgen' : 'in ' + r + ' Tagen') + (vonHand ? '' : ' · vier Wochen nach der Ratenzahlung vom ' + de(zs.letzteRate.datum))})); }
+        else rz.append(el('span', {text: an(aus ? 'Die Erinnerung an Raten ist für diesen Fall beendet.' : zs.liste.length ? '{Zahlst du|Zahlen Sie} in Raten? Dann {stell|stellen Sie} bei der Zahlung „Ratenzahlung“ ein. Die Akte setzt die nächste Frist vier Wochen später.' : '{Zahlst du|Zahlen Sie} in Raten? Dann erinnert die Akte an die nächste Rate.')}));
         rz.append(bR); box.append(rz);
         bR.addEventListener('click', () => { rateAuf = rateAuf === f.id ? 0 : f.id; zeichneAkte(); });
-        if (rateAuf === f.id){ tippt = true; const iB = el('input', {type: 'text', inputmode: 'decimal', id: 'rate-betrag', value: f.rate ? centEin(f.rate.betrag) : '', placeholder: 'z. B. 100,00'}), iA = el('input', {type: 'date', id: 'rate-ab', value: f.rate ? (zs.termin || f.rate.ab) : ''}), mR = el('p', {klasse: 'status', role: 'status'});
-          const form = el('form', {klasse: 'rate-form', novalidate: ''}, el('label', {klasse: 'f', for: 'rate-betrag'}, el('span', {text: 'Rate im Monat in €'}), iB), el('label', {klasse: 'f', for: 'rate-ab'}, el('span', {text: 'Nächste Rate am'}), iA), el('button', {type: 'submit', text: 'Speichern'}));
-          if (f.rate){ const bE = el('button', {type: 'button', klasse: 'zweit', text: 'Ratenplan beenden'}); bE.addEventListener('click', () => { rateAuf = 0; tippt = false; aendern({aktion: 'aendern', fall: f.id, rate: null}, 'Der Ratenplan ist beendet.'); }); form.append(bE); }
-          form.addEventListener('submit', ev => { ev.preventDefault(); const betrag = centAus(iB.value); if (!betrag) return void (mR.textContent = an('{Trag|Tragen Sie} bitte die Rate ein, zum Beispiel 100,00.')); if (!iA.value) return void (mR.textContent = an('{Trag|Tragen Sie} bitte ein, wann die nächste Rate fällig ist.'));
-            rateAuf = 0; tippt = false; aendern({aktion: 'aendern', fall: f.id, rate: {betrag, ab: iA.value}}, 'Der Ratenplan ist eingetragen. Drei Tage vor jeder Rate kommt eine Erinnerung per E-Mail.'); });
-          box.append(form, mR, el('p', {klasse: 'klein', text: an('Die Akte rechnet nur mit {deinen|Ihren} Angaben: Jede Rate ist einen Monat nach der vorigen fällig, eingetragene Zahlungen zählen der Reihe nach. Ob die Gegenseite mit Raten einverstanden ist, steht in deren Schreiben.')})); }
+        if (rateAuf === f.id){ tippt = true; const iB = el('input', {type: 'text', inputmode: 'decimal', id: 'rate-betrag', value: zs.rate ? centEin(zs.rate) : '', placeholder: 'z. B. 100,00'}), iA = el('input', {type: 'date', id: 'rate-ab', value: zs.termin || ''}), mR = el('p', {klasse: 'status', role: 'status'});
+          const form = el('form', {klasse: 'rate-form', novalidate: ''}, el('label', {klasse: 'f', for: 'rate-betrag'}, el('span', {text: 'Höhe der Rate in €'}), iB), el('label', {klasse: 'f', for: 'rate-ab'}, el('span', {text: 'Nächste Rate bis'}), iA), el('button', {type: 'submit', text: 'Speichern'}));
+          if (zs.termin){ const bE = el('button', {type: 'button', klasse: 'zweit', text: 'Keine Raten mehr'}); bE.addEventListener('click', () => { rateAuf = 0; tippt = false; aendern({aktion: 'aendern', fall: f.id, rate: {aus: true}}, 'Die Erinnerung an Raten ist für diesen Fall beendet.'); }); form.append(bE); }
+          form.addEventListener('submit', ev => { ev.preventDefault(); const betrag = centAus(iB.value); if (!betrag) return void (mR.textContent = an('{Trag|Tragen Sie} bitte die Rate ein, zum Beispiel 100,00.')); if (!iA.value) return void (mR.textContent = an('{Trag|Tragen Sie} bitte ein, bis wann die nächste Rate fällig ist.'));
+            rateAuf = 0; tippt = false; aendern({aktion: 'aendern', fall: f.id, rate: {betrag, ab: iA.value}}, 'Die nächste Rate ist eingetragen. Drei Tage vorher kommt eine Erinnerung per E-Mail.'); });
+          box.append(form, mR, el('p', {klasse: 'klein', text: an('So rechnet die Akte: Nach jeder Ratenzahlung ist die nächste Rate vier Wochen später fällig. Einen anderen Tag {kannst du|können Sie} hier eintragen. Ob die Gegenseite mit Raten einverstanden ist, steht in deren Schreiben.')})); }
         box.append(el('p', {klasse: 'klein', text: 'Zinsen und weitere Kosten können dazukommen. Verbindlich ist die Aufstellung der Gegenseite.'}));
         inh.append(box); } }
     const zeige = i => { fallBrief = fallBrief === i ? -1 : i; folgeKn.forEach((b, j) => b.setAttribute('aria-expanded', String(j === fallBrief))); schau.textContent = ''; schau.hidden = fallBrief < 0; if (fallBrief < 0) return;
@@ -1519,7 +1525,7 @@
     const zurueck = f.eintraege.filter(e => e.art === 'erstattung'), zurueckSumme = zurueck.reduce((x, e) => x + (e.betrag || 0), 0);
     if (f.bereich === 'inkasso' || f.forderung || gef || zahlungen.length || zurueck.length){ const zz = (wert, text) => el('div', {klasse: 'zahl'}, el('b', {text: wert}), el('span', {text}));
       det.append(el('div', {klasse: 'zahlen drei'}, zz(f.forderung ? euro(f.forderung) : '–', 'Hauptforderung'), zz(gef ? euro(gef.betrag) : '–', gef ? 'zuletzt verlangt am ' + de(gef.datum) : 'zuletzt verlangt'), zz(euro(summe), (zahlungen.length === 1 ? 'gezahlt in 1 Zahlung' : 'gezahlt in ' + zahlungen.length + ' Zahlungen') + (zurueck.length ? ', davon ' + euro(zurueckSumme) + ' zurückerhalten' : '')))); }
-      if (f.bereich === 'inkasso' && !f.abgeschlossen && !f.rate && !zahlungen.length){ const bRP = el('button', {type: 'button', klasse: 'leise', text: 'Ratenplan eintragen'}); bRP.addEventListener('click', () => { rateAuf = f.id; zeichneAkte(); const zb = $('zahl-box'); if (zb) zb.scrollIntoView({block: 'nearest', behavior: 'smooth'}); }); det.append(el('p', {klasse: 'klein'}, an('{Zahlst du|Zahlen Sie} in Raten? '), bRP)); }
+      if (f.bereich === 'inkasso' && !f.abgeschlossen && !f.rate && !zahlungen.length){ const bRP = el('button', {type: 'button', klasse: 'leise', text: 'Nächste Rate eintragen'}); bRP.addEventListener('click', () => { rateAuf = f.id; zeichneAkte(); const zb = $('zahl-box'); if (zb) zb.scrollIntoView({block: 'nearest', behavior: 'smooth'}); }); det.append(el('p', {klasse: 'klein'}, an('{Zahlst du|Zahlen Sie} in Raten? '), bRP)); }
     // Beteiligte und Aktenzeichen
     const betKopf = el('div', {klasse: 'zeile2'}, el('span', {klasse: 'etikett', text: 'Beteiligte und Aktenzeichen'})), bBet = el('button', {type: 'button', klasse: 'leise', text: 'Bearbeiten', 'aria-expanded': String(fallAuf === 'bet')}); betKopf.append(bBet);
     const betTab = el('table', {klasse: 'bet'}); f.beteiligte.forEach(b => betTab.append(el('tr', {}, el('th', {scope: 'row', text: b.rolle}), el('td', {text: b.name || '–'}), el('td', {text: b.az || '–'}))));
@@ -1540,18 +1546,18 @@
     det.append(el('div', {klasse: 'bet-box'}, betKopf, betTab, fBet));
     // Formular zum Ändern eines Belegs oder Schritts: wenige Felder, einfache Worte
     const formular = (x, speichern, abbrechen) => { tippt = true;
-      const sA = el('select', {id: 'fx-art'}, ...Object.keys(ARTNAME).map(k => el('option', {value: k, text: ARTNAME[k]}))), fA = el('div', {klasse: 'f'}, el('label', {for: 'fx-art', text: 'Was ist es?'}), sA); sA.value = x.art || 'eingang'; fA.style.maxWidth = '170px';
+      const sA = el('select', {id: 'fx-art'}, ...Object.keys(ARTNAME).map(k => el('option', {value: k, text: ARTNAME[k]}))), fA = el('div', {klasse: 'f'}, el('label', {for: 'fx-art', text: 'Was ist es?'}), sA); sA.value = x.art === 'zahlung' && ZAHLART.includes(x.zahlart) ? x.zahlart : (x.art || 'eingang'); fA.style.maxWidth = '170px'; const artVon = w => ZAHLART.includes(w) ? 'zahlung' : w;
       const [f1, iD] = feld('fx-datum', 'Datum auf dem Beleg', 'date', x.datum, '170px'), [f2, iB] = feld('fx-betrag', 'Betrag in €', 'text', centEin(x.betrag), '150px'), [f3, iW] = feld('fx-wer', 'Von wem?', 'text', ''), [f4, iT] = feld('fx-titel', 'Worum geht es?', 'text', x.titel || ''),
         [f5, iN] = feld('fx-az', 'Aktenzeichen auf dem Beleg', 'text', x.az || ''), [f6, iR] = feld('fx-rechnung', 'Rechnungsnummer', 'text', x.rechnung || '', '200px'), [f7, iF] = feld('fx-frist', 'Frist im Brief', 'date', x.frist || '', '170px');
-      iB.inputMode = 'decimal'; iW.maxLength = 160; iT.maxLength = 200; iN.maxLength = 200; iR.maxLength = 80; let vorher = sA.value; const werFeld = a => a === 'zahlung' || a === 'ausgang' ? 'an' : 'von'; iW.value = x[werFeld(vorher)] || '';
-      const sicht = () => { const a = sA.value, geld = a === 'zahlung' || a === 'erstattung'; f1.firstChild.textContent = x.vonHand ? 'Datum' : 'Datum auf dem Beleg'; f3.firstChild.textContent = a === 'zahlung' ? 'An wen gezahlt?' : a === 'erstattung' ? 'Von wem erhalten?' : a === 'ausgang' ? 'An wen?' : 'Von wem?'; f4.hidden = geld; f7.hidden = geld; f2.firstChild.textContent = a === 'zahlung' ? 'Gezahlter Betrag in €' : a === 'erstattung' ? 'Erhaltener Betrag in €' : a === 'rechnung' ? 'Rechnungsbetrag in €' : 'Verlangter Betrag in €'; f2.hidden = a === 'ausgang' || a === 'nachweis'; f5.hidden = a === 'nachweis'; f6.hidden = a === 'nachweis'; if (a === 'nachweis') f7.hidden = true; };
+      iB.inputMode = 'decimal'; iW.maxLength = 160; iT.maxLength = 200; iN.maxLength = 200; iR.maxLength = 80; let vorher = artVon(sA.value); const werFeld = a => a === 'zahlung' || a === 'ausgang' ? 'an' : 'von'; iW.value = x[werFeld(vorher)] || '';
+      const sicht = () => { const a = artVon(sA.value), geld = a === 'zahlung' || a === 'erstattung'; f1.firstChild.textContent = x.vonHand ? 'Datum' : 'Datum auf dem Beleg'; f3.firstChild.textContent = a === 'zahlung' ? 'An wen gezahlt?' : a === 'erstattung' ? 'Von wem erhalten?' : a === 'ausgang' ? 'An wen?' : 'Von wem?'; f4.hidden = geld; f7.hidden = geld; f2.firstChild.textContent = a === 'zahlung' ? 'Gezahlter Betrag in €' : a === 'erstattung' ? 'Erhaltener Betrag in €' : a === 'rechnung' ? 'Rechnungsbetrag in €' : 'Verlangter Betrag in €'; f2.hidden = a === 'ausgang' || a === 'nachweis'; f5.hidden = a === 'nachweis'; f6.hidden = a === 'nachweis'; if (a === 'nachweis') f7.hidden = true; };
       sA.addEventListener('change', sicht); sicht();
       const m = el('p', {klasse: 'status', role: 'status'}), bS = el('button', {type: 'submit', text: 'Speichern'}), bA = el('button', {type: 'button', klasse: 'zweit', text: 'Abbrechen'});
       const fo = el('form', {klasse: 'vform ohne frageform', novalidate: ''}, el('div', {klasse: 'zeile-f'}, fA, f1, f2), el('div', {klasse: 'zeile-f'}, f3, f4), el('div', {klasse: 'zeile-f'}, f5, f6, f7), el('div', {klasse: 'knoepfe rechts'}, m, bA, bS));
       bA.addEventListener('click', () => { tippt = false; abbrechen(); });
-      fo.addEventListener('submit', async ev => { ev.preventDefault(); const a = sA.value, betrag = centAus(iB.value);
+      fo.addEventListener('submit', async ev => { ev.preventDefault(); const a = artVon(sA.value), betrag = centAus(iB.value);
         if (!iD.value) return void (m.textContent = an(x.vonHand ? '{Trag|Tragen Sie} bitte das Datum ein.' : '{Trag|Tragen Sie} bitte das Datum ein, das auf dem Beleg steht.')); if ((a === 'zahlung' || a === 'erstattung') && !betrag) return void (m.textContent = an('{Trag|Tragen Sie} bitte den Betrag ein.'));
-        const y = Object.assign({}, x, {art: a, datum: iD.value, betrag: a === 'ausgang' ? null : betrag, titel: a === 'zahlung' || a === 'erstattung' ? '' : iT.value, az: iN.value, rechnung: iR.value, frist: a === 'zahlung' || a === 'erstattung' ? '' : iF.value}); delete y.vonHand;
+        const y = Object.assign({}, x, {art: a, datum: iD.value, betrag: a === 'ausgang' ? null : betrag, titel: a === 'zahlung' || a === 'erstattung' ? '' : iT.value, az: iN.value, rechnung: iR.value, frist: a === 'zahlung' || a === 'erstattung' ? '' : iF.value, zahlart: ZAHLART.includes(sA.value) ? sA.value : ''}); delete y.vonHand;
         if (werFeld(a) === 'an'){ y.an = iW.value; if (werFeld(vorher) === 'von') y.von = ''; } else { y.von = iW.value; if (werFeld(vorher) === 'an') y.an = ''; }
         if (a === 'rechnung') y.haupt = betrag || y.haupt;
         bS.disabled = true; m.textContent = 'Einen Moment …'; const fehlerText = await speichern(y); if (fehlerText){ bS.disabled = false; m.textContent = fehlerText; } else tippt = false; });
@@ -1588,8 +1594,10 @@
         knopf('Noch einmal lesen', '', () => nochmalLesen(q, false)); if (ungelesen > 1) knopf('Alle ' + ungelesen + ' noch einmal lesen', '', () => nochmalLesen(q, true));
         knopf('Selbst eintragen', 'zweit', () => aendere({art: 'eingang', datum: ''})); knopf('Weglassen', 'zweit', () => weiter(null)); }
       else { const x = k.x, zeile = (a, b) => b ? [el('dt', {text: a}), el('dd', {text: b})] : [], an2 = x.art === 'zahlung' || x.art === 'ausgang';
-        karte.append(el('b', {text: 'Das habe ich gelesen. Stimmt das?'}), el('dl', {}, ...zeile('Was ist es?', ARTNAME[x.art]), ...zeile(an2 ? 'An wen?' : 'Von wem?', gegenVon(x)), ...zeile('Worum geht es?', x.titel), ...zeile('Datum', x.datum ? de(x.datum) : 'nicht lesbar'),
+        karte.append(el('b', {text: 'Das habe ich gelesen. Stimmt das?'}), el('dl', {}, ...zeile('Was ist es?', artName(x)), ...zeile(an2 ? 'An wen?' : 'Von wem?', gegenVon(x)), ...zeile('Worum geht es?', x.titel), ...zeile('Datum', x.datum ? de(x.datum) : 'nicht lesbar'),
           ...zeile(x.art === 'zahlung' ? 'Gezahlt' : x.art === 'rechnung' ? 'Rechnungsbetrag' : 'Verlangt', x.betrag ? euro(x.betrag) : ''), ...zeile('Aktenzeichen', x.az), ...zeile('Rechnungsnummer', x.rechnung), ...zeile('Frist', x.frist ? de(x.frist) : '')),
+          ...(x.art === 'zahlung' ? [(() => { const w = el('select', {id: 'frage-zahlart'}, ...['', 'rate', 'teil'].map(v => el('option', {value: v, text: ARTNAME[v || 'zahlung']}))); w.value = x.zahlart || ''; w.addEventListener('change', () => { x.zahlart = w.value; });
+            return el('label', {klasse: 'f ziel-fall', for: 'frage-zahlart'}, el('span', {text: 'Welche Zahlung ist es?'}), w, el('small', {klasse: 'klein', text: 'Bei einer Ratenzahlung setzt die Akte die nächste Frist vier Wochen später.'})); })()] : []),
           ...(x.unsicher ? [el('p', {klasse: 'klein', text: 'Nicht sicher gelesen: ' + (x.notiz || 'einzelne Angaben') + an('. {Sieh dir|Sehen Sie sich} das bitte genau an.')})] : []), ...(k.luecke ? [el('p', {klasse: 'klein', text: an('Ein Teil der Seiten dieser Datei ließ sich nicht lesen. {Prüfe|Prüfen Sie} bitte, ob in der Datei noch ein weiteres Schriftstück steckt.')})] : []), el('p', {klasse: 'klein', text: 'Datei: ' + k.name}), kn2, m, bild); zeigeBild();
         const fehlt = !x.datum || (x.art === 'zahlung' && !x.betrag);
         const andere = akte.filter(g => g.id !== f.id && !g.abgeschlossen), wahlF = el('select', {id: 'frage-fall'}, el('option', {value: '0', text: 'In diesen Fall'}), ...andere.map(g => el('option', {value: String(g.id), text: 'Gehört zu ' + fallName(g)})));
@@ -1660,7 +1668,7 @@
       const bW = el('button', {type: 'button', klasse: 'leise', text: 'Entfernen'}); let sicherE = false; bW.addEventListener('click', () => { if (!sicherE){ sicherE = true; bW.textContent = 'Wirklich entfernen'; return; } aendern({aktion: 'eintrag_loeschen', eintrag: e.id}, 'Der Schritt ist entfernt.'); }); z2.append(bW);
       const oeffne = () => { schrittAuf = e.id; halter.textContent = ''; if (da && !schauE.firstChild) bSehen.click(); halter.append(formular(e, async y => { const a = await ruf('akte', {aktion: 'eintrag_aendern', eintrag: e.id, felder: felderAus(y)}); if (!a.ok) return akteFehler(a); schrittAuf = 0; fertig(a, 'Der Schritt ist geändert.'); return ''; }, () => { schrittAuf = 0; zeichneAkte(); })); };
       bAe.addEventListener('click', oeffne); if (schrittAuf === e.id && !tippt) oeffne();
-      punkte.push([e.datum, zeileS(ARTNAME[e.art], e.art === 'zahlung' || e.art === 'erstattung' ? 'geld' : e.art === 'ausgang' ? 'ich' : e.art === 'gericht' ? 'rot-art' : '', titel, de(e.datum), text, [...(zuSchritt.get(e.id) || []), ...(frageZu && !frageZu.hidden ? [frageZu] : []), z2, ...(frageZu && frageZu.hidden ? [frageZu] : []), halter, schauE]), bSym]); });
+      punkte.push([e.datum, zeileS(artName(e), e.art === 'zahlung' || e.art === 'erstattung' ? 'geld' : e.art === 'ausgang' ? 'ich' : e.art === 'gericht' ? 'rot-art' : '', titel, de(e.datum), text, [...(zuSchritt.get(e.id) || []), ...(frageZu && !frageZu.hidden ? [frageZu] : []), z2, ...(frageZu && frageZu.hidden ? [frageZu] : []), halter, schauE]), bSym]); });
     punkte.sort((a, b) => a[0].localeCompare(b[0]));
     const liste = el('ol', {klasse: 'schritte'}, ...punkte.map((pk, i) => el('li', {}, el('div', {klasse: 'links'}, el('span', {klasse: 'nr', text: String(i + 1)}), el('span', {klasse: 'art ' + pk[1].klasse, text: pk[1].art}), pk[2] || null), pk[1].inhalt)));
     liste.append(el('li', {}, el('div', {klasse: 'links'}, el('span', {klasse: 'nr ' + (f.abgeschlossen ? 'gut' : 'kommt'), text: f.abgeschlossen ? '✓' : String(punkte.length + 1)})), el('div', {}, el('div', {klasse: 'was leise-t', text: f.abgeschlossen ? 'Fall abgeschlossen' : 'Als Nächstes: ' + (s.frist ? 'Antwort abwarten, Frist ' + s.zusatz : s.schritt + (s.zusatz ? ', ' + s.zusatz : ''))}))));

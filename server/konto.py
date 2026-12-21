@@ -141,7 +141,8 @@ def einrichten():
           an TEXT NOT NULL DEFAULT '', betrag INTEGER, az TEXT NOT NULL DEFAULT '', frist TEXT NOT NULL DEFAULT '', konto TEXT NOT NULL DEFAULT '',
           zweck TEXT NOT NULL DEFAULT '', erledigt INTEGER NOT NULL DEFAULT 0, erinnert INTEGER NOT NULL DEFAULT 0, angelegt INTEGER NOT NULL)''')
         es = {z['name'] for z in v.execute('PRAGMA table_info(ereignis)')}
-        for name, art in (('rechnung', "TEXT NOT NULL DEFAULT ''"), ('haupt', 'INTEGER'), ('bezug', "TEXT NOT NULL DEFAULT ''"), ('bezug_datum', "TEXT NOT NULL DEFAULT ''")):
+        # zahlart: bei Zahlungen 'rate' (Ratenzahlung) oder 'teil' (Teilzahlung), sonst leer
+        for name, art in (('rechnung', "TEXT NOT NULL DEFAULT ''"), ('haupt', 'INTEGER'), ('bezug', "TEXT NOT NULL DEFAULT ''"), ('bezug_datum', "TEXT NOT NULL DEFAULT ''"), ('zahlart', "TEXT NOT NULL DEFAULT ''")):
             if name not in es: v.execute('ALTER TABLE ereignis ADD COLUMN %s %s' % (name, art))
         # Einlieferungsbeleg am Brief: der Nachweis merkt sich seinen Brief, der Brief seine Frist vor der Verschiebung auf den Tag der Einlieferung.
         if 'zu_brief' not in es: v.execute('ALTER TABLE ereignis ADD COLUMN zu_brief INTEGER NOT NULL DEFAULT 0')
@@ -349,19 +350,19 @@ def mail_rate(konto, anzahl):
 
 
 def rate_termin(plan, zahlungen):
-    """Nächster Termin eines Ratenplans. Jede Rate ist einen Monat nach der vorigen fällig. Gezahltes ab 20 Tage vor der ersten Rate deckt der Reihe nach die Raten ab.
-    plan: {'betrag': Cent, 'ab': 'JJJJ-MM-TT'}, zahlungen: [(datum, cent)]. Dieselbe Regel steht in public/index.html (rateTermin)."""
+    """Nächster Termin für eine Rate: vier Wochen nach der letzten Ratenzahlung. Ein von Hand eingetragener Termin gilt, bis dafür eine Ratenzahlung eingetragen ist.
+    plan: {'betrag': Cent, 'ab': 'JJJJ-MM-TT'} oder {'aus': True} oder None, zahlungen: [(datum, zahlart)]. Dieselbe Regel steht in public/index.html (rateTermin)."""
+    plan = plan if isinstance(plan, dict) else {}
+    if plan.get('aus'): return ''
+    raten = sorted(d for d, art in zahlungen if d and art == 'rate'); letzte = raten[-1] if raten else ''
+    ab = plan.get('ab') if isinstance(plan.get('ab'), str) and ISO_RE.match(plan.get('ab')) else ''
     try:
-        j, m, t = (int(x) for x in plan['ab'].split('-')); betrag = int(plan['betrag'])
-        start = datetime.date(j, m, t)
-    except Exception:
+        tag = lambda t: datetime.date(*(int(x) for x in t.split('-')))
+        # Der eingetragene Termin gilt, bis dafür gezahlt ist: eine Ratenzahlung in den 20 Tagen davor oder danach löst ihn ab
+        if ab and (not letzte or (tag(ab) - tag(letzte)).days > 20): return ab
+        return (tag(letzte) + datetime.timedelta(days=28)).isoformat() if letzte else ''
+    except ValueError:
         return ''
-    if betrag <= 0: return ''
-    grenze = (start - datetime.timedelta(days=20)).isoformat()
-    gedeckt = sum(c or 0 for d, c in zahlungen if d and d >= grenze) // betrag
-    monat = (m - 1) + gedeckt; jahr = j + monat // 12; monat = monat % 12 + 1
-    letzter = (datetime.date(jahr + (monat == 12), monat % 12 + 1, 1) - datetime.timedelta(days=1)).day
-    return datetime.date(jahr, monat, min(t, letzter)).isoformat()
 
 
 def erinnern():
@@ -411,12 +412,12 @@ def erinnern():
         # Ratenplan: drei Tage vor der nächsten Rate, je Termin einmal
         raten = {}
         for z in v.execute("""SELECT f.id, f.konto_id, f.rate_json, f.rate_erinnert FROM fall f JOIN konten k ON k.id=f.konto_id
-                              WHERE k.mitglied=1 AND f.abgeschlossen=0 AND f.rate_json<>''""").fetchall():
+                              WHERE k.mitglied=1 AND f.abgeschlossen=0 AND (f.rate_json<>'' OR EXISTS (SELECT 1 FROM ereignis e WHERE e.fall_id=f.id AND e.zahlart='rate'))""").fetchall():
             try:
-                plan = json.loads(z['rate_json'])
+                plan = json.loads(z['rate_json']) if z['rate_json'] else None
             except Exception:
-                continue
-            termin = rate_termin(plan, [(e['datum'], e['betrag']) for e in v.execute("SELECT datum, betrag FROM ereignis WHERE fall_id=? AND art='zahlung'", (z['id'],))])
+                plan = None
+            termin = rate_termin(plan, [(e['datum'], e['zahlart']) for e in v.execute("SELECT datum, zahlart FROM ereignis WHERE fall_id=? AND art='zahlung'", (z['id'],))])
             if termin and heute <= termin <= bald and z['rate_erinnert'] != termin: raten.setdefault(z['konto_id'], []).append((z['id'], termin))
         for kid, liste in raten.items():
             k = v.execute('SELECT * FROM konten WHERE id=?', (kid,)).fetchone()
@@ -971,7 +972,7 @@ class Dienst(BaseHTTPRequestHandler):
             briefe.setdefault(z['fall_id'], []).append(dict(z))
         for z in v.execute('SELECT id, fall_id, akte_id, ereignis_id, name, typ, length(daten) AS groesse FROM akte_datei WHERE konto_id=? ORDER BY id', (k['id'],)):
             dateien.setdefault(z['fall_id'], []).append({'id': z['id'], 'name': z['name'], 'typ': z['typ'], 'groesse': z['groesse'], 'brief': z['akte_id'], 'eintrag': z['ereignis_id']})
-        for z in v.execute('SELECT id, fall_id, art, datum, titel, von, an, betrag, az, frist, konto, zweck, erledigt, rechnung, haupt, bezug, bezug_datum, beleg, zu_brief FROM ereignis WHERE konto_id=? ORDER BY datum, id', (k['id'],)):
+        for z in v.execute('SELECT id, fall_id, art, datum, titel, von, an, betrag, az, frist, konto, zweck, erledigt, rechnung, haupt, bezug, bezug_datum, beleg, zu_brief, zahlart FROM ereignis WHERE konto_id=? ORDER BY datum, id', (k['id'],)):
             ereignisse.setdefault(z['fall_id'], []).append(dict(z, erledigt=bool(z['erledigt'])))
         aus = []
         for z in map(dict, v.execute('SELECT id, nr, titel, bereich, gegenueber, notiz, abgeschlossen, beteiligte, forderung, stufe, entwurf, schufa_stand, angelegt, pruefung, rate_json FROM fall WHERE konto_id=? ORDER BY nr, id', (k['id'],))):
@@ -1011,6 +1012,7 @@ class Dienst(BaseHTTPRequestHandler):
     def rate(roh):
         """Ratenplan eines Falls: Betrag je Monat in Cent und der Tag der ersten Rate. Leer, wenn er entfällt oder nicht stimmt."""
         if not isinstance(roh, dict): return ''
+        if roh.get('aus') is True: return json.dumps({'aus': True})   # beendet: auch aus Ratenzahlungen entsteht kein Termin mehr
         betrag, ab = Dienst.cent(roh.get('betrag')), roh.get('ab')
         if not betrag or not isinstance(ab, str) or not ISO_RE.match(ab): return ''
         return json.dumps({'betrag': betrag, 'ab': ab})
@@ -1135,15 +1137,19 @@ class Dienst(BaseHTTPRequestHandler):
                 v.execute('DELETE FROM akte_datei WHERE konto_id=? AND (id=? OR ereignis_id=?) AND NOT EXISTS (SELECT 1 FROM ereignis WHERE beleg=akte_datei.id)', (k['id'], e['beleg'], e['id']))
             else:
                 if 'erledigt' in d: v.execute('UPDATE ereignis SET erledigt=? WHERE id=?', (int(bool(d['erledigt'])), e['id']))
+                if 'zahlart' in d and e['art'] == 'zahlung':   # nur die Art der Zahlung umstellen: Zahlung, Ratenzahlung, Teilzahlung
+                    v.execute('UPDATE ereignis SET zahlart=? WHERE id=?', (d['zahlart'] if d['zahlart'] in ('rate', 'teil') else '', e['id']))
+                    v.execute("UPDATE fall SET rate_erinnert='' WHERE id=?", (e['fall_id'],))
                 f = d.get('felder')
                 if isinstance(f, dict):
                     tag = lambda w: w if isinstance(w, str) and ISO_RE.match(w) else ''
                     art, datum = f.get('art'), tag(f.get('datum'))
                     if art not in EREIGNIS_ARTEN or not datum or (art in ('zahlung', 'erstattung') and not self.cent(f.get('betrag'))): return self.antwort(400, {'fehler': 'angaben'})
                     t = lambda n, grenze: str(f.get(n, '')).strip()[:grenze]
-                    v.execute('UPDATE ereignis SET art=?, datum=?, titel=?, von=?, an=?, betrag=?, az=?, frist=?, konto=?, zweck=?, rechnung=?, haupt=?, bezug=?, bezug_datum=? WHERE id=?',
+                    v.execute('UPDATE ereignis SET art=?, datum=?, titel=?, von=?, an=?, betrag=?, az=?, frist=?, konto=?, zweck=?, rechnung=?, haupt=?, bezug=?, bezug_datum=?, zahlart=? WHERE id=?',
                               (art, datum, t('titel', 200), t('von', 160), t('an', 160), self.cent(f.get('betrag')), t('az', 200), tag(f.get('frist')), t('konto', 80), t('zweck', 300),
-                               t('rechnung', 80), self.cent(f.get('haupt')), t('bezug', 80), tag(f.get('bezug_datum')), e['id']))
+                               t('rechnung', 80), self.cent(f.get('haupt')), t('bezug', 80), tag(f.get('bezug_datum')), f.get('zahlart') if art == 'zahlung' and f.get('zahlart') in ('rate', 'teil') else '', e['id']))
+                    v.execute("UPDATE fall SET rate_erinnert='' WHERE id=?", (e['fall_id'],))
                 ziel = None
                 if d.get('neuer_fall'):
                     if v.execute('SELECT COUNT(*) FROM fall WHERE konto_id=?', (k['id'],)).fetchone()[0] >= MAX_FAELLE: return self.antwort(400, {'fehler': 'voll'})
@@ -1279,9 +1285,11 @@ class Dienst(BaseHTTPRequestHandler):
         t = lambda n, grenze: str(d.get(n, '')).strip()[:grenze]
         # kommt neue Post vom Gericht, gilt die Angabe „Vollstreckung beendet“ nicht mehr ungefragt
         if art == 'gericht': v.execute("UPDATE fall SET stufe='' WHERE id=? AND stufe='beendet'", (fall['id'],))
-        eid = v.execute('INSERT INTO ereignis(konto_id, fall_id, art, datum, titel, von, an, betrag, az, frist, konto, zweck, rechnung, haupt, bezug, bezug_datum, angelegt) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+        eid = v.execute('INSERT INTO ereignis(konto_id, fall_id, art, datum, titel, von, an, betrag, az, frist, konto, zweck, rechnung, haupt, bezug, bezug_datum, zahlart, angelegt) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
                         (k['id'], fall['id'], art, datum, t('titel', 200), t('von', 160), t('an', 160), self.cent(d.get('betrag')), t('az', 200), tag(d.get('frist')),
-                         t('konto', 80), t('zweck', 300), t('rechnung', 80), self.cent(d.get('haupt')), t('bezug', 80), tag(d.get('bezug_datum')), int(time.time()))).lastrowid
+                         t('konto', 80), t('zweck', 300), t('rechnung', 80), self.cent(d.get('haupt')), t('bezug', 80), tag(d.get('bezug_datum')),
+                         d.get('zahlart') if art == 'zahlung' and d.get('zahlart') in ('rate', 'teil') else '', int(time.time()))).lastrowid
+        if art == 'zahlung': v.execute("UPDATE fall SET rate_erinnert='' WHERE id=?", (fall['id'],))
         if datei:
             vorhanden = v.execute('INSERT INTO akte_datei(fall_id, konto_id, ereignis_id, name, typ, daten, angelegt) VALUES(?,?,?,?,?,?,?)', (fall['id'], k['id'], eid) + datei + (int(time.time()),)).lastrowid
         if vorhanden: v.execute('UPDATE ereignis SET beleg=? WHERE id=?', (vorhanden, eid))
