@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein FinaGator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=6d407ae99b">
+<link rel="stylesheet" href="/seite.css?v=5bb3794106">
 </head>
 <body>
 <main>
@@ -580,7 +580,8 @@
   const centEin = c => c ? (c / 100).toFixed(2).replace('.', ',') : '';
   const azNorm = s => String(s).toUpperCase().replace(/[^A-Z0-9]/g, '');
   const azListe = s => String(s || '').split(/[;\n]/).map(x => x.trim()).filter(Boolean);
-  const azGleich = (a, b) => { a = azNorm(a); b = azNorm(b); return a.length >= 4 && b.length >= 4 && (a === b || (Math.min(a.length, b.length) >= 8 && (a.startsWith(b) || b.startsWith(a)))); };
+  // Gleich ist auch dieselbe Ziffernfolge ab sechs Ziffern: „DR II 1024/26“ und „DR 1024/26“ meinen dasselbe Verfahren
+  const azGleich = (a, b) => { const da = String(a).replace(/\D/g, ''), db = String(b).replace(/\D/g, ''); a = azNorm(a); b = azNorm(b); return a.length >= 4 && b.length >= 4 && (a === b || (Math.min(a.length, b.length) >= 8 && (a.startsWith(b) || b.startsWith(a))) || (da.length >= 6 && da === db)); };
   const azFall = f => f.beteiligte.flatMap(b => azListe(b.az));
   const ART = {eingang:'Schreiben erhalten', gericht:'Schreiben vom Gericht oder Gerichtsvollzieher', zahlung:'Zahlung', erstattung:'Geld zurückerhalten', ausgang:'Eigenes Schreiben verschickt'};
   const ROLLEN = ['Gläubiger', 'Inkassobüro', 'Kanzlei', 'Gericht', 'Gerichtsvollzieher', 'Auskunftei', 'Sonstige'];
@@ -634,6 +635,14 @@
   }
   // Ergebnis des INKASSO-Checks, der am Fall gespeichert ist: Ampel, Begründung und der eine passende Brief
   const checkErg = f => f.bereich === 'inkasso' && f.check && window.InkassoCheck ? window.InkassoCheck.ergebnis(f.check) : null;
+  // Nächster Termin eines Ratenplans: jede Rate einen Monat nach der vorigen; Gezahltes ab 20 Tage vor der ersten Rate deckt der Reihe nach die Raten ab. Dieselbe Regel wie rate_termin in server/konto.py.
+  const rateTermin = (plan, zahlungen) => { if (!plan || !plan.betrag || !plan.ab) return ''; const [j, m, t] = plan.ab.split('-').map(Number), g = new Date(j, m - 1, t - 20, 12), grenze = g.getFullYear() + '-' + String(g.getMonth() + 1).padStart(2, '0') + '-' + String(g.getDate()).padStart(2, '0');
+    const gedeckt = Math.floor(zahlungen.filter(e => e.datum >= grenze).reduce((x, e) => x + (e.betrag || 0), 0) / plan.betrag), mon = (m - 1) + gedeckt, jahr = j + Math.floor(mon / 12), monat = mon % 12, letzter = new Date(jahr, monat + 1, 0).getDate();
+    return jahr + '-' + String(monat + 1).padStart(2, '0') + '-' + String(Math.min(t, letzter)).padStart(2, '0'); };
+  // Zahlungen eines Falls: Ausgangspunkt ist der zuletzt verlangte Betrag, davon gehen die Zahlungen nach diesem Schreiben ab
+  const zahlStand = f => { const liste = f.eintraege.filter(e => e.art === 'zahlung').sort((a, b) => a.datum.localeCompare(b.datum)), gef = f.eintraege.filter(e => (e.art === 'eingang' || e.art === 'gericht') && e.betrag).sort((a, b) => a.datum.localeCompare(b.datum)).slice(-1)[0];
+    const basis = gef ? gef.betrag : (f.forderung || 0), danach = liste.filter(e => !gef || e.datum > gef.datum), seitdem = danach.reduce((x, e) => x + (e.betrag || 0), 0), rest = basis ? Math.max(0, basis - seitdem) : null;
+    return {liste, gef, basis, danach, seitdem, rest, summe: liste.reduce((x, e) => x + (e.betrag || 0), 0), termin: f.rate && rest !== 0 ? rateTermin(f.rate, liste) : ''}; };
   function stand(f){
     const v = f.briefe[f.briefe.length - 1], heute = isoHeute();
     if (f.abgeschlossen || (v && v.ergebnis === 'erledigt')) return {gruppe:'erledigt', farbe:'gruen', kurz:'Erledigt', schritt:'Nichts mehr zu tun', zusatz: f.bereich === 'schufa' ? 'in der nächsten Datenkopie prüfen' : '', tipp: f.bereich === 'schufa' ? an('Der Fall ist abgeschlossen. {Prüfe|Prüfen Sie} in der nächsten Datenkopie, ob wirklich alles geändert oder gelöscht ist.') : 'Der Fall ist abgeschlossen. Die Unterlagen bleiben in der Akte.'};
@@ -947,9 +956,9 @@
   const blattAus = teile => { const b = el('div', {klasse: 'blatt', tabindex: '0', role: 'group', 'aria-label': 'Brieftext'}); teile.forEach((t, i) => b.append(el('p', i === 2 ? {klasse: 'rechts', text: t} : i === 3 ? {klasse: 'betreff', text: t} : {text: t}))); return b; };
   const BEREICH = {schufa:'SCHUFA', inkasso:'INKASSO'};
   const istMail = datei => datei.type === 'message/rfc822' || /\.eml$/i.test(datei.name), WORD = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', istWord = datei => datei.type === WORD || /\.docx$/i.test(datei.name);
-  const liesDatei = datei => new Promise((ok, nein) => {
+  const liesDatei = (datei, gross) => new Promise((ok, nein) => {
     if (istMail(datei) || istWord(datei)){ if (datei.size > 16 * 1024 * 1024) return nein('mailgross'); const r = new FileReader(); r.onload = () => ok({name: datei.name, typ: istMail(datei) ? 'message/rfc822' : WORD, daten: String(r.result).split(',')[1]}); r.onerror = () => nein('lesen'); r.readAsDataURL(datei); return; }
-    if (datei.type === 'application/pdf'){ if (datei.size > 8 * 1024 * 1024) return nein('gross'); const r = new FileReader(); r.onload = () => ok({name: datei.name, typ: datei.type, daten: String(r.result).split(',')[1]}); r.onerror = () => nein('lesen'); r.readAsDataURL(datei); return; }
+    if (datei.type === 'application/pdf'){ if (datei.size > (gross ? 16 : 8) * 1024 * 1024) return nein(gross ? 'gross16' : 'gross'); const r = new FileReader(); r.onload = () => ok({name: datei.name, typ: datei.type, daten: String(r.result).split(',')[1]}); r.onerror = () => nein('lesen'); r.readAsDataURL(datei); return; }
     if (!['image/jpeg', 'image/png'].includes(datei.type)) return nein('art');
     // Fotos werden vor dem Ablegen verkleinert: reicht zum Lesen und hält Akte und PDF schlank.
     const url = URL.createObjectURL(datei), bild = new Image();
@@ -957,7 +966,7 @@
       const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bild, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
       ok({name: datei.name.replace(/\.(png|jpe?g)$/i, '') + '.jpg', typ: 'image/jpeg', daten: c.toDataURL('image/jpeg', 0.82).split(',')[1]}); };
     bild.onerror = () => { URL.revokeObjectURL(url); nein('lesen'); }; bild.src = url; });
-  const DATEI_FEHLER = {gross: 'Die PDF ist größer als 8 MB. {Wähle|Wählen Sie} bitte eine kleinere Datei.', art: 'Möglich sind PDF, Fotos (JPG, PNG), gespeicherte E-Mails (.eml) und Word-Dateien (.docx).', mailgross: 'Die Datei ist größer als 16 MB. Bei einer E-Mail {lade|laden Sie} die Anhänge bitte einzeln als PDF hoch.', lesen: 'Die Datei ließ sich nicht öffnen.'};
+  const DATEI_FEHLER = {gross: 'Die PDF ist größer als 8 MB. {Wähle|Wählen Sie} bitte eine kleinere Datei.', gross16: 'Die PDF ist größer als 16 MB. {Teile|Teilen Sie} sie bitte in zwei Dateien.', art: 'Möglich sind PDF, Fotos (JPG, PNG), gespeicherte E-Mails (.eml) und Word-Dateien (.docx).', mailgross: 'Die Datei ist größer als 16 MB. Bei einer E-Mail {lade|laden Sie} die Anhänge bitte einzeln als PDF hoch.', lesen: 'Die Datei ließ sich nicht öffnen.'};
   const akteFehler = a => a.d.fehler === 'datei' ? 'Die Datei konnte nicht abgelegt werden. Möglich sind PDF, JPG und PNG bis 8 MB.' : a.d.fehler === 'voll' ? 'Mehr geht hier nicht: Die Grenze für diesen Bereich ist erreicht.' : a.d.fehler === 'angaben' ? an('{Füll|Füllen Sie} bitte die Pflichtangaben aus.') : fehler(a);
   const skript = src => new Promise((ok, nein) => { if (document.querySelector('script[data-s="' + src + '"]')) return ok(); const s = el('script', {src, 'data-s': src}); s.onload = ok; s.onerror = () => { s.remove(); nein(); }; document.head.append(s); });
   async function pdfBauen(ids, meld, knopf){
@@ -1055,13 +1064,9 @@
     liestNeu = false;
     if (schlange === q && !q.karten.length && !q.liest) schlange = null;
     zeichneAkte(); }
-  async function belegeDazu(dateien, fallId){
-    if (!dateien.length) return;
-    if (!schlange || schlange.fall !== fallId) schlange = {fall: fallId, karten: [], liest: 0, fertig: 0, doppelt: 0};
-    const q = schlange; q.liest += dateien.length; schonDa = []; zeichneAkte();
-    // Zwei Dateien werden gleichzeitig gelesen, eingereiht wird in der gewählten Reihenfolge. Nach drei Minuten gilt ein Versuch als gescheitert.
-    const lies = async datei => { let d = null, grund = '', r = null;
-      try { d = await liesDatei(datei); } catch(e){ return {d: null, grund: an(DATEI_FEHLER[e] || DATEI_FEHLER.lesen), r: null}; }
+  // Eine Datei öffnen und lesen lassen. Zwei Dateien laufen gleichzeitig; nach drei Minuten gilt ein Versuch als gescheitert.
+  async function liesEine(datei, gross){ let d = null, grund = '', r = null;
+      try { d = await liesDatei(datei, gross); } catch(e){ return {d: null, grund: an(DATEI_FEHLER[e] || DATEI_FEHLER.lesen), r: null}; }
       if (!lesenAn()) return {d, grund: 'Das Auslesen ist ausgeschaltet.', r: null};
       ({r, grund} = await frageBeleg(d));
       // E-Mail: aus Kopf und Text wird ein PDF-Blatt, das wie jeder Beleg in der Akte liegt
@@ -1069,8 +1074,13 @@
         try { await skript('/pdf-lib.min.js'); await skript('/akte-pdf.js?v=9'); const bytes = await window.mailPdf(r.mail); let bin = ''; for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
           d = {name: ((wort ? '' : 'E-Mail ') + (r.mail.betreff || d.name)).replace(/[\\/:*?"<>|]/g, ' ').slice(0, 90) + '.pdf', typ: 'application/pdf', daten: btoa(bin)}; }
         catch(e){ return {d: null, grund: 'Die Datei ließ sich nicht als Beleg aufbereiten.', r: null}; } }
-      return {d, grund, r}; };
-    const aufgaben = [], starte = i => { if (i < dateien.length && !aufgaben[i]) aufgaben[i] = lies(dateien[i]); };
+      return {d, grund, r}; }
+  async function belegeDazu(dateien, fallId){
+    if (!dateien.length) return;
+    if (!schlange || schlange.fall !== fallId) schlange = {fall: fallId, karten: [], liest: 0, fertig: 0, doppelt: 0};
+    const q = schlange; q.liest += dateien.length; schonDa = []; zeichneAkte();
+    // Zwei Dateien werden gleichzeitig gelesen, eingereiht wird in der gewählten Reihenfolge. Nach drei Minuten gilt ein Versuch als gescheitert.
+    const aufgaben = [], starte = i => { if (i < dateien.length && !aufgaben[i]) aufgaben[i] = liesEine(dateien[i]); };
     for (let i = 0; i < dateien.length; i++){
       starte(i); starte(i + 1); const datei = dateien[i], {d, grund, r} = await aufgaben[i], neu = [];
       if (!d) neu.push({gruppe: null, x: null, name: datei.name, grund, kaputt: true});
@@ -1108,6 +1118,161 @@
     if (f.titel === 'Neuer Fall' && gegen) neu.titel = gegen;
     if (Object.keys(neu).length){ const b = await ruf('akte', Object.assign({aktion: 'aendern', fall: fallId}, neu)); if (b.ok) a = b; }
     return a;
+  }
+  // ---- Ganze Akte hochladen: viele Schriftstücke auf einmal lesen, als Übersicht zeigen, in Fälle aufteilen und erst nach dem Ja anlegen
+  let stapel = null, rateAuf = 0;
+  const ST_MAX = 40, ST_ARTEN = /\.(pdf|jpe?g|png|eml|docx)$/i;
+  const ST_STOP = new Set(['inkasso', 'rechtsanwalt', 'rechtsanwälte', 'rechtsanwältin', 'rechtsanwaltsgesellschaft', 'kanzlei', 'forderung', 'forderungen', 'rechnung', 'schreiben', 'zahlung', 'mahnung', 'gesellschaft', 'gericht', 'amtsgericht', 'gerichtsvollzieher', 'gerichtsvollzieherin', 'obergerichtsvollzieher', 'obergerichtsvollzieherin',
+    'sache', 'gegen', 'herrn', 'firma', 'betreff', 'aktenzeichen', 'zeichen', 'unbekannt', 'quittung', 'zwangsvollstreckungssache', 'vollmacht', 'letzte', 'aufforderung', 'zahlungsaufforderung', 'aktuelle', 'deutschland', 'management', 'service', 'services', 'finagator', 'verein', 'anwälte', 'zahnarzt', 'praxis']);
+  const stWorte = k => { const x = k.x, eigen = [ich.vorname, ich.nachname].map(t => (t || '').toLowerCase());
+    return [...new Set((([gegenVon(x), x.von, x.an, x.titel].concat((x.azNamen || []).map(a => a.von))).join(' ').toLowerCase().match(/[a-zäöüß]{5,}/g) || []).filter(w => !ST_STOP.has(w) && !eigen.includes(w)))]; };
+  const stAzGleich = azGleich;
+  const stName = karten => { const nachDatum = karten.slice().sort((a, b) => (a.x.datum || '').localeCompare(b.x.datum || '')), erste = nachDatum.find(k => k.x.art === 'rechnung' && k.x.von) || nachDatum.find(k => k.x.art === 'eingang' && k.x.von) || nachDatum.find(k => gegenVon(k.x));
+    return erste ? gegenVon(erste.x) || erste.x.von : 'Neuer Fall'; };
+  // Vorschlag, welche Schriftstücke zu einem Fall gehören: gleiche Aktenzeichen oder Rechnungsnummern, sonst gemeinsame Namen
+  function stapelOrdnen(s){
+    const ks = s.karten.filter(k => k.x), eltern = new Map(ks.map(k => [k, k])), finde = k => { while (eltern.get(k) !== k) k = eltern.get(k); return k; }, eins = (a, b) => { a = finde(a); b = finde(b); if (a !== b) eltern.set(b, a); };
+    const azs = k => azListe(k.x.az), rg = k => k.x.rechnung || '';
+    ks.forEach((a, i) => ks.slice(0, i).forEach(b => { if (azs(a).some(x => azs(b).some(y => stAzGleich(x, y))) || (rg(a) && rg(b) && rgGleich(rg(a), rg(b)))) eins(a, b); }));
+    const sammeln = () => { const m = new Map(); ks.forEach(k => { const w = finde(k); if (!m.has(w)) m.set(w, []); m.get(w).push(k); }); return [...m.values()]; };
+    // Einzelne Blätter ohne passende Nummer kommen zu der Gruppe, mit der sie die meisten Namen teilen
+    let gr = sammeln(); const gross = gr.filter(g => g.length > 1);
+    gr.filter(g => g.length === 1).forEach(g => { const w = stWorte(g[0]); let best = null, treffer = 0, gleich = false;
+      (gross.length ? gross : gr.filter(h => h !== g)).forEach(h => { const n = new Set(h.flatMap(stWorte)), t = w.filter(x => n.has(x)).length; if (t > treffer){ best = h; treffer = t; gleich = false; } else if (t && t === treffer) gleich = true; });
+      if (best && !gleich) eins(best[0], g[0]); });
+    gr = sammeln();
+    // Was dann noch allein steht und keine eigene Nummer hat: gibt es nur einen Fall, gehört es dazu
+    const mitNr = gr.filter(g => g.length > 1 || azs(g[0]).length), rest = gr.filter(g => !mitNr.includes(g));
+    if (mitNr.length === 1) rest.forEach(g => eins(mitNr[0][0], g[0])); else if (!mitNr.length && rest.length > 1) rest.slice(1).forEach(g => eins(rest[0][0], g[0]));
+    gr = sammeln().sort((a, b) => b.length - a.length);
+    s.gruppen = gr.map((g, i) => { const nummern = g.flatMap(azs), da = akte.find(f => !f.abgeschlossen && azFall(f).some(x => nummern.some(y => stAzGleich(x, y))));
+      const grp = {id: i + 1, titel: stName(g), fall: da ? da.id : 0}; g.forEach(k => { k.grp = grp.id; }); return grp; });
+    s.karten.filter(k => !k.x).forEach(k => { k.grp = 0; });
+    stapelDoppelt(s);
+  }
+  // Doppelte: dasselbe Schriftstück zweimal im Stapel oder schon im Fall
+  function stapelDoppelt(s){
+    const ks = s.karten.filter(k => k.x);
+    ks.forEach((k, i) => { const g = s.gruppen.find(y => y.id === k.grp), fall = g && g.fall ? akte.find(f => f.id === g.fall) : null, war = k.doppelt;
+      k.doppelt = ks.slice(0, i).some(v => !v.doppelt && doppelt(v.x, k.x) && mailName(v.name) === mailName(k.name)) ? 'steckt zweimal im Stapel' : fall && fall.eintraege.some(e => doppelt(e, k.x) && mailEintrag(fall, e) === mailName(k.name)) ? 'steht schon in Fall ' + fall.nr : '';
+      if (k.doppelt && !war) k.nehmen = false; else if (!k.doppelt && war) k.nehmen = !!k.x.datum; });
+  }
+  async function stapelDazu(dateien){
+    dateien = dateien.filter(d => d && d.name && !/^\./.test(d.name)); if (!dateien.length) return;
+    if (!stapel) stapel = {karten: [], gruppen: [], kaputt: [], liest: 0, gelesen: 0, legtAn: false, meld: '', aendert: null, schau: null};
+    const s = stapel, frei = ST_MAX - s.gelesen - s.liest; s.meld = '';
+    if (dateien.length > frei){ s.meld = 'Auf einmal gehen höchstens ' + ST_MAX + ' Dateien. Die übrigen ' + (dateien.length - Math.max(0, frei)) + an(' {lade|laden Sie} bitte danach hoch.'); dateien = dateien.slice(0, Math.max(0, frei)); }
+    const gut = dateien.filter(d => ST_ARTEN.test(d.name) || /^(application\/pdf|image\/(jpeg|png))$/.test(d.type)); dateien.filter(d => !gut.includes(d)).forEach(d => s.kaputt.push({name: d.name, grund: an(DATEI_FEHLER.art)}));
+    s.liest += gut.length; akteNeu = true; zeichneAkte();
+    const aufgaben = [], starte = i => { if (i < gut.length && !aufgaben[i]) aufgaben[i] = liesEine(gut[i], true); };
+    for (let i = 0; i < gut.length; i++){
+      starte(i); starte(i + 1); const {d, grund, r} = await aufgaben[i]; if (stapel !== s) return;
+      if (!d) s.kaputt.push({name: gut[i].name, grund});
+      else { const gruppe = {datei: d, id: 0}; kartenAus(gruppe, r, grund).forEach(k => { k.nehmen = !!(k.x && k.x.datum); s.karten.push(k); }); }
+      s.liest--; s.gelesen++; stapelOrdnen(s);
+      if (s.aendert){ const z = $('stapel-stand'); if (z) z.textContent = stapelStand(s); } else zeichneAkte();
+    }
+  }
+  const stapelStand = s => s.liest ? (s.gelesen + ' von ' + (s.gelesen + s.liest) + ' Dateien gelesen. Das dauert je Datei bis zu einer Minute.') : (s.gelesen === 1 ? 'Eine Datei gelesen.' : s.gelesen + ' Dateien gelesen.');
+  // Dateien aus einem hineingezogenen Ordner einsammeln, auch aus Unterordnern
+  async function ausAblage(dt){
+    const eintraege = [...(dt.items || [])].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean); if (!eintraege.length) return [...(dt.files || [])];
+    const aus = [], lauf = async e => { if (aus.length > ST_MAX * 2) return;
+      if (e.isFile) aus.push(await new Promise(ok => e.file(ok, () => ok(null))));
+      else if (e.isDirectory){ const leser = e.createReader(); for (;;){ const teil = await new Promise(ok => leser.readEntries(ok, () => ok([]))); if (!teil.length) break; for (const x of teil) await lauf(x); } } };
+    for (const e of eintraege) await lauf(e);
+    return aus.filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
+  }
+  // Eine Sammel-PDF in ihre Schriftstücke zerlegen: jedes bekommt seine Seiten als eigene PDF. Mehrseitige Schreiben bleiben zusammen.
+  async function stapelZerlegen(karten){
+    const jeDatei = new Map(); karten.forEach(k => { if (k.gruppe && k.gruppe.datei.typ === 'application/pdf'){ if (!jeDatei.has(k.gruppe)) jeDatei.set(k.gruppe, []); jeDatei.get(k.gruppe).push(k); } });
+    for (const [g, alle] of jeDatei){ const ks = alle.filter(k => k.x).sort((a, b) => a.x.seite - b.x.seite); if (new Set(ks.map(k => k.x.seite)).size < 2) continue;
+      try { await skript('/pdf-lib.min.js'); const bin = atob(g.datei.daten), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+        const quelle = await window.PDFLib.PDFDocument.load(u8, {ignoreEncryption: true}), n = quelle.getPageCount(), starts = [...new Set(ks.map(k => Math.min(n, Math.max(1, k.x.seite))))].sort((a, b) => a - b), teile = new Map();
+        for (let i = 0; i < starts.length; i++){ const von = i === 0 ? 1 : starts[i], bis = i + 1 < starts.length ? starts[i + 1] - 1 : n, neu = await window.PDFLib.PDFDocument.create();
+          (await neu.copyPages(quelle, Array.from({length: bis - von + 1}, (_, j) => von - 1 + j))).forEach(p => neu.addPage(p));
+          const bytes = await neu.save(); let b = ''; for (let j = 0; j < bytes.length; j += 8192) b += String.fromCharCode.apply(null, bytes.subarray(j, j + 8192));
+          teile.set(starts[i], {datei: {name: g.datei.name.replace(/\.pdf$/i, '') + (von === bis ? ' Seite ' + von : ' Seiten ' + von + '-' + bis) + '.pdf', typ: 'application/pdf', daten: btoa(b)}, id: 0}); }
+        ks.forEach(k => { k.gruppe = teile.get(Math.min(n, Math.max(1, k.x.seite))); k.x.seite = 1; }); }
+      catch(e){ /* lässt sich die PDF nicht zerlegen, bleibt sie als Ganzes am Fall, wie beim einzelnen Hochladen */ } }
+  }
+  async function stapelAnlegen(s){
+    const dran = s.karten.filter(k => k.x && k.nehmen && k.x.datum); if (!dran.length || s.legtAn) return;
+    s.legtAn = true; s.meld = ''; zeichneAkte();
+    await stapelZerlegen(dran);
+    let erster = 0, fertig = 0; const faelle = new Set(), fehler = [];
+    for (const g of s.gruppen){ const ks = dran.filter(k => k.grp === g.id).sort((a, b) => a.x.datum.localeCompare(b.x.datum)); if (!ks.length) continue; let fallId = g.fall;
+      if (!fallId){ const ein = ks.find(k => k.x.art === 'eingang' && k.x.von), a = await ruf('akte', {aktion: 'fall_neu', titel: (g.titel || '').trim() || stName(ks), bereich: 'inkasso', gegenueber: ein ? ein.x.von : ''});
+        if (!a.ok){ fehler.push(akteFehler(a)); continue; } akte = a.d.faelle; fallId = g.fall = a.d.fall; }
+      for (const k of ks){ const a = await legeAb(fallId, k.x, k); if (!a.ok){ fehler.push(k.name + ': ' + akteFehler(a)); if (a.d.fehler === 'voll') break; continue; }
+        akte = a.d.faelle; k.fertig = true; fertig++; faelle.add(fallId); erster = erster || fallId;
+        const z = $('stapel-stand'); if (z) z.textContent = fertig + ' von ' + dran.length + ' Schriftstücken abgelegt …'; } }
+    s.legtAn = false; s.karten = s.karten.filter(k => !k.fertig);
+    const text = fertig ? (fertig === 1 ? 'Ein Schriftstück liegt' : fertig + ' Schriftstücke liegen') + ' jetzt in ' + (faelle.size === 1 ? 'Fall ' + (akte.find(f => f.id === erster) || {}).nr : faelle.size + ' Fällen') + ', nach Datum sortiert.' : '';
+    if (fehler.length || s.karten.some(k => k.x && k.nehmen)){ s.meld = (text ? text + ' ' : '') + 'Nicht abgelegt: ' + fehler.slice(0, 3).join(' · '); stapelOrdnen(s); }
+    else { stapel = null; akteNeu = false; fallMeld = text; }
+    if (erster){ fallOffen = erster; akteFilter = 'alle'; akteBereich = ''; fallForm = false; fallBrief = -1; fallAuf = ''; }
+    fuelle(); if (erster && !stapel) $('fall').scrollIntoView({block: 'nearest', behavior: 'smooth'});
+  }
+  // Die Übersicht vor dem Anlegen: je Fall eine Liste der Schriftstücke nach Datum
+  function zeichneStapel(){
+    const s = stapel, box = el('div', {klasse: 'stapel', id: 'stapel'}), fertigGelesen = !s.liest, lesbar = s.karten.filter(k => k.x), dran = lesbar.filter(k => k.nehmen && k.x.datum);
+    box.append(el('b', {klasse: 'st-titel', text: s.legtAn ? 'Die Akte wird angelegt …' : fertigGelesen ? an('Das habe ich gefunden. {Sieh|Sehen Sie} bitte kurz darüber.') : 'Die Unterlagen werden gelesen …'}), el('p', {klasse: 'klein', id: 'stapel-stand', role: 'status', text: stapelStand(s)}));
+    if (s.meld) box.append(el('p', {klasse: 'achtung', text: s.meld}));
+    const ziele = () => [...s.gruppen.map(g => [String(g.id), g.fall ? 'Fall ' + (akte.find(f => f.id === g.fall) || {}).nr + ': ' + (akte.find(f => f.id === g.fall) || {}).titel : 'Neuer Fall: ' + g.titel]), ['neu', 'Eigener neuer Fall']];
+    const zeile = k => { const x = k.x, li = el('li', {klasse: 'st-zeile' + (k.nehmen ? '' : ' aus')}), an2 = x.art === 'zahlung' || x.art === 'ausgang', wer = gegenVon(x), hak = el('input', {type: 'checkbox', 'aria-label': 'Übernehmen'}); hak.checked = !!k.nehmen; hak.disabled = !x.datum || s.legtAn;
+      hak.addEventListener('change', () => { k.nehmen = hak.checked; zeichneAkte(); });
+      const mitte = el('div', {klasse: 'st-was'}, el('b', {text: (x.datum ? de(x.datum) : 'Datum fehlt') + ' · ' + ARTNAME[x.art]}),
+        el('span', {text: [wer ? (an2 ? 'an ' : 'von ') + wer : '', x.betrag ? euro(x.betrag) : '', x.frist ? 'Frist ' + de(x.frist) : ''].filter(Boolean).join(' · ') || (x.titel || '')}),
+        el('small', {text: [x.titel && wer ? x.titel : '', x.az ? 'Az. ' + x.az : '', x.rechnung ? 'Rechnung ' + x.rechnung : '', k.name + (x.seite > 1 || s.karten.filter(y => y.gruppe === k.gruppe).length > 1 ? ', Seite ' + x.seite : '')].filter(Boolean).join(' · ')}));
+      if (k.doppelt) mitte.append(el('small', {klasse: 'st-hinweis', text: 'Doppelt: ' + k.doppelt + '. Wird nicht noch einmal abgelegt.'}));
+      else if (!x.datum) mitte.append(el('small', {klasse: 'st-hinweis', text: an('Das Datum war nicht zu lesen. {Trag|Tragen Sie} es bitte über „Ändern“ ein.')}));
+      else if (x.unsicher) mitte.append(el('small', {klasse: 'st-hinweis', text: 'Nicht sicher gelesen: ' + (x.notiz || 'einzelne Angaben') + '.'}));
+      const kn = el('div', {klasse: 'st-kn'}), bS = el('button', {type: 'button', klasse: 'leise', text: s.schau === k ? 'Schließen' : 'Ansehen'}), bA = el('button', {type: 'button', klasse: 'leise', text: 'Ändern'});
+      bS.addEventListener('click', () => { s.schau = s.schau === k ? null : k; zeichneAkte(); }); bA.addEventListener('click', () => { s.aendert = k; s.schau = k; zeichneAkte(); });
+      const wahl = el('select', {'aria-label': 'Gehört zu'}, ...ziele().map(([w, t]) => el('option', {value: w, text: t}))); wahl.value = String(k.grp);
+      wahl.addEventListener('change', () => { if (wahl.value === 'neu'){ const g = {id: Math.max(0, ...s.gruppen.map(y => y.id)) + 1, titel: gegenVon(x) || 'Neuer Fall', fall: 0}; s.gruppen.push(g); k.grp = g.id; } else k.grp = Number(wahl.value);
+        s.gruppen = s.gruppen.filter(g => s.karten.some(y => y.grp === g.id)); stapelDoppelt(s); zeichneAkte(); });
+      if (fertigGelesen && !s.legtAn) kn.append(bS, bA, ...(s.gruppen.length > 1 || akte.some(f => !f.abgeschlossen) ? [wahl] : [])); else kn.append(bS);
+      li.append(el('label', {klasse: 'st-n'}, hak), mitte, kn);
+      if (s.aendert === k) li.append(stapelForm(s, k)); if (s.schau === k){ const bild = el('div', {klasse: 'belegschau'}); li.append(bild); belegSchau(bild, k.gruppe.datei, x.seite); }
+      return li; };
+    s.gruppen.forEach(g => { const ks = lesbar.filter(k => k.grp === g.id).sort((a, b) => (a.x.datum || '9').localeCompare(b.x.datum || '9')); if (!ks.length) return; const da = g.fall ? akte.find(f => f.id === g.fall) : null, n = ks.filter(k => k.nehmen).length;
+      const name = el('input', {type: 'text', maxlength: '120', value: g.titel, 'aria-label': 'Name des Falls'}); name.addEventListener('input', () => { g.titel = name.value; }); name.disabled = s.legtAn;
+      const offen = da ? [] : [(() => { const nrn = []; ks.flatMap(k => azListe(k.x.az)).forEach(a => { if (!nrn.some(b => azGleich(a, b))) nrn.push(a); }); return el('span', {klasse: 'klein st-anz', text: nrn.length ? (nrn.length === 1 ? 'ein Aktenzeichen: ' : nrn.length + ' Aktenzeichen: ') + nrn.join(', ') : ''}); })()];
+      box.append(el('section', {klasse: 'st-gruppe'}, el('div', {klasse: 'st-kopf'}, da ? el('b', {text: 'Kommt zu Fall ' + da.nr + ': ' + da.titel}) : el('label', {klasse: 'f'}, el('span', {text: s.gruppen.filter(y => !y.fall).length > 1 ? 'Neuer Fall, Name' : 'Name des neuen Falls'}), name),
+        el('span', {klasse: 'st-anz', text: (n === 1 ? '1 Schriftstück' : n + ' Schriftstücke') + (n < ks.length ? ' von ' + ks.length : '')}), ...offen), el('ul', {klasse: 'st-liste'}, ...ks.map(zeile)))); });
+    // Was sich nicht lesen ließ
+    const ungelesen = s.karten.filter(k => !k.x);
+    if (ungelesen.length || s.kaputt.length){ const ul = el('ul', {klasse: 'st-liste'});
+      ungelesen.forEach(k => { const li = el('li', {klasse: 'st-zeile aus'}), bL = el('button', {type: 'button', klasse: 'leise', text: 'Noch einmal lesen'}), bE = el('button', {type: 'button', klasse: 'leise', text: 'Selbst eintragen'}), bW = el('button', {type: 'button', klasse: 'leise', text: 'Weglassen'});
+        bL.addEventListener('click', async () => { bL.disabled = true; bL.textContent = 'Ich lese …'; const {r, grund} = await frageBeleg(k.gruppe.datei), neu = kartenAus(k.gruppe, r, grund), i = s.karten.indexOf(k); if (stapel !== s || i < 0) return;
+          if (neu[0].x){ neu.forEach(y => { y.nehmen = !!y.x.datum; }); s.karten.splice(i, 1, ...neu); stapelOrdnen(s); } else k.grund = neu[0].grund || 'Auch der neue Versuch hat nicht geklappt.'; zeichneAkte(); });
+        bE.addEventListener('click', () => { k.x = {art: 'eingang', datum: '', von: '', an: '', titel: '', betrag: null, az: '', rechnung: '', haupt: null, frist: '', konto: '', zweck: '', bezug: '', bezug_datum: '', azNamen: [], seite: 1}; k.nehmen = false; k.grp = s.gruppen.length ? s.gruppen[0].id : (s.gruppen.push({id: 1, titel: 'Neuer Fall', fall: 0}), 1); s.aendert = k; s.schau = k; zeichneAkte(); });
+        bW.addEventListener('click', () => { s.karten.splice(s.karten.indexOf(k), 1); zeichneAkte(); });
+        li.append(el('span', {klasse: 'st-n'}), el('div', {klasse: 'st-was'}, el('b', {text: 'Nicht gelesen: ' + k.name}), el('span', {text: k.grund || 'Auf dem Blatt war nichts zu erkennen.'})), el('div', {klasse: 'st-kn'}, ...(fertigGelesen && !s.legtAn ? [bL, bE, bW] : []))); ul.append(li); });
+      s.kaputt.forEach(k => ul.append(el('li', {klasse: 'st-zeile aus'}, el('span', {klasse: 'st-n'}), el('div', {klasse: 'st-was'}, el('b', {text: 'Nicht geöffnet: ' + k.name}), el('span', {text: k.grund})), el('div', {klasse: 'st-kn'}))));
+      box.append(el('section', {klasse: 'st-gruppe'}, el('div', {klasse: 'st-kopf'}, el('b', {text: 'Nicht übernommen'})), ul)); }
+    const neuF = new Set(dran.filter(k => !(s.gruppen.find(g => g.id === k.grp) || {}).fall).map(k => k.grp)).size, altF = new Set(dran.map(k => (s.gruppen.find(g => g.id === k.grp) || {}).fall).filter(Boolean)).size;
+    const bOk = el('button', {type: 'button', id: 'stapel-ok', text: !dran.length ? 'Akte anlegen' : (dran.length === 1 ? '1 Schriftstück' : dran.length + ' Schriftstücke') + ' ablegen' + (neuF ? ': ' + (neuF === 1 ? 'ein neuer Fall' : neuF + ' neue Fälle') : '') + (altF ? (neuF ? ', ' : ': ') + (altF === 1 ? 'ein vorhandener Fall' : altF + ' vorhandene Fälle') : '')}), bAb = el('button', {type: 'button', klasse: 'zweit', text: 'Abbrechen'});
+    bOk.disabled = !fertigGelesen || !dran.length || s.legtAn || !!s.aendert; bAb.disabled = s.legtAn;
+    bOk.addEventListener('click', () => stapelAnlegen(s)); bAb.addEventListener('click', () => { stapel = null; zeichneAkte(); });
+    box.append(el('p', {klasse: 'klein', text: an('Abgelegt wird erst, wenn {du|Sie} auf den Knopf {drückst|drücken}. Jedes Schriftstück wird als eigener Schritt mit eigener PDF gespeichert, die Reihenfolge der Dateien ist egal.')}), el('div', {klasse: 'knoepfe rechts'}, bAb, bOk));
+    return box;
+  }
+  // Angaben eines Schriftstücks in der Übersicht berichtigen
+  function stapelForm(s, k){
+    const x = k.x, f = el('form', {klasse: 'st-form', novalidate: ''}), feld = (titel, eing, breit) => el('label', {klasse: 'f' + (breit ? ' breit' : '')}, el('span', {text: titel}), eing), m = el('p', {klasse: 'status', role: 'status'});
+    const iArt = el('select', {}, ...['eingang', 'gericht', 'ausgang', 'zahlung', 'erstattung', 'rechnung', 'nachweis'].map(a => el('option', {value: a, text: ARTNAME[a]}))); iArt.value = x.art;
+    const iD = el('input', {type: 'date', value: x.datum || '', max: isoHeute()}), iW = el('input', {type: 'text', maxlength: '200', value: gegenVon(x)}), iT = el('input', {type: 'text', maxlength: '200', value: x.titel || ''}), iB = el('input', {type: 'text', inputmode: 'decimal', value: centEin(x.betrag)}), iA = el('input', {type: 'text', maxlength: '200', value: x.az || ''}), iF = el('input', {type: 'date', value: x.frist || ''});
+    const bS = el('button', {type: 'submit', text: 'Übernehmen'}), bX = el('button', {type: 'button', klasse: 'zweit', text: 'Abbrechen'});
+    bX.addEventListener('click', () => { s.aendert = null; if (!x.datum && !gegenVon(x) && !x.titel){ k.x = null; k.grp = 0; } zeichneAkte(); });
+    f.addEventListener('submit', ev => { ev.preventDefault(); const betrag = iB.value.trim() ? centAus(iB.value) : null;
+      if (!iD.value) return void (m.textContent = an('{Trag|Tragen Sie} bitte das Datum ein.')); if (iB.value.trim() && !betrag) return void (m.textContent = an('Den Betrag kann ich nicht lesen. {Trag|Tragen Sie} ihn bitte so ein: 196,83'));
+      const art = iArt.value, zuAn = art === 'zahlung' || art === 'ausgang'; Object.assign(x, {art, datum: iD.value, titel: art === 'zahlung' ? '' : iT.value.trim(), betrag, az: iA.value.trim(), frist: art === 'zahlung' ? '' : iF.value, von: zuAn ? (art === 'zahlung' ? x.von : '') : iW.value.trim(), an: zuAn ? iW.value.trim() : '', unsicher: false});
+      k.nehmen = true; s.aendert = null; stapelDoppelt(s); zeichneAkte(); });
+    f.append(el('div', {klasse: 'raster'}, feld('Was ist es?', iArt), feld('Datum', iD), feld('Von wem oder an wen?', iW), feld('Betrag in €', iB), feld('Worum geht es?', iT, true), feld('Aktenzeichen', iA), feld('Frist bis (wenn genannt)', iF)), el('div', {klasse: 'zeile2'}, bS, bX, m));
+    return f;
   }
   // Nichtmitglieder sehen die Akte schon: der eigene Brief als Fall 1, die nächsten Schritte mit Schloss.
   function zeichneVorschau(fertige){
@@ -1183,9 +1348,17 @@
         akte = a.d.faelle; fallOffen = a.d.fall; akteNeu = false; akteFilter = 'alle'; akteBereich = ''; fallForm = false; fallBrief = -1; fallAuf = ''; fuelle(); $('fall').scrollIntoView({block: 'nearest', behavior: 'smooth'}); });
       const zone = liest ? el('div', {klasse: 'plus liest'}, el('b', {text: 'Der erste Beleg wird gelesen …'}), el('span', {text: 'Das dauert bis zu einer Minute. Danach öffnet sich der neue Fall.'}))
         : el('label', {klasse: 'plus', for: 'nf-datei'}, el('b', {text: '＋ Ersten Beleg hochladen'}), el('span', {text: 'Foto, PDF, E-Mail oder Word-Datei, auch mehrere auf einmal. Daraus entsteht der Fall, der Name kommt aus dem Beleg.'}));
-      const inhalt = el('div', {klasse: 'inhalt'}, zone, wahl, liest ? null : ohne); inhalt.hidden = !(akteNeu || liest);
+      // Ganze Akte: Sammel-PDF, viele Dateien oder ein Ordner. Erst die Übersicht, dann das Anlegen.
+      const wahlS = el('input', {type: 'file', id: 'st-datei', accept: 'application/pdf,image/jpeg,image/png,message/rfc822,.eml,.docx', multiple: '', hidden: ''}), wahlO = el('input', {type: 'file', id: 'st-ordner', webkitdirectory: '', multiple: '', hidden: ''});
+      [wahlS, wahlO].forEach(w => w.addEventListener('change', () => { const d = [...w.files].sort((a, b) => a.name.localeCompare(b.name)); w.value = ''; stapelDazu(d); }));
+      const zoneS = el('div', {klasse: 'plus stapel-zone', id: 'stapel-zone'}, el('b', {text: '＋ Ganze Akte hochladen'}), el('span', {text: an('{Hast du|Haben Sie} schon einen Stapel Post? Eine Sammel-PDF vom Scanner, viele einzelne Dateien oder ein ganzer Ordner, auch unsortiert. Die App trennt die Schriftstücke, sortiert sie nach Datum und zeigt {dir|Ihnen} erst eine Übersicht.')}),
+        el('div', {klasse: 'knoepfe'}, el('label', {klasse: 'knopf', for: 'st-datei', text: 'Dateien wählen'}), el('label', {klasse: 'knopf zweit', for: 'st-ordner', text: 'Ordner wählen'})), el('small', {text: 'Oder Dateien und Ordner hierher ziehen. PDF bis 16 MB und 30 Seiten je Datei, höchstens ' + ST_MAX + ' Dateien auf einmal.'}));
+      zoneS.addEventListener('dragover', ev => { ev.preventDefault(); zoneS.classList.add('zieht'); }); zoneS.addEventListener('dragleave', () => zoneS.classList.remove('zieht'));
+      zoneS.addEventListener('drop', async ev => { ev.preventDefault(); zoneS.classList.remove('zieht'); stapelDazu(await ausAblage(ev.dataTransfer)); });
+      const inhalt = stapel ? el('div', {klasse: 'inhalt'}, zeichneStapel(), ...(stapel.liest || stapel.legtAn ? [] : [el('p', {klasse: 'klein', text: 'Fehlt noch etwas? '}, el('label', {klasse: 'leise-knopf', for: 'st-datei', text: 'Weitere Dateien dazu'}))]), wahlS, wahlO)
+        : el('div', {klasse: 'inhalt'}, zone, wahl, ...(liest ? [] : [zoneS, wahlS, wahlO, ohne])); inhalt.hidden = !(akteNeu || liest || stapel);
       auf.addEventListener('click', () => { akteNeu = !akteNeu; inhalt.hidden = !akteNeu; $('akte-neu').classList.toggle('offen-neu', akteNeu); auf.setAttribute('aria-expanded', String(akteNeu)); });
-      $('akte-neu').append(auf, inhalt); $('akte-neu').classList.toggle('offen-neu', akteNeu || liest); }
+      $('akte-neu').append(auf, inhalt); $('akte-neu').classList.toggle('offen-neu', !!(akteNeu || liest || stapel)); }
     if (!an_) return;
     const st = new Map(akte.map(f => [f.id, stand(f)]));
     const zahl = (n, text, warn) => el('div', {klasse: 'zahl' + (warn && n ? ' warn' : '')}, el('b', {text: String(n)}), el('span', {text}));
@@ -1201,6 +1374,7 @@
         const eigen = [...f.briefe.map(b => b.verschickt), ...f.eintraege.filter(x => x.art === 'zahlung' || x.art === 'ausgang').map(x => x.datum)];
         // Termine vom Gericht: nicht mehr, wenn die Vollstreckung als beendet eingetragen ist; ein vergangener Termin auch nicht, wenn danach schon selbst geschrieben oder gezahlt wurde
         f.eintraege.forEach(x => { if (x.frist && !x.erledigt && (x.art === 'gericht' ? f.stufe !== 'beendet' && (x.frist >= heuteF || !eigen.some(d => d >= x.datum)) : (x.art === 'eingang' && !eigen.some(d => d >= x.datum)))) zeilen.push({d: x.frist, f, eintrag: x, was: an(x.art === 'gericht' ? 'Frist oder Termin vom Gericht' : 'Frist der Gegenseite: bis dahin {musst du|müssen Sie} reagieren'), zu: (x.titel || 'Schreiben') + (x.von ? ' von ' + x.von : '') + ' vom ' + de(x.datum)}); }); });
+      akte.forEach(f => { if (!f.rate || st.get(f.id).gruppe === 'erledigt') return; const zs = zahlStand(f); if (zs.termin) zeilen.push({d: zs.termin, f, was: 'Nächste Rate: ' + euro(f.rate.betrag), zu: 'Ratenplan'}); });
       if (check) (check.ergebnis || []).forEach(r => { if (!r.termin || !/^\d{4}-\d{2}-\d{2}$/.test(r.termin) || r.farbe === 'grau') return;
         zeilen.push({d: r.termin, schufa: true, was: r.farbe === 'rot' ? 'SCHUFA-Eintrag müsste gelöscht sein: ' + (r.partner || 'ohne Namen') : r.farbe === 'gelb' ? 'SCHUFA-Eintrag: Löschung früher möglich, ' + (r.partner || 'ohne Namen') : 'SCHUFA-Eintrag wird gelöscht: ' + (r.partner || 'ohne Namen'), zu: (r.art || 'Eintrag') + ' · aus dem SCHUFA-Check vom ' + tag(ich.check_stand)}); });
       zeilen.sort((a, b) => a.d.localeCompare(b.d));
@@ -1274,6 +1448,27 @@
       else if (f.bereich === 'inkasso' && !f.abgeschlossen && !s.anwalt && !s.wege && !f.briefe.length && f.eintraege.some(e => e.art === 'eingang'))
         inh.append(el('p', {klasse: 'klein check-fehlt', id: 'check-fehlt'}, an('Zu diesem Fall gibt es noch keinen Check. Die Angaben aus dem Fall werden übernommen, {du beantwortest|Sie beantworten} nur noch vier Fragen. '), el('a', {href: zumCheck, text: 'INKASSO-Check zu diesem Fall machen'}))); }
     inh.append(el('div', {klasse: 'naechster wasjetzt ' + s.farbe}, el('b', {text: 'Was jetzt?'}), el('p', {text: s.tipp}), kn), schau);
+    // Zahlungen und Raten: was verlangt wurde, was seitdem gezahlt ist, was nach den Belegen offen bleibt, und wann die nächste Rate ansteht
+    if (f.bereich === 'inkasso' && !f.abgeschlossen || f.rate){ const zs = zahlStand(f);
+      if (zs.liste.length || f.rate || rateAuf === f.id){ const box = el('section', {klasse: 'zahl-box', id: 'zahl-box'}, el('span', {klasse: 'etikett', text: 'Zahlungen und Raten'})), zz = (wert, text) => el('div', {klasse: 'zahl'}, el('b', {text: wert}), el('span', {text}));
+        box.append(el('div', {klasse: 'zahlen drei'}, zz(zs.basis ? euro(zs.basis) : '–', zs.gef ? 'verlangt laut Schreiben vom ' + de(zs.gef.datum) : 'Forderung'), zz(euro(zs.gef ? zs.seitdem : zs.summe), zs.gef ? 'seitdem gezahlt' : 'gezahlt'), zz(zs.rest === null ? '–' : euro(zs.rest), an('offen nach {deinen|Ihren} Belegen'))));
+        if (zs.liste.length){ let offen = zs.basis; const tab = el('table', {klasse: 'zahl-tab'}, el('tr', {}, el('th', {scope: 'col', text: 'Gezahlt am'}), el('th', {scope: 'col', text: 'Betrag'}), el('th', {scope: 'col', text: 'An wen'}), el('th', {scope: 'col', text: 'Danach offen'})));
+          zs.liste.forEach(e => { const zaehlt = zs.danach.includes(e); if (zaehlt) offen = Math.max(0, offen - (e.betrag || 0)); tab.append(el('tr', {}, el('td', {text: de(e.datum)}), el('td', {text: euro(e.betrag || 0)}), el('td', {text: e.an || '–'}), el('td', {text: zaehlt && zs.basis ? euro(offen) : 'im Schreiben schon berücksichtigt'}))); });
+          box.append(tab); }
+        const heuteR = isoHeute(), rz = el('div', {klasse: 'rate-zeile'}), bR = el('button', {type: 'button', klasse: 'leise', text: f.rate ? 'Ratenplan ändern' : 'Ratenplan eintragen', 'aria-expanded': String(rateAuf === f.id)});
+        if (f.rate && zs.rest === 0) rz.append(el('b', {text: an('Nach {deinen|Ihren} Belegen ist alles bezahlt.')}));
+        else if (f.rate){ const r = tage(heuteR, zs.termin); rz.append(el('b', {klasse: r < 0 ? 'spaet' : '', text: 'Nächste Rate: ' + euro(f.rate.betrag) + ' am ' + de(zs.termin)}), el('span', {text: r < 0 ? (r === -1 ? 'seit einem Tag fällig' : 'seit ' + (-r) + ' Tagen fällig') + an('. Schon gezahlt? Dann {lade|laden Sie} den Beleg hoch oder {trag|tragen Sie} die Zahlung ein.') : r === 0 ? 'heute' : r === 1 ? 'morgen' : 'in ' + r + ' Tagen'})); }
+        else rz.append(el('span', {text: an('{Zahlst du|Zahlen Sie} in Raten? Dann erinnert die Akte an die nächste Rate.')}));
+        rz.append(bR); box.append(rz);
+        bR.addEventListener('click', () => { rateAuf = rateAuf === f.id ? 0 : f.id; zeichneAkte(); });
+        if (rateAuf === f.id){ tippt = true; const iB = el('input', {type: 'text', inputmode: 'decimal', id: 'rate-betrag', value: f.rate ? centEin(f.rate.betrag) : '', placeholder: 'z. B. 100,00'}), iA = el('input', {type: 'date', id: 'rate-ab', value: f.rate ? (zs.termin || f.rate.ab) : ''}), mR = el('p', {klasse: 'status', role: 'status'});
+          const form = el('form', {klasse: 'rate-form', novalidate: ''}, el('label', {klasse: 'f', for: 'rate-betrag'}, el('span', {text: 'Rate im Monat in €'}), iB), el('label', {klasse: 'f', for: 'rate-ab'}, el('span', {text: 'Nächste Rate am'}), iA), el('button', {type: 'submit', text: 'Speichern'}));
+          if (f.rate){ const bE = el('button', {type: 'button', klasse: 'zweit', text: 'Ratenplan beenden'}); bE.addEventListener('click', () => { rateAuf = 0; tippt = false; aendern({aktion: 'aendern', fall: f.id, rate: null}, 'Der Ratenplan ist beendet.'); }); form.append(bE); }
+          form.addEventListener('submit', ev => { ev.preventDefault(); const betrag = centAus(iB.value); if (!betrag) return void (mR.textContent = an('{Trag|Tragen Sie} bitte die Rate ein, zum Beispiel 100,00.')); if (!iA.value) return void (mR.textContent = an('{Trag|Tragen Sie} bitte ein, wann die nächste Rate fällig ist.'));
+            rateAuf = 0; tippt = false; aendern({aktion: 'aendern', fall: f.id, rate: {betrag, ab: iA.value}}, 'Der Ratenplan ist eingetragen. Drei Tage vor jeder Rate kommt eine Erinnerung per E-Mail.'); });
+          box.append(form, mR, el('p', {klasse: 'klein', text: an('Die Akte rechnet nur mit {deinen|Ihren} Angaben: Jede Rate ist einen Monat nach der vorigen fällig, eingetragene Zahlungen zählen der Reihe nach. Ob die Gegenseite mit Raten einverstanden ist, steht in deren Schreiben.')})); }
+        box.append(el('p', {klasse: 'klein', text: 'Zinsen und weitere Kosten können dazukommen. Verbindlich ist die Aufstellung der Gegenseite.'}));
+        inh.append(box); } }
     const zeige = i => { fallBrief = fallBrief === i ? -1 : i; folgeKn.forEach((b, j) => b.setAttribute('aria-expanded', String(j === fallBrief))); schau.textContent = ''; schau.hidden = fallBrief < 0; if (fallBrief < 0) return;
       let fb = folge[fallBrief]; const werte = {}, eingaben = el('div', {klasse: 'zeile-f'}); (fb.felder || []).forEach(x => { werte[x.id] = x.wert || ''; }); werte.ton = fb.toene || ''; (fb.bausteine || []).forEach(x => { werte[x.id] = !!x.an; });
       // Gespeicherter Entwurf dieses Briefs: Felder, Ton und Textbausteine von dort übernehmen
@@ -1324,6 +1519,7 @@
     const zurueck = f.eintraege.filter(e => e.art === 'erstattung'), zurueckSumme = zurueck.reduce((x, e) => x + (e.betrag || 0), 0);
     if (f.bereich === 'inkasso' || f.forderung || gef || zahlungen.length || zurueck.length){ const zz = (wert, text) => el('div', {klasse: 'zahl'}, el('b', {text: wert}), el('span', {text}));
       det.append(el('div', {klasse: 'zahlen drei'}, zz(f.forderung ? euro(f.forderung) : '–', 'Hauptforderung'), zz(gef ? euro(gef.betrag) : '–', gef ? 'zuletzt verlangt am ' + de(gef.datum) : 'zuletzt verlangt'), zz(euro(summe), (zahlungen.length === 1 ? 'gezahlt in 1 Zahlung' : 'gezahlt in ' + zahlungen.length + ' Zahlungen') + (zurueck.length ? ', davon ' + euro(zurueckSumme) + ' zurückerhalten' : '')))); }
+      if (f.bereich === 'inkasso' && !f.abgeschlossen && !f.rate && !zahlungen.length){ const bRP = el('button', {type: 'button', klasse: 'leise', text: 'Ratenplan eintragen'}); bRP.addEventListener('click', () => { rateAuf = f.id; zeichneAkte(); const zb = $('zahl-box'); if (zb) zb.scrollIntoView({block: 'nearest', behavior: 'smooth'}); }); det.append(el('p', {klasse: 'klein'}, an('{Zahlst du|Zahlen Sie} in Raten? '), bRP)); }
     // Beteiligte und Aktenzeichen
     const betKopf = el('div', {klasse: 'zeile2'}, el('span', {klasse: 'etikett', text: 'Beteiligte und Aktenzeichen'})), bBet = el('button', {type: 'button', klasse: 'leise', text: 'Bearbeiten', 'aria-expanded': String(fallAuf === 'bet')}); betKopf.append(bBet);
     const betTab = el('table', {klasse: 'bet'}); f.beteiligte.forEach(b => betTab.append(el('tr', {}, el('th', {scope: 'row', text: b.rolle}), el('td', {text: b.name || '–'}), el('td', {text: b.az || '–'}))));

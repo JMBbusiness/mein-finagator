@@ -126,7 +126,8 @@ def einrichten():
         for z in v.execute('SELECT id, konto_id FROM fall WHERE nr IS NULL ORDER BY id').fetchall():
             v.execute('UPDATE fall SET nr = (SELECT COALESCE(MAX(nr), 0) + 1 FROM fall WHERE konto_id = ?) WHERE id = ?', (z['konto_id'], z['id']))
         for name, art in (('beteiligte', "TEXT NOT NULL DEFAULT '[]'"), ('forderung', 'INTEGER'), ('stufe', "TEXT NOT NULL DEFAULT ''"), ('schufa_stand', 'INTEGER NOT NULL DEFAULT 0'),
-                          ('pruefung', "TEXT NOT NULL DEFAULT ''")):   # Angaben aus dem INKASSO-Check, der zu diesem Fall gehört
+                          ('pruefung', "TEXT NOT NULL DEFAULT ''"),   # Angaben aus dem INKASSO-Check, der zu diesem Fall gehört
+                          ('rate_json', "TEXT NOT NULL DEFAULT ''"), ('rate_erinnert', "TEXT NOT NULL DEFAULT ''")):   # Ratenplan: Betrag und erster Termin; für welchen Termin schon erinnert wurde
             if name not in fs: v.execute('ALTER TABLE fall ADD COLUMN %s %s' % (name, art))
         # Fälle, die aus dem SCHUFA-Check übernommen wurden: Tag des Checks merken (ältere Fälle tragen ihn nur in der Notiz)
         for z in v.execute("SELECT id, notiz FROM fall WHERE schufa_stand=0 AND notiz LIKE 'Aus dem SCHUFA-Check vom %'").fetchall():
@@ -334,6 +335,35 @@ def mail_termin(konto, anzahl):
     return 'Eine Frist läuft ab', '\n'.join(zeilen) + '\n'
 
 
+def mail_rate(konto, anzahl):
+    du = konto['anrede'] == 'du'
+    gruss = ('Hallo %s,' % konto['vorname']) if du else ('Guten Tag %s %s,' % (konto['vorname'], konto['nachname']))
+    was = ('in einem Fall deiner Akte' if du else 'in einem Fall Ihrer Akte') if anzahl == 1 else (('in %d Fällen deiner Akte' if du else 'in %d Fällen Ihrer Akte') % anzahl)
+    zeilen = [gruss, '', was + ' steht nach dem eingetragenen Ratenplan in den nächsten Tagen eine Rate an.', '',
+        ('Betrag und Tag stehen im Fall unter „Zahlungen und Raten“. Hast du gezahlt, lade den Zahlungsbeleg dort hoch oder trag die Zahlung ein.' if du
+         else 'Betrag und Tag stehen im Fall unter „Zahlungen und Raten“. Haben Sie gezahlt, laden Sie den Zahlungsbeleg dort hoch oder tragen Sie die Zahlung ein.'), '',
+        'Zur Akte:', SEITE + '/#akte', '',
+        ('Diese Erinnerung kannst du unter „Mein Konto“ bei „Meine Daten“ abschalten.' if du else 'Diese Erinnerung können Sie unter „Mein Konto“ bei „Meine Daten“ abschalten.'), '',
+        'FinaGator', SEITE]
+    return 'Eine Rate steht an', '\n'.join(zeilen) + '\n'
+
+
+def rate_termin(plan, zahlungen):
+    """Nächster Termin eines Ratenplans. Jede Rate ist einen Monat nach der vorigen fällig. Gezahltes ab 20 Tage vor der ersten Rate deckt der Reihe nach die Raten ab.
+    plan: {'betrag': Cent, 'ab': 'JJJJ-MM-TT'}, zahlungen: [(datum, cent)]. Dieselbe Regel steht in public/index.html (rateTermin)."""
+    try:
+        j, m, t = (int(x) for x in plan['ab'].split('-')); betrag = int(plan['betrag'])
+        start = datetime.date(j, m, t)
+    except Exception:
+        return ''
+    if betrag <= 0: return ''
+    grenze = (start - datetime.timedelta(days=20)).isoformat()
+    gedeckt = sum(c or 0 for d, c in zahlungen if d and d >= grenze) // betrag
+    monat = (m - 1) + gedeckt; jahr = j + monat // 12; monat = monat % 12 + 1
+    letzter = (datetime.date(jahr + (monat == 12), monat % 12 + 1, 1) - datetime.timedelta(days=1)).day
+    return datetime.date(jahr, monat, min(t, letzter)).isoformat()
+
+
 def erinnern():
     """Ein Durchlauf: je Mitglied eine E-Mail, wenn bei Vorgängen die Frist abgelaufen ist und noch nicht erinnert wurde. Je Fall zählt der jeweils letzte Brief an jeden Empfänger."""
     if not mail_bereit(): return 0
@@ -377,6 +407,30 @@ def erinnern():
             except Exception as e:
                 log('erinnerung', type(e).__name__); continue
             v.execute('UPDATE ereignis SET erinnert=? WHERE id IN (%s)' % ','.join('?' * len(ids)), [int(time.time())] + ids)
+            v.commit(); verschickt += 1
+        # Ratenplan: drei Tage vor der nächsten Rate, je Termin einmal
+        raten = {}
+        for z in v.execute("""SELECT f.id, f.konto_id, f.rate_json, f.rate_erinnert FROM fall f JOIN konten k ON k.id=f.konto_id
+                              WHERE k.mitglied=1 AND f.abgeschlossen=0 AND f.rate_json<>''""").fetchall():
+            try:
+                plan = json.loads(z['rate_json'])
+            except Exception:
+                continue
+            termin = rate_termin(plan, [(e['datum'], e['betrag']) for e in v.execute("SELECT datum, betrag FROM ereignis WHERE fall_id=? AND art='zahlung'", (z['id'],))])
+            if termin and heute <= termin <= bald and z['rate_erinnert'] != termin: raten.setdefault(z['konto_id'], []).append((z['id'], termin))
+        for kid, liste in raten.items():
+            k = v.execute('SELECT * FROM konten WHERE id=?', (kid,)).fetchone()
+            try:
+                an = json.loads(k['brief_json']) if k['brief_json'] else {}
+            except Exception:
+                an = {}
+            if not an.get('erinnern', True): continue
+            betreff, text = mail_rate(k, len(liste))
+            try:
+                sende(k['email'], betreff, text)
+            except Exception as e:
+                log('erinnerung', type(e).__name__); continue
+            for fid, termin in liste: v.execute('UPDATE fall SET rate_erinnert=? WHERE id=?', (termin, fid))
             v.commit(); verschickt += 1
     return verschickt
 
@@ -920,7 +974,7 @@ class Dienst(BaseHTTPRequestHandler):
         for z in v.execute('SELECT id, fall_id, art, datum, titel, von, an, betrag, az, frist, konto, zweck, erledigt, rechnung, haupt, bezug, bezug_datum, beleg, zu_brief FROM ereignis WHERE konto_id=? ORDER BY datum, id', (k['id'],)):
             ereignisse.setdefault(z['fall_id'], []).append(dict(z, erledigt=bool(z['erledigt'])))
         aus = []
-        for z in map(dict, v.execute('SELECT id, nr, titel, bereich, gegenueber, notiz, abgeschlossen, beteiligte, forderung, stufe, entwurf, schufa_stand, angelegt, pruefung FROM fall WHERE konto_id=? ORDER BY nr, id', (k['id'],))):
+        for z in map(dict, v.execute('SELECT id, nr, titel, bereich, gegenueber, notiz, abgeschlossen, beteiligte, forderung, stufe, entwurf, schufa_stand, angelegt, pruefung, rate_json FROM fall WHERE konto_id=? ORDER BY nr, id', (k['id'],))):
             try:
                 bet = json.loads(z['beteiligte'])
             except Exception:
@@ -934,6 +988,11 @@ class Dienst(BaseHTTPRequestHandler):
             except Exception:
                 pr = None
             z.pop('pruefung', None)
+            try:
+                rate = json.loads(z['rate_json']) if z.get('rate_json') else None
+            except Exception:
+                rate = None
+            z.pop('rate_json', None); z['rate'] = rate if isinstance(rate, dict) else None
             aus.append(dict(z, abgeschlossen=bool(z['abgeschlossen']), beteiligte=bet, entwurf=ent if isinstance(ent, dict) else {}, check=pr if isinstance(pr, dict) else None, briefe=briefe.get(z['id'], []),
                             eintraege=ereignisse.get(z['id'], []), dateien=dateien.get(z['id'], [])))
         return aus
@@ -947,6 +1006,14 @@ class Dienst(BaseHTTPRequestHandler):
             if not name and not az: continue
             aus.append({'rolle': b.get('rolle') if b.get('rolle') in ROLLEN else 'Sonstige', 'name': name, 'az': az})
         return aus
+
+    @staticmethod
+    def rate(roh):
+        """Ratenplan eines Falls: Betrag je Monat in Cent und der Tag der ersten Rate. Leer, wenn er entfällt oder nicht stimmt."""
+        if not isinstance(roh, dict): return ''
+        betrag, ab = Dienst.cent(roh.get('betrag')), roh.get('ab')
+        if not betrag or not isinstance(ab, str) or not ISO_RE.match(ab): return ''
+        return json.dumps({'betrag': betrag, 'ab': ab})
 
     @staticmethod
     def pruefung(roh):
@@ -1140,6 +1207,7 @@ class Dienst(BaseHTTPRequestHandler):
                 if 'beteiligte' in d: v.execute('UPDATE fall SET beteiligte=? WHERE id=?', (json.dumps(self.beteiligte(d['beteiligte']), ensure_ascii=False), fall['id']))
                 if 'forderung' in d: v.execute('UPDATE fall SET forderung=? WHERE id=?', (self.cent(d['forderung']), fall['id']))
                 if 'check' in d: v.execute('UPDATE fall SET pruefung=? WHERE id=?', (self.pruefung(d['check']), fall['id']))
+                if 'rate' in d: v.execute("UPDATE fall SET rate_json=?, rate_erinnert='' WHERE id=?", (self.rate(d['rate']), fall['id']))
                 if 'stufe' in d: v.execute('UPDATE fall SET stufe=? WHERE id=?', (d['stufe'] if d['stufe'] in ('gericht', 'beendet') else '', fall['id']))
                 # Antwort, Frist und Versanddatum gehören zum jüngsten Brief des Falls.
                 z = v.execute('SELECT * FROM akte WHERE fall_id=? ORDER BY verschickt DESC, id DESC LIMIT 1', (fall['id'],)).fetchone()

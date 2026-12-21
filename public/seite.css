@@ -627,3 +627,47 @@ table.bank td{font-weight:600;padding:4px 0;word-break:break-word}
 .i-checks .kn{display:flex;gap:8px;flex:none;flex-wrap:wrap;justify-content:flex-end}
 @media (max-width:540px){.i-checks li{flex-wrap:wrap}.i-checks .kn{width:100%}}
 .faelle .pille{display:inline-block}
+/* Ganze Akte hochladen: Übersicht vor dem Anlegen */
+.stapel-zone{cursor:default;margin-top:10px}
+.stapel-zone.zieht{border-color:var(--knopf);background:var(--grau-bg)}
+.stapel-zone span{display:block;font-size:13px;color:var(--muted);margin:4px auto 10px;max-width:560px}
+.stapel-zone .knoepfe{justify-content:center}
+.stapel-zone small{display:block;margin-top:8px;font-size:12px;color:var(--muted)}
+label.knopf{cursor:pointer}
+.leise-knopf{color:var(--link,var(--knopf));text-decoration:underline;cursor:pointer}
+.stapel{display:flex;flex-direction:column;gap:10px;text-align:left}
+.st-titel{font-size:16px;color:var(--head)}
+.stapel>p{margin:0}
+.st-gruppe{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--paper)}
+.st-kopf{display:flex;gap:8px 14px;align-items:flex-end;flex-wrap:wrap;padding:10px 12px;background:var(--grau-bg);border-bottom:1px solid var(--line)}
+.st-kopf .f{flex:1 1 240px;max-width:380px}
+.st-kopf b{color:var(--head)}
+.st-anz{font-size:12.5px;color:var(--muted);padding-bottom:7px}
+.st-liste{list-style:none;margin:0;padding:0!important}
+.st-zeile{display:grid;grid-template-columns:22px 1fr auto;gap:4px 10px;align-items:start;padding:9px 12px;border-bottom:1px solid var(--line);font-size:13.5px}
+.st-zeile:last-child{border-bottom:0}
+.st-zeile.aus .st-was{opacity:.6}
+.st-n{padding-top:2px}
+.st-was{display:flex;flex-direction:column;gap:1px;min-width:0}
+.st-was b{color:var(--head)}
+.st-was small{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.st-was .st-hinweis{color:var(--ink);background:var(--gelb-bg);border-left:3px solid var(--gelb);padding:2px 6px;border-radius:3px;margin-top:3px;opacity:1}
+.st-kn{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:300px}
+.st-kn select{font:400 12.5px var(--body);height:28px;max-width:220px;border:1px solid var(--feld-rand);border-radius:6px;background:var(--feld);color:var(--ink)}
+.st-zeile .belegschau,.st-form{grid-column:1/-1}
+.st-form{border:2px solid var(--knopf);border-radius:8px;padding:10px 12px;margin-top:4px;display:flex;flex-direction:column;gap:8px}
+@media (max-width:640px){.st-zeile{grid-template-columns:22px 1fr}.st-kn{grid-column:2;justify-content:flex-start;max-width:none}}
+/* Zahlungen und Raten im Fall */
+.zahl-box{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:12px 0;display:flex;flex-direction:column;gap:10px;background:var(--paper)}
+.zahl-box>p{margin:0}
+.zahl-tab{width:100%;border-collapse:collapse;font-size:13px}
+.zahl-tab th,.zahl-tab td{text-align:left;padding:5px 10px 5px 0;border-bottom:1px solid var(--line)}
+.zahl-tab th{font-weight:600;color:var(--muted);font-size:12px}
+.zahl-tab tr:last-child td{border-bottom:0}
+.zahl-tab td:nth-child(2),.zahl-tab td:nth-child(4){white-space:nowrap}
+.rate-zeile{display:flex;gap:6px 12px;align-items:baseline;flex-wrap:wrap;font-size:13.5px}
+.rate-zeile b{color:var(--head)}.rate-zeile b.spaet{color:var(--rot)}
+.rate-zeile button{margin-left:auto}
+.rate-form{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.rate-form .f{flex:0 1 180px}
+@media (max-width:640px){.zahlen.drei{grid-template-columns:1fr}.zahl-tab th:nth-child(3),.zahl-tab td:nth-child(3){display:none}}
