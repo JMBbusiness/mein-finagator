@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein FinaGator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=5bb9f7d2ed">
+<link rel="stylesheet" href="/seite.css?v=6d407ae99b">
 </head>
 <body>
 <main>
@@ -127,7 +127,7 @@
         <li><b>Dieselbe Akte.</b> Inkasso-Fälle liegen neben den SCHUFA-Fällen in „Meine Akte“.</li>
       </ul>
       <p class="klein" id="i-zugang"></p></div>
-    <div class="aktionen"><a class="knopf zweit" href="/inkassohelp/#kosten">Nur die Kosten prüfen</a><a class="knopf" href="/inkassohelp/">INKASSO-Check starten</a></div>
+    <div class="aktionen"><a class="knopf zweit" href="/inkassohelp/#kosten">Nur die Kosten prüfen</a><a class="knopf" id="i-start" href="/inkassohelp/">INKASSO-Check starten</a></div>
   </section>
 </div>
 
@@ -283,6 +283,7 @@
 </main>
 <div id="druckblatt"></div>
 <script src="/kosten.js?v=1"></script>
+<script src="/inkasso-check.js?v=2"></script>
 <script>
 (function(){
   var a=null,v=null; try{a=localStorage.getItem('fn-anrede');v=localStorage.getItem('fn-ansicht');}catch(e){}
@@ -362,6 +363,13 @@
     $('b-akte-zeiger').hidden = !ich.briefpaket;
     $('i-text').textContent = an('{Du lädst|Sie laden} das Inkasso-Schreiben hoch oder {tippst|tippen} die Angaben ein und {beantwortest|beantworten} vier Fragen. Der Check zeigt, was jetzt zu tun ist, bis wann, und ob die Kosten im üblichen Rahmen liegen.');
     { const n = akte.filter(g => g.bereich === 'inkasso').length, alt = $('i-faelle'); if (alt) alt.remove();
+      { ['i-checks', 'i-checks-titel'].forEach(id => { const x = $(id); if (x) x.remove(); }); const mit = ich.mitglied ? akte.filter(g => checkErg(g)) : [];
+        if (mit.length){ const ul = el('ul', {klasse: 'i-checks', id: 'i-checks'}, ...mit.map(g => { const E = checkErg(g), bild = el('span', {klasse: 'bild'}); bild.innerHTML = window.InkassoCheck.ampelBild(E.farbe, 44);
+            const zu = el('button', {type: 'button', klasse: 'zweit', text: 'Zum Fall'}); zu.addEventListener('click', () => { fallOffen = g.id; fallAuf = ''; fallBrief = -1; location.hash = '#akte'; });
+            return el('li', {}, bild, el('div', {klasse: 'wer'}, el('b', {text: 'Fall ' + g.nr + ': ' + g.titel}), el('small', {text: E.name + ': ' + E.bedeutung + (g.check.am ? ' · Check vom ' + de(g.check.am) : '')})),
+              el('div', {klasse: 'kn'}, el('a', {klasse: 'knopf', href: '/inkassohelp/?fall=' + g.id, text: 'Ergebnis ansehen'}), zu)); }));
+          $('i-text').before(el('p', {klasse: 'klein', id: 'i-checks-titel', text: an('Diese Checks {hast du|haben Sie} schon gemacht. Das Ergebnis liegt beim Fall, {du musst|Sie müssen} nichts neu eingeben.')}), ul); }
+        $('i-start').textContent = mit.length ? 'Neuen Check starten' : 'INKASSO-Check starten'; $('i-start').className = mit.length ? 'knopf zweit' : 'knopf'; }
       if (ich.mitglied){ const p = el('p', {id: 'i-faelle'}, n ? (n === 1 ? 'Ein INKASSO-Fall liegt' : n + ' INKASSO-Fälle liegen') + ' in der Akte. ' : an('INKASSO-Fälle {führst du|führen Sie} schon jetzt in der Akte: Belege hochladen, Schritte ansehen, Briefe schreiben. '), el('a', {href: '#akte', text: 'Zu „Meine Akte“'})); $('i-text').after(p); } }
     $('i-zugang').textContent = ich.mitglied ? an('Als Mitglied {legst du|legen Sie} das Ergebnis des Checks als Fall in „Meine Akte“ und {schreibst|schreiben} die Briefe dort.')
       : an('Das „INKASSO-Briefpaket“ kostet einzeln 27 €. Als Mitglied {bekommst du|bekommen Sie} es zum „SCHUFA-Briefpaket“ dazu.');
@@ -624,6 +632,8 @@
     eig.forEach(x => { x.frist = x.frist || plusTage(x.d, 14); }); const gleich = eig.filter(x => x.d === l.d && !x.fertig); if (gleich.length > 1) l = gleich.slice().sort((a, b) => a.frist.localeCompare(b.frist))[0];
     l.frist = l.frist || plusTage(l.d, 14); l.antwort = l.fertig || f.eintraege.some(e => (e.art === 'eingang' || e.art === 'gericht') && e.datum > l.d); l.seit = tage(l.d, isoHeute()); l.ueber = !l.antwort && l.frist < isoHeute(); return l;
   }
+  // Ergebnis des INKASSO-Checks, der am Fall gespeichert ist: Ampel, Begründung und der eine passende Brief
+  const checkErg = f => f.bereich === 'inkasso' && f.check && window.InkassoCheck ? window.InkassoCheck.ergebnis(f.check) : null;
   function stand(f){
     const v = f.briefe[f.briefe.length - 1], heute = isoHeute();
     if (f.abgeschlossen || (v && v.ergebnis === 'erledigt')) return {gruppe:'erledigt', farbe:'gruen', kurz:'Erledigt', schritt:'Nichts mehr zu tun', zusatz: f.bereich === 'schufa' ? 'in der nächsten Datenkopie prüfen' : '', tipp: f.bereich === 'schufa' ? an('Der Fall ist abgeschlossen. {Prüfe|Prüfen Sie} in der nächsten Datenkopie, ob wirklich alles geändert oder gelöscht ist.') : 'Der Fall ist abgeschlossen. Die Unterlagen bleiben in der Akte.'};
@@ -640,6 +650,10 @@
     if (gerichtlich) return {gruppe:'handeln', farbe:'rot', kurz:'Gericht oder Vollstreckung', anwalt:true, ueber: false, schritt:'Anwaltlichen Rat einholen',
       frage: lg && !lg.erledigt && /erledigt|eingestellt|zur(ü|ue)ckgenommen|r(ü|ue)cknahme|aufgehoben|beendet/i.test((lg.titel || '') + ' ' + (lg.zweck || '')) ? lg : null,
       zusatz: nah ? 'Frist oder Termin: ' + de(nah.frist) : '', tipp: an('An diesem Fall ist ein Gericht oder ein Gerichtsvollzieher beteiligt. Dort laufen kurze gesetzliche Fristen, und es kommt auf den Einzelfall an. Den können und dürfen wir nicht prüfen. Bitte {wende dich|wenden Sie sich} jetzt an eine Anwältin, einen Anwalt oder eine Schuldnerberatungsstelle. Die ganze Akte {kannst du|können Sie} dafür als PDF mitgeben.')};
+    { const E = checkErg(f);
+      if (E && E.brief && !f.briefe.length && !f.eintraege.some(e => e.art === 'ausgang')){ const rest = nah ? tage(heute, nah.frist) : null;
+        return {gruppe:'handeln', farbe: E.farbe, kurz:'Check: ' + E.name, brief:true, check:true, ueber: rest !== null && rest < 0, schritt:'Brief senden', zusatz: nah ? (rest < 0 ? 'Frist war am ' : 'am besten vor dem ') + de(nah.frist) : '',
+          tipp: an('{Schick|Schicken Sie} jetzt den Brief „' + E.brief.titel + '“. Er ist mit {deinen|Ihren} Angaben aus dem Check ausgefüllt.') + (nah ? ' Im Schreiben vom ' + de(nah.datum) + ' ist der ' + de(nah.frist) + ' als Frist genannt' + (rest < 0 ? ', dieser Tag ist vorbei.' : '.') : '') + an(' Nach dem Versand {legst du|legen Sie} den Brief zum Fall, dann läuft die Frist für die Antwort.')}; } }
     if (nah){ const rest = tage(heute, nah.frist), wo = 'Im Schreiben vom ' + de(nah.datum) + (nah.von ? ' (' + nah.von + ')' : '') + ' ist der ' + de(nah.frist) + ' als Frist oder Termin genannt.';
       if (rest < 0) return {gruppe:'handeln', farbe:'rot', kurz:'Frist abgelaufen', ueber:true, schritt:'Schreiben prüfen', zusatz:'Frist war am ' + de(nah.frist), tipp: wo + an(' Dieser Tag ist vorbei. Ist die Sache erledigt, {markiere|markieren Sie} den Eintrag im Verlauf als erledigt.')};
       return {gruppe:'handeln', farbe: rest <= 7 ? 'gelb' : 'grau', kurz: rest === 0 ? 'Frist endet heute' : rest === 1 ? 'Frist endet morgen' : 'Frist in ' + rest + ' Tagen', schritt:'Auf das Schreiben reagieren', zusatz:'bis ' + de(nah.frist), tipp: wo + ' Was verlangt wird, steht im Schreiben. Ist die Sache erledigt, den Eintrag im Verlauf als erledigt markieren.'}; }
@@ -868,6 +882,35 @@
       'Um die Sache abzuschließen, schlage ich Ihnen folgenden Vergleich vor: Ich zahle insgesamt ' + eur(w.summe) + ' in monatlichen Raten von ' + eur(w.rate) + ', die erste Rate am ' + tagDe(w.beginn) + ', die weiteren jeweils einen Monat später. Mit der letzten Rate sind alle Ansprüche aus dieser Sache einschließlich Zinsen und Kosten abgegolten.',
       'Solange ich die Raten zahle, berechnen Sie keine weiteren Zinsen und Kosten und leiten keine gerichtlichen Schritte ein. Kosten für diese Vereinbarung übernehme ich nicht; auf solche Kosten müssten Sie mich vorher in Textform hinweisen (§ 13a Abs. 3 RDG). Bitte stimmen Sie dem Vorschlag schriftlich zu.'].concat(schluss))});
     aus.push(akBrief); if (f.eintraege.some(e => e.art === 'gericht')) aus.push(svBrief);
+    // Brief aus dem INKASSO-Check: derselbe Brief wie sonst, aber vorbelegt mit dem Ergebnis des Checks und um dessen Punkte ergänzt
+    { const E = checkErg(f), cb = E ? E.brief : null;
+      if (cb){ const c = f.check.f, lz = zahlungen[zahlungen.length - 1], zuletzt = gef ? ', zuletzt ' + euro(gef.betrag) + ' laut Schreiben vom ' + de(gef.datum) : '';
+        const nimm = kurz => { const n = aus.findIndex(x => x.kurz === kurz); return n < 0 ? null : aus.splice(n, 1)[0]; }, setze = (L, id, wert) => { const x = (L.bausteine || []).find(y => y.id === id); if (x) x.an = wert; };
+        let L = null; const vor = [], nach = [];
+        if (cb.art === 'bestreiten' || cb.art === 'hoehe'){ L = nimm('Forderungsaufstellung und Nachweise verlangen'); if (L){ setze(L, 'b_bestreiten', cb.art === 'bestreiten'); setze(L, 'b_auskunft', true);
+            if (cb.art === 'hoehe'){ L.bausteine = L.bausteine.filter(x => x.id !== 'b_bestreiten'); vor.push({id: 'b_hoehe', titel: 'Die Höhe der Forderung bestreiten', an: true}); } } }
+        else if (cb.art === 'kosten'){ L = nimm('Inkassokosten beanstanden'); if (L){ setze(L, 'b_auskunft', true);
+            const w = {haupt: c.haupt || c.gesamt, gesamt: c.haupt ? c.gesamt : 0, gebuehr: c.gebuehr, auslagen: c.auslagen, ust: c.ust, mahn: c.mahn, konto: c.konto, auskunft: c.auskunft, einigung: c.einigung, anwalt: c.anwalt};
+            L.felder.forEach(x => { if (x.id in w) x.wert = w[x.id] ? centEin(w[x.id]) : ''; else if (x.id === 'mahnanz') x.wert = String(c.mahnAnz || 1); else if (x.id === 'lage') x.wert = cb.lage; }); } }
+        else if (cb.art === 'bezahlt') L = {toene: 'bestimmt', bausteine: [{id: 'b_auskunft', titel: 'Auskunft und Datenkopie nach Art. 15 DSGVO verlangen', an: true}],
+          felder: [{id: 'zdatum', titel: 'Gezahlt am', typ: 'date', wert: lz ? lz.datum : ''}, {id: 'zbetrag', titel: 'Gezahlter Betrag in €', wert: lz ? centEin(lz.betrag) : ''}],
+          teile: w => blatt('Die Forderung ist bezahlt', ['Sie machen gegen mich eine Forderung geltend' + zuletzt + '. Diese Forderung ist bezahlt: Am ' + tagDe(w.zdatum) + ' habe ich ' + eur(w.zbetrag) + ' gezahlt. Die Forderung ist damit erloschen (§ 362 Abs. 1 BGB). Den Zahlungsbeleg füge ich in Kopie bei.',
+            (w.ton === 'sachlich' ? 'Ich bitte Sie, mir bis zum ' : 'Ich fordere Sie auf, mir bis zum ') + bis + ' schriftlich zu bestätigen, dass die Forderung erledigt ist und Sie die Sache nicht weiterverfolgen. Haben Sie die Forderung an Auskunfteien gemeldet, melden Sie dort auch die Erledigung (Art. 5 Abs. 1 Buchstabe d, Art. 16 DSGVO).',
+            ...(w.b_auskunft ? ['Außerdem verlange ich Auskunft nach Art. 15 DSGVO über alle Daten, die Sie zu meiner Person verarbeiten, über ihre Herkunft und über alle Empfänger, insbesondere Auskunfteien, sowie eine Kopie dieser Daten (Art. 15 Abs. 3 DSGVO). Die Frist dafür beträgt einen Monat ab Zugang dieses Schreibens (Art. 12 Abs. 3 DSGVO).'] : []),
+            w.ton === 'scharf' ? 'Verfolgen Sie die Forderung trotz Zahlung weiter, wende ich mich an die zuständige Aufsichtsbehörde und lasse mich anwaltlich beraten.' : 'Vielen Dank für Ihre Bestätigung.'])};
+        if (L){ if (cb.kosten && cb.art !== 'kosten') nach.push({id: 'b_kosten', titel: 'Auch die Höhe der Kosten beanstanden (Kostenprüfer)', an: true});
+          if (cb.verzug) nach.push({id: 'b_verzug', titel: 'Nachweis verlangen, wann und wodurch Verzug eingetreten sein soll', an: true});
+          if (cb.verj) nach.push({id: 'b_verj', titel: 'Einrede der Verjährung erheben', an: true});
+          const basis = L.teile; L.bausteine = [...vor, ...(L.bausteine || []), ...nach];
+          L.teile = w => { const b = basis(w), z = [], bitte = w.ton === 'sachlich';
+            if (w.b_kosten && E.kosten){ const pk = fnKosten.absaetze(E.kosten, w.ton, true); if (pk.length) z.push('Vorsorglich beanstande ich auch die Höhe der verlangten Kosten:', ...pk); }
+            if (w.b_verzug) z.push('Eine Mahnung des Gläubigers habe ich nach meiner Kenntnis nicht erhalten. Inkassokosten schulde ich nur, wenn ich in Verzug war (§§ 280, 286 BGB). ' + (bitte ? 'Bitte weisen Sie mir nach' : 'Weisen Sie mir nach') + ', wann und wodurch ich in Verzug geraten sein soll, und legen Sie Rechnung und Mahnungen in Kopie vor.');
+            if (w.b_verj) z.push('Die Forderung stammt nach den mir vorliegenden Angaben aus dem Jahr ' + cb.jahr + '. Ich erhebe die Einrede der Verjährung (§ 214 Abs. 1 BGB).');
+            if (w.b_hoehe) b.splice(5, 0, 'die von Ihnen geltend gemachte Forderung' + (gef ? ' über ' + euro(gef.betrag) + ' aus Ihrem Schreiben vom ' + de(gef.datum) : '') + ' bestreite ich der Höhe nach. Das gilt insbesondere für Zinsen, Gebühren und Kosten.');
+            b.splice(b.length - 3, 0, ...z); return b; };
+          L.kurz = cb.titel; L.knopf = 'Brief öffnen'; L.ausCheck = true;
+          L.hinweis = an('Der Brief ist aus {deinen|Ihren} Angaben im Check gebaut. {Prüfe|Prüfen Sie} bitte, ob jeder Satz zutrifft, und {wähle|wählen Sie} ab, was nicht passt.') + (L.hinweis ? ' ' + L.hinweis : an(' Ob die Forderung besteht und welche Kosten geschuldet sind, können und dürfen wir nicht beurteilen.'));
+          aus.splice(f.briefe.length ? Math.min(1, aus.length) : 0, 0, L); } } }
     return aus;
   }
   function folgebriefe(f){
@@ -1221,6 +1264,15 @@
     // Nächster Schritt: Folgebriefe, oder bei Gericht und Vollstreckung der Verweis auf anwaltlichen Rat
     const folge = s.anwalt ? [] : s.wege ? inkassoBriefe(f, s) : folgebriefe(f), kn = el('div', {klasse: 'knoepfe'}), mehrKn = el('div', {klasse: 'knoepfe'}), folgeKn = [], schau = el('div', {klasse: 'folge', hidden: ''});
     const mehr = el('details', {klasse: 'mehr-briefe'}, el('summary', {text: f.bereich === 'inkasso' ? 'Brief an die Gegenseite schreiben' : 'Weitere Briefe'}), mehrKn), det = el('details', {klasse: 'einzel'}, el('summary', {text: 'Einzelheiten: Beteiligte, Nummern, Beträge, Belege'}));
+    { const E = checkErg(f), zumCheck = '/inkassohelp/?fall=' + f.id;
+      if (E){ const bild = el('span', {klasse: 'bild'}); bild.innerHTML = window.InkassoCheck.ampelBild(E.farbe, s.check ? 78 : 44);
+        const kopf = 'Ergebnis ' + an('{deines|Ihres}') + ' Checks' + (f.check.am ? ' vom ' + de(f.check.am) : '') + ': ' + E.name;
+        inh.append(el('div', {klasse: 'check-erg', id: 'check-erg'}, bild, el('div', {}, el('b', {text: kopf}),
+          el('p', {text: an(E.name + ' heißt: ' + E.bedeutung + '.' + (E.weil ? ' ' + E.name + ', weil ' + E.weil + '.' : ''))}),
+          s.check ? el('ul', {}, ...E.karten.map(x => el('li', {}, el('b', {text: x.thema + ': '}), an(x.z)))) : null,
+          el('a', {klasse: 'leise', href: zumCheck, text: 'Check ansehen oder Angaben ändern'})))); }
+      else if (f.bereich === 'inkasso' && !f.abgeschlossen && !s.anwalt && !s.wege && !f.briefe.length && f.eintraege.some(e => e.art === 'eingang'))
+        inh.append(el('p', {klasse: 'klein check-fehlt', id: 'check-fehlt'}, an('Zu diesem Fall gibt es noch keinen Check. Die Angaben aus dem Fall werden übernommen, {du beantwortest|Sie beantworten} nur noch vier Fragen. '), el('a', {href: zumCheck, text: 'INKASSO-Check zu diesem Fall machen'}))); }
     inh.append(el('div', {klasse: 'naechster wasjetzt ' + s.farbe}, el('b', {text: 'Was jetzt?'}), el('p', {text: s.tipp}), kn), schau);
     const zeige = i => { fallBrief = fallBrief === i ? -1 : i; folgeKn.forEach((b, j) => b.setAttribute('aria-expanded', String(j === fallBrief))); schau.textContent = ''; schau.hidden = fallBrief < 0; if (fallBrief < 0) return;
       let fb = folge[fallBrief]; const werte = {}, eingaben = el('div', {klasse: 'zeile-f'}); (fb.felder || []).forEach(x => { werte[x.id] = x.wert || ''; }); werte.ton = fb.toene || ''; (fb.bausteine || []).forEach(x => { werte[x.id] = !!x.an; });
@@ -1251,7 +1303,7 @@
         el('span', {klasse: 'klein', text: an('Alle drei Fassungen verlangen dasselbe. {Du entscheidest|Sie entscheiden}, wie deutlich.')})) : null;
       const bauW = (fb.bausteine || []).length ? el('fieldset', {klasse: 'bausteine'}, el('legend', {text: fb.bausteinTitel || an('Textbausteine: Was soll in {deinen|Ihren} Brief?')}), ...fb.bausteine.map(x => { const h = el('input', {type: 'checkbox', id: 'fo-' + x.id}); h.checked = !!x.an;
         h.addEventListener('change', () => { werte[x.id] = h.checked; const neu = blattAus(text()); bl.replaceWith(neu); bl = neu; m.textContent = ''; }); return el('label', {klasse: 'haken klein', for: 'fo-' + x.id}, h, ' ' + x.titel); })) : null;
-      schau.append(el('span', {klasse: 'etikett', text: fb.kurz}), tonW, bauW, fb.hinweis ? el('p', {klasse: 'klein warnzeile', text: fb.hinweis}) : null, (fb.felder || []).length ? eingaben : null, entHinweis);
+      schau.append(...[el('span', {klasse: 'etikett', text: fb.kurz}), tonW, bauW, fb.hinweis ? el('p', {klasse: 'klein warnzeile', text: fb.hinweis}) : null, (fb.felder || []).length ? eingaben : null, entHinweis].filter(Boolean));
       const halter = el('div'); halter.append(bl); schau.append(halter, el('div', {klasse: 'knoepfe rechts'}, m, b0, b1, b2, b3)); zeigeBetrag(false); };
     folge.forEach((fb, i) => { const haupt = i === 0 && s.brief, b = el('button', {type: 'button', klasse: haupt ? 'gross' : 'zweit', text: fb.knopf, 'aria-expanded': 'false'}); b.addEventListener('click', () => { zeige(i); if (fallBrief >= 0) schau.scrollIntoView({block: 'nearest', behavior: 'smooth'}); }); folgeKn.push(b); if (!s.wege) (haupt ? kn : mehrKn).append(b); });
     mehr.hidden = !mehrKn.children.length;
@@ -1602,6 +1654,8 @@
     const c = await ruf('check'); check = c.ok && c.d.check ? c.d.check : null;
     { const w = await ruf('wissen'); wissen = w.ok && Array.isArray(w.d.themen) ? w.d.themen : []; }
     if (ich.mitglied){ const ak = await ruf('akte'); akte = ak.ok ? ak.d.faelle : []; if (akte.length === 1 && !fallOffen) fallOffen = akte[0].id; } else akte = [];
+    try { const m = Number(sessionStorage.getItem('fn-fall')), br = sessionStorage.getItem('fn-brief'); sessionStorage.removeItem('fn-fall'); sessionStorage.removeItem('fn-brief');
+      if (m && akte.some(g => g.id === m)){ fallOffen = m; fallAuf = ''; fallForm = false; akteFilter = 'alle'; akteBereich = ''; fallBrief = br ? 0 : -1; } } catch(e){}
     if (ich.admin){ const ku = await ruf('kunden', {aktion: 'liste'}); kunden = ku.ok ? ku.d.kunden : []; anfragen = ku.ok ? ku.d.tickets : []; wirkung = ku.ok ? (ku.d.wirkung || []) : []; } else { kunden = []; anfragen = []; wirkung = []; }
     if (!ich.vertretung){ const su = await ruf('support', {aktion: 'liste'}); meineTickets = su.ok ? su.d.tickets : []; if (su.ok) ich.freigabe_bis = su.d.freigabe_bis; } else meineTickets = [];
     fuelle(); ansicht(false);

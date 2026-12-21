@@ -125,7 +125,8 @@ def einrichten():
           UPDATE fall SET nr = (SELECT COALESCE(MAX(nr), 0) + 1 FROM fall WHERE konto_id = NEW.konto_id) WHERE id = NEW.id; END''')
         for z in v.execute('SELECT id, konto_id FROM fall WHERE nr IS NULL ORDER BY id').fetchall():
             v.execute('UPDATE fall SET nr = (SELECT COALESCE(MAX(nr), 0) + 1 FROM fall WHERE konto_id = ?) WHERE id = ?', (z['konto_id'], z['id']))
-        for name, art in (('beteiligte', "TEXT NOT NULL DEFAULT '[]'"), ('forderung', 'INTEGER'), ('stufe', "TEXT NOT NULL DEFAULT ''"), ('schufa_stand', 'INTEGER NOT NULL DEFAULT 0')):
+        for name, art in (('beteiligte', "TEXT NOT NULL DEFAULT '[]'"), ('forderung', 'INTEGER'), ('stufe', "TEXT NOT NULL DEFAULT ''"), ('schufa_stand', 'INTEGER NOT NULL DEFAULT 0'),
+                          ('pruefung', "TEXT NOT NULL DEFAULT ''")):   # Angaben aus dem INKASSO-Check, der zu diesem Fall gehört
             if name not in fs: v.execute('ALTER TABLE fall ADD COLUMN %s %s' % (name, art))
         # Fälle, die aus dem SCHUFA-Check übernommen wurden: Tag des Checks merken (ältere Fälle tragen ihn nur in der Notiz)
         for z in v.execute("SELECT id, notiz FROM fall WHERE schufa_stand=0 AND notiz LIKE 'Aus dem SCHUFA-Check vom %'").fetchall():
@@ -919,7 +920,7 @@ class Dienst(BaseHTTPRequestHandler):
         for z in v.execute('SELECT id, fall_id, art, datum, titel, von, an, betrag, az, frist, konto, zweck, erledigt, rechnung, haupt, bezug, bezug_datum, beleg, zu_brief FROM ereignis WHERE konto_id=? ORDER BY datum, id', (k['id'],)):
             ereignisse.setdefault(z['fall_id'], []).append(dict(z, erledigt=bool(z['erledigt'])))
         aus = []
-        for z in map(dict, v.execute('SELECT id, nr, titel, bereich, gegenueber, notiz, abgeschlossen, beteiligte, forderung, stufe, entwurf, schufa_stand, angelegt FROM fall WHERE konto_id=? ORDER BY nr, id', (k['id'],))):
+        for z in map(dict, v.execute('SELECT id, nr, titel, bereich, gegenueber, notiz, abgeschlossen, beteiligte, forderung, stufe, entwurf, schufa_stand, angelegt, pruefung FROM fall WHERE konto_id=? ORDER BY nr, id', (k['id'],))):
             try:
                 bet = json.loads(z['beteiligte'])
             except Exception:
@@ -928,7 +929,12 @@ class Dienst(BaseHTTPRequestHandler):
                 ent = json.loads(z['entwurf']) if z['entwurf'] else {}
             except Exception:
                 ent = {}
-            aus.append(dict(z, abgeschlossen=bool(z['abgeschlossen']), beteiligte=bet, entwurf=ent if isinstance(ent, dict) else {}, briefe=briefe.get(z['id'], []),
+            try:
+                pr = json.loads(z['pruefung']) if z.get('pruefung') else None
+            except Exception:
+                pr = None
+            z.pop('pruefung', None)
+            aus.append(dict(z, abgeschlossen=bool(z['abgeschlossen']), beteiligte=bet, entwurf=ent if isinstance(ent, dict) else {}, check=pr if isinstance(pr, dict) else None, briefe=briefe.get(z['id'], []),
                             eintraege=ereignisse.get(z['id'], []), dateien=dateien.get(z['id'], [])))
         return aus
 
@@ -941,6 +947,28 @@ class Dienst(BaseHTTPRequestHandler):
             if not name and not az: continue
             aus.append({'rolle': b.get('rolle') if b.get('rolle') in ROLLEN else 'Sonstige', 'name': name, 'az': az})
         return aus
+
+    @staticmethod
+    def pruefung(roh):
+        """Angaben eines INKASSO-Checks auf das Erlaubte kürzen: kurze Texte, Beträge in Cent, Daten, Antworten. Leer, wenn nichts Brauchbares kommt."""
+        if not isinstance(roh, dict) or not isinstance(roh.get('f'), dict) or not isinstance(roh.get('a'), dict): return ''
+        f, a, aus = roh['f'], roh['a'], {'f': {}, 'a': {}}
+        tag = lambda w: w if isinstance(w, str) and ISO_RE.match(w) else ''
+        for n in ('inkasso', 'glaeubiger', 'az'):
+            if isinstance(f.get(n), str) and f[n].strip(): aus['f'][n] = f[n].strip()[:200]
+        for n in ('datum', 'frist'):
+            if tag(f.get(n)): aus['f'][n] = f[n]
+        for n in ('gesamt', 'haupt', 'gebuehr', 'auslagen', 'ust', 'mahn', 'konto', 'auskunft', 'einigung', 'anwalt', 'zinsen'):
+            if Dienst.cent(f.get(n)) is not None: aus['f'][n] = f[n]
+        for n, von, bis in (('jahr', 1900, 2100), ('mahnAnz', 1, 20)):
+            if isinstance(f.get(n), int) and not isinstance(f.get(n), bool) and von <= f[n] <= bis: aus['f'][n] = f[n]
+        if f.get('erst') is True: aus['f']['erst'] = True
+        for n, erlaubt in (('kennen', ('ja', 'hoehe', 'nein', 'bezahlt')), ('titel', ('nein', 'mb', 'vb')), ('mahnung', ('ja', 'nein', 'unklar')), ('erstes', ('ja', 'nein'))):
+            if a.get(n) not in erlaubt: return ''
+            aus['a'][n] = a[n]
+        if roh.get('nur') is True: aus['nur'] = True   # nur der Kostenprüfer, ohne die vier Fragen
+        aus['am'] = tag(roh.get('am')) or time.strftime('%Y-%m-%d')
+        return json.dumps(aus, ensure_ascii=False)
 
     @staticmethod
     def cent(w):
@@ -994,6 +1022,7 @@ class Dienst(BaseHTTPRequestHandler):
             neu_id = v.execute('INSERT INTO fall(konto_id, titel, bereich, gegenueber, beteiligte, forderung, angelegt) VALUES(?,?,?,?,?,?,?)',
                                (k['id'], titel, d.get('bereich') if d.get('bereich') in ('schufa', 'inkasso') else 'inkasso', str(d.get('gegenueber', '')).strip()[:200],
                                 json.dumps(self.beteiligte(d.get('beteiligte')), ensure_ascii=False), self.cent(d.get('forderung')), int(time.time()))).lastrowid
+            if 'check' in d: v.execute('UPDATE fall SET pruefung=? WHERE id=?', (self.pruefung(d['check']), neu_id))
             if d.get('aus_check') is True and k['check_json']:
                 v.execute('UPDATE fall SET schufa_stand=? WHERE id=?', (k['check_stand'] or int(time.time()), neu_id))
         elif aktion == 'entwurf':
@@ -1110,6 +1139,7 @@ class Dienst(BaseHTTPRequestHandler):
                 if 'gegenueber' in d: v.execute('UPDATE fall SET gegenueber=? WHERE id=?', (str(d['gegenueber']).strip()[:200], fall['id']))
                 if 'beteiligte' in d: v.execute('UPDATE fall SET beteiligte=? WHERE id=?', (json.dumps(self.beteiligte(d['beteiligte']), ensure_ascii=False), fall['id']))
                 if 'forderung' in d: v.execute('UPDATE fall SET forderung=? WHERE id=?', (self.cent(d['forderung']), fall['id']))
+                if 'check' in d: v.execute('UPDATE fall SET pruefung=? WHERE id=?', (self.pruefung(d['check']), fall['id']))
                 if 'stufe' in d: v.execute('UPDATE fall SET stufe=? WHERE id=?', (d['stufe'] if d['stufe'] in ('gericht', 'beendet') else '', fall['id']))
                 # Antwort, Frist und Versanddatum gehören zum jüngsten Brief des Falls.
                 z = v.execute('SELECT * FROM akte WHERE fall_id=? ORDER BY verschickt DESC, id DESC LIMIT 1', (fall['id'],)).fetchone()
