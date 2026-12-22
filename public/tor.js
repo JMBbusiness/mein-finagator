@@ -18,20 +18,20 @@ window.fnTor = function(wo, o){
     if (o.zurueck) $('zurueck').addEventListener('click', o.zurueck.tun);
     texte();
   }
-  // Bis zum Absenden steht die Anrede nicht fest: Dieses Formular spricht immer per Sie an.
+  // Vor der Wahl von „Du“ oder „Sie“ steht die Anrede nicht fest: Die Texte im Formular sprechen deshalb niemanden direkt an.
   const sie = s => s.replace(/\{([^|{}]*)\|([^|{}]*)\}/g, '$2');
   function texte(){
-    wo.querySelector('h2').textContent = sie('Wohin geht {dein|Ihr} Ergebnis?');
-    $('text').textContent = sie('{Du bekommst|Sie bekommen} einen Link per E-Mail. Damit {öffnest du dein|öffnen Sie Ihr} Ergebnis. Das ist kostenlos.');
-    $('tipps-text').textContent = sie('Senden Sie mir auch Tipps zu SCHUFA und INKASSO per E-Mail. Abmelden geht jederzeit. (freiwillig)');
-    $('klein').textContent = ''; $('klein').append(sie('Damit der Link funktioniert, speichern wir {deine|Ihre} Angaben und das Ergebnis 30 Tage. Mehr dazu unter '));
+    wo.querySelector('h2').textContent = 'Wohin geht das Ergebnis?';
+    $('text').textContent = 'Der Link zum Ergebnis kommt per E-Mail. Das ist kostenlos.';
+    $('tipps-text').textContent = 'Ich möchte auch Tipps zu SCHUFA und INKASSO per E-Mail bekommen. Abmelden geht jederzeit. (freiwillig)';
+    $('klein').textContent = ''; $('klein').append('Damit der Link funktioniert, speichern wir die Angaben und das Ergebnis 30 Tage. Mehr dazu unter ');
     const l = neu('a', '', 'Datenschutz'); l.href = '/datenschutz.html'; $('klein').append(l, '.');
     if (o.zurueck) $('zurueck').textContent = sie(o.zurueck.text); $('los').textContent = 'Ergebnis per E-Mail schicken';
   }
-  const fehler = t => { $('fehler').textContent = sie(t); };
+  const fehler = t => { $('fehler').textContent = wahl ? an(t) : sie(t); };
   async function senden(){
     if (laeuft) return; const vor = $('vor').value.trim(), nach = $('nach').value.trim(), mail = $('mail').value.trim();
-    if (!wahl) return fehler('{Wähl|Wählen Sie} bitte „Du“ oder „Sie“.');
+    if (!wahl) return fehler('Bitte „Du“ oder „Sie“ auswählen.');
     if (!vor) return fehler('{Trag|Tragen Sie} bitte {deinen|Ihren} Vornamen ein.');
     if (wahl === 'sie' && !nach) return fehler('Für die Anrede per Sie tragen Sie bitte auch Ihren Nachnamen ein.');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) return fehler('{Trag|Tragen Sie} bitte eine gültige E-Mail-Adresse ein, zum Beispiel name@beispiel.de.');

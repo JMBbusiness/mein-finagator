@@ -578,7 +578,7 @@ if (typeof document !== 'undefined'){
     sichern(erg, briefe);
   }
   // Ohne Konto gibt es das Ergebnis nur über den Link aus der E-Mail
-  const torTitel = () => { $('r-titel').textContent = 'Das Ergebnis Ihrer Anfrage liegt vor'; $('r-text').textContent = ''; };
+  const torTitel = () => { $('r-titel').textContent = 'Das Ergebnis liegt nun vor'; $('r-text').textContent = ''; };
   const T = window.fnTor($('tor'), {art:'schufa', an, anrede: () => anrede, setzeAnrede(a){ anrede = a; merke.setz('fn-anrede', a); einstellen(); zeichne(); }, daten: () => ({eintraege: alsDaten(), kopie: iso(kopieDatum)}),
     gesendet(mail){ $('kalender').hidden = true; $('wege').hidden = true; $('r-titel').textContent = an('{Sieh|Sehen Sie} in {dein|Ihr} Postfach'); $('r-text').textContent = an('Der Link zu {deinem|Ihrem} Ergebnis ist unterwegs an ' + mail + '. Er gilt 30 Tage.'); zurBuehne(); },
     offen(){ $('wege').hidden = false; zeichne(); }});
