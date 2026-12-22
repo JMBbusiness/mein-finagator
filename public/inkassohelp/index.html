@@ -394,7 +394,7 @@ if (typeof document !== 'undefined'){
     Object.keys(antworten).forEach(n => delete antworten[n]); Object.assign(antworten, c.a || {}); einstellen();
   }
   let bestaetigt = false;
-  const torTitel = () => { schritt(an('{Dein|Ihr} Ergebnis ist fertig')); $('r-text').textContent = ''; };
+  const torTitel = () => { schritt(an('Das Ergebnis {deiner|Ihrer} Anfrage liegt vor')); $('r-text').textContent = ''; };
   const T = window.fnTor($('tor'), {art:'inkasso', an, anrede: () => anrede, setzeAnrede(a){ anrede = a; try { localStorage.setItem('fn-anrede', a); } catch(e){} einstellen(); torTitel(); }, daten: () => letzte,
     gesendet(mail){ schritt(an('{Sieh|Sehen Sie} in {dein|Ihr} Postfach')); $('r-text').textContent = an('Der Link zu {deinem|Ihrem} Ergebnis ist unterwegs an ' + mail + '. Er gilt 30 Tage.'); zurBuehne(); }, offen: torTitel,
     zurueck:{text:'Angaben ändern', tun(){ T.weg(); $('angaben').hidden = false; $('angaben').scrollIntoView({behavior:'smooth', block:'start'}); $('angaben').focus({preventScroll:true}); }}});
