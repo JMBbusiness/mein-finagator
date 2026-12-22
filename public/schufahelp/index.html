@@ -6,7 +6,7 @@
 <title>Fristenrechner: Wann wird mein SCHUFA-Eintrag gelöscht? · SchufaHelp</title>
 <meta name="description" content="Kostenloser Fristenrechner: Löschdatum für jeden SCHUFA-Eintrag berechnen. Datenkopie hochladen oder Eintrag selbst eingeben, Ergebnis als Ampel.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=e2cfc22b87">
+<link rel="stylesheet" href="/seite.css?v=0475b7ca88">
 <style>
 body:not([data-frei]) .gruppe-anrede{display:none}
 .check{display:flex;flex-direction:column;gap:16px}
@@ -30,22 +30,8 @@ body:not([data-frei]) .gruppe-anrede{display:none}
 .dateien li{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:6px;padding:5px 6px 5px 10px;font-size:13px}
 .dateien span{overflow-wrap:anywhere}
 .dateien button,.eintrag button{font-size:12px;padding:4px 10px;flex:none}
-.warten{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:6px;padding:10px 12px;background:var(--fuss)}
-.warten p{margin:0}
-.rad{width:28px;height:28px;flex:none;border-radius:50%;border:3px solid var(--line);border-top-color:var(--gold);animation:dreh 1s linear infinite}
-@keyframes dreh{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.rad{border-top-color:var(--line);border-style:dashed}}
 #lese-status{font-weight:600;font-size:13px}
 #lese-status:empty{display:none}
-/* Drei Wege */
-.wege{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-@media (max-width:760px){.wege{grid-template-columns:1fr}}
-.weg{border-top:3px solid var(--gold);padding:14px 16px;display:flex;flex-direction:column;gap:6px}
-.weg .stich{margin:0;font:700 10.5px var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--gelb)}
-.weg h2{border:0;padding:0;font-size:16px}
-.weg p{margin:0;font-size:13px}
-.weg button{margin-top:auto;align-self:flex-start}
-.weg[data-an="1"]{outline:2px solid var(--knopf);outline-offset:-2px}
 /* Selbst eingeben */
 .arten{display:flex;flex-direction:column;border:1px solid var(--feld-rand);border-radius:8px;overflow:hidden;background:var(--feld)}
 .arten label{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);font:400 13.5px/1.3 var(--body)!important;color:var(--ink)!important;cursor:pointer}
@@ -64,19 +50,8 @@ details.mehr{display:flex;flex-direction:column;gap:8px}
 .blatt{white-space:pre-wrap;font:400 13px/1.5 var(--body);border:1px solid var(--line);border-radius:6px;padding:12px 14px;background:var(--feld);margin:0;overflow-wrap:anywhere}
 /* Fristenkalender */
 #gruss{font-weight:600;color:var(--head)}
-.gesamt{display:flex;gap:16px;align-items:center}
-.gesamt p{margin:0;font-size:13.5px}
-.gesamt b{display:block;font-size:17px;color:var(--head);margin-bottom:2px}
 .tor{border-top:1px solid var(--line)}
 .alt{background:var(--gelb-bg);color:var(--gelb);border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);border-radius:8px;padding:9px 12px;font-size:12.5px;margin:0}
-.drei{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.drei>div{background:var(--paper);border:1px solid var(--line);border-top:4px solid var(--grau);border-radius:10px;padding:12px 14px}
-.drei b{display:block;font:800 28px/1.1 var(--body);font-variant-numeric:tabular-nums}
-.drei strong{display:block;font-size:13.5px;color:var(--head);margin-top:2px}
-.drei span{display:block;font-size:12px;color:var(--muted);margin-top:3px}
-.drei .rot{border-top-color:var(--rot)}.drei .rot b{color:var(--rot)}
-.drei .gelb{border-top-color:var(--gold)}.drei .gelb b{color:var(--gelb)}
-.drei .gruen{border-top-color:var(--gruen)}.drei .gruen b{color:var(--gruen)}
 h3.zw{font:700 15px var(--body);color:var(--head);margin:4px 0 0}
 .liste{list-style:none;margin:0;padding:0!important;display:flex;flex-direction:column;gap:12px}
 .eintrag{border:1px solid var(--line);border-left:5px solid var(--grau);border-radius:10px;font-size:13.5px;background:var(--paper);padding:14px 16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 1px 3px rgba(11,42,69,.06)}
@@ -115,7 +90,7 @@ section.abschluss .ab-r{display:flex;flex-direction:column;align-items:flex-end;
 section.abschluss #b-kauf{background:var(--gold);border-color:var(--gold);color:#0b2a45;font-size:15px;font-weight:800;padding:12px 20px;border-radius:8px}
 section.abschluss .preis{font-size:12px;color:var(--band-muted);margin:0;font-weight:400}
 section.abschluss .status{color:#fff}
-@media (max-width:560px){.drei{grid-template-columns:1fr}.drei>div{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center}.drei b{grid-row:span 2}.eintrag .re{align-items:flex-start;text-align:left;margin-left:0;width:100%}section.abschluss .ab-r{align-items:stretch;width:100%}section.abschluss .preis{text-align:center}}
+@media (max-width:560px){.eintrag .re{align-items:flex-start;text-align:left;margin-left:0;width:100%}section.abschluss .ab-r{align-items:stretch;width:100%}section.abschluss .preis{text-align:center}}
 .pruefen{font:600 11px var(--body);color:var(--gelb);background:var(--gelb-bg);border-radius:4px;padding:1px 7px;white-space:nowrap;margin-left:6px}
 .jn{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
 .jn:last-of-type{border-bottom:0}
@@ -135,31 +110,35 @@ section.abschluss .status{color:#fff}
 </head>
 <body>
 <main>
-<header class="kopf">
+<header class="kopf hell">
   <img src="/logo/schufahelp-emblem-dunkel.svg" alt="SchufaHelp, ein Projekt von FinaGator">
-  <div class="titel"><span class="marke">FinaGator · SchufaHelp</span><h1>Wann wird mein SCHUFA-Eintrag gelöscht?</h1></div>
+  <div class="titel"><span class="marke">FinaGator</span></div>
+  <a class="zum-anmelden" href="/#konto">Anmelden</a>
 </header>
-<p class="einleitung" data-t="Der kostenlose Fristenrechner. {Du wählst|Sie wählen}, wie {deine|Ihre} Einträge in den Rechner kommen, und {siehst|sehen} je Eintrag das Löschdatum und eine Ampel."></p>
-
 <p id="konto-leiste" hidden><span id="konto-wer"></span><a href="/#uebersicht">Zurück zu Mein Bereich</a><span class="status" id="konto-stand" role="status"></span></p>
 
+<div class="r-seite">
 <div class="check">
-<div class="wege" id="wege">
-  <section class="weg" id="weg-hoch"><p class="stich">Am genauesten</p><h2>Datenkopie hochladen</h2><p data-t="PDF oder Fotos {deiner|Ihrer} SCHUFA-Auskunft. Der Rechner liest alle Einträge aus und berechnet je Eintrag das Löschdatum."></p><button type="button" data-weg="hochladen">Auskunft hochladen</button></section>
-  <section class="weg" id="weg-hand"><p class="stich">Am schnellsten</p><h2>Eintrag selbst eingeben</h2><p data-t="{Du kennst deinen|Sie kennen Ihren} Eintrag? Art und Datum genügen. Das Löschdatum {siehst du|sehen Sie} sofort."></p><button type="button" data-weg="eingeben">Eintrag eingeben</button></section>
-  <section class="weg" id="weg-holen"><p class="stich">Noch keine Auskunft?</p><h2>Datenkopie anfordern</h2><p data-t="{Du bekommst|Sie bekommen} den fertigen Brief an die SCHUFA und den Weg zur Online-Bestellung. Die Datenkopie ist kostenlos."></p><button type="button" class="zweit" data-weg="holen">Brief erstellen</button></section>
+<div class="buehne" id="buehne">
+  <nav class="r-wahl" data-art="schufa" aria-label="Check auswählen"><a href="/schufahelp/" aria-current=page>SCHUFA</a><a href="/inkassohelp/">INKASSO</a></nav>
+  <button type="button" class="r-logo" id="r-logo" aria-hidden="true" tabindex="-1"></button>
+  <h2 class="r-titel" id="r-titel" tabindex="-1" aria-live="polite">Auskunft hinzufügen</h2>
+  <p class="r-text" id="r-text"></p>
+  <div id="r-ampel" hidden></div>
+  <div class="r-aktion" id="wege">
+    <button type="button" class="r-knopf" id="r-datei">Datei auswählen</button>
+    <div class="r-neben"><button type="button" data-weg="eingeben">Eintrag selbst eingeben</button><button type="button" data-weg="holen">Noch keine Auskunft?</button></div>
+  </div>
+  <div class="r-worum"><h1>Wann wird mein SCHUFA-Eintrag gelöscht?</h1><p data-t="Der kostenlose Fristenrechner zeigt {dir|Ihnen} je Eintrag das Löschdatum und eine Ampel. Hochladen ist am genauesten. {Kennst du deinen|Kennen Sie Ihren} Eintrag, genügen Art und Datum."></p></div>
 </div>
 
 <section id="hochladen" aria-labelledby="h-hoch" hidden tabindex="-1">
-  <h2 id="h-hoch">Auskunft hochladen</h2>
+  <h2 id="h-hoch" data-t="{Deine|Ihre} Auskunft"></h2>
   <div class="inhalt">
     <p data-t="{Lade deine|Laden Sie Ihre} Auskunft als PDF hoch oder je Seite ein Foto, höchstens 30 Seiten. {Mach|Machen Sie} die Fotos bitte gerade, scharf und ohne Schatten."></p>
     <ul class="dateien" id="dateien"></ul>
-    <label for="f-datei"><span id="t-datei">Datei oder Fotos auswählen</span>
-      <input id="f-datei" type="file" accept="image/*,application/pdf" multiple>
-    </label>
+    <input class="r-datei-weg" id="f-datei" type="file" accept="image/*,application/pdf" multiple tabindex="-1" aria-label="Datei oder Fotos auswählen">
     <label class="haken" for="f-ok"><input id="f-ok" type="checkbox"> Ich bin einverstanden, dass die Datei zum Auslesen an unseren Server und von dort an den KI-Dienst der Hetzner Online GmbH in Deutschland übertragen wird. Sie wird nur ausgelesen und danach nicht gespeichert.</label>
-    <div class="warten" id="warten" role="status" hidden><div class="rad" aria-hidden="true"></div><p><strong data-t="{Deine|Ihre} Auskunft wird ausgelesen."></strong><br><span id="warte-zeit">Das kann bei vielen Seiten ein bis zwei Minuten dauern.</span></p></div>
     <p id="lese-status" role="status" aria-live="polite"></p>
   </div>
   <div class="aktionen"><button type="button" id="b-lesen">Auskunft auslesen</button></div>
@@ -221,10 +200,9 @@ section.abschluss .status{color:#fff}
   <div class="inhalt">
     <p id="gruss" hidden></p>
     <p class="klein" id="weg-hinweis" hidden></p>
+    <p class="klein" id="lese-meld" role="status" hidden></p>
     <p class="klein" id="kopf-zeile"></p>
     <p class="alt" id="alt" hidden></p>
-    <div class="gesamt" id="gesamt" aria-live="polite"></div>
-    <div class="drei" id="drei" aria-label="Zusammenfassung"></div>
     <p class="klein" id="ohne-datum" hidden></p>
   </div>
   <div class="tor" id="tor" hidden>
@@ -297,11 +275,13 @@ section.abschluss .status{color:#fff}
 </section>
 
 </div>
+</div>
 <p class="fuss"><a href="/">Startseite</a><a href="/impressum.html">Impressum</a><a href="/datenschutz.html">Datenschutz</a><a href="/hinweise.html">Rechtliche Hinweise</a></p>
 
 
 </main>
-<script src="/kopf.js?v=2"></script>
+<script src="/kopf.js?v=3"></script>
+<script src="/rund.js?v=1"></script>
 <script>
 const STAND = '16.12.2026';   // Stand der Fristen-Tabelle im Projektdokument
 const TYPEN = {
@@ -432,11 +412,24 @@ if (typeof document !== 'undefined'){
   }));
   document.querySelectorAll('button[data-ansicht]').forEach(b => b.addEventListener('click', () => { ansicht = b.dataset.ansicht; merke.setz('fn-ansicht', ansicht); einstellen(); }));
 
-  // Drei Wege
+  let gewaehlt = [];
+  // Runder Einstieg: Hochladen über das Logo, die beiden anderen Wege darunter
+  const R = window.fnRund($('r-logo'), 'schufa');
+  const START = '{Deine|Ihre} SCHUFA-Datenkopie als PDF oder Fotos, auch mehrere nacheinander.';
+  let rechnet = false;
+  function buehne(){
+    if (rechnet) return;
+    const n = eintraege.length; document.querySelector('.r-seite').classList.toggle('r-fertig', n > 0);
+    $('r-datei').textContent = gewaehlt.length ? 'Weitere Datei hinzufügen' : n ? 'Neue Auskunft hochladen' : 'Datei auswählen'; document.querySelector('.r-seite').classList.toggle('r-mit-datei', gewaehlt.length > 0); $('r-datei').classList.toggle('zweit', !!(gewaehlt.length || n));
+    if (!n){ R.ampel([]); R.zeig('plus'); $('r-titel').textContent = 'Auskunft hinzufügen'; $('r-text').textContent = an(START); $('r-ampel').hidden = true; }
+  }
+  const oeffneDatei = () => { if (!rechnet) $('f-datei').click(); };
+  $('r-logo').addEventListener('click', () => { if (!eintraege.length) oeffneDatei(); }); $('r-datei').addEventListener('click', oeffneDatei);
+  const zurBuehne = () => { $('buehne').scrollIntoView({behavior:'smooth', block:'start'}); $('r-titel').focus({preventScroll:true}); };
   function weg(name, fokus){
-    ['hochladen','eingeben','holen'].forEach(n => { $(n).hidden = n!==name; });
-    document.querySelectorAll('.weg').forEach(s => { s.dataset.an = s.querySelector('button').dataset.weg===name ? '1' : '0'; });
-    if (name && fokus){ $(name).scrollIntoView({behavior:'smooth', block:'start'}); $(name).focus({preventScroll:true}); }
+    ['hochladen','eingeben','holen'].forEach(n => { $(n).hidden = n!==name || (n==='hochladen' && !gewaehlt.length); });
+    document.querySelectorAll('[data-weg]').forEach(b => { b.dataset.an = b.dataset.weg===name ? '1' : '0'; b.setAttribute('aria-expanded', String(b.dataset.weg===name)); });
+    if (name && fokus && !$(name).hidden){ $(name).scrollIntoView({behavior:'smooth', block: name==='hochladen' ? 'nearest' : 'start'}); $(name).focus({preventScroll:true}); }
   }
   document.querySelectorAll('button[data-weg]').forEach(b => b.addEventListener('click', () => weg(b.dataset.weg, true)));
   function holenBrief(){
@@ -513,17 +506,18 @@ if (typeof document !== 'undefined'){
       : ges==='gelb' ? (zahl.gelb===1 ? 'Bei einem Eintrag {kannst du|können Sie} mit einem Brief etwas erreichen.' : 'Bei ' + zahl.gelb + ' Einträgen {kannst du|können Sie} mit einem Brief etwas erreichen.')
       : ges==='gruen' ? 'Alle Fristen laufen noch. Der nächste Eintrag verschwindet am ' + zeig(naechster) + '.'
       : 'Für {deine|Ihre} Einträge gibt es noch kein Löschdatum.';
-    $('gesamt').innerHTML = ampel(ges, 104);
-    const gp = neu('p'); gp.append(neu('b', '', an(ges ? '{Deine|Ihre} Ampel steht auf ' + FARBEN[ges] + '.' : '{Deine|Ihre} Ampel ist aus.')), an(satz) + (gesperrt ? an(' Die Löschdaten je Eintrag {siehst du|sehen Sie} nach der Anmeldung.') : '')); $('gesamt').append(gp);
-    // Kopfzeile, Alter der Datenkopie, drei Zusammenfassungen
+    if (eintraege.length){ const n = eintraege.length;
+      R.zeig('figur'); R.ampel(['rot','gelb','gruen','grau'].flatMap(f => Array(zahl[f]).fill(f)));
+      $('r-titel').textContent = n===1 ? 'Ein Eintrag geprüft' : n + ' Einträge geprüft';
+      $('r-text').textContent = an(satz) + (gesperrt ? an(' Die Löschdaten je Eintrag {siehst du|sehen Sie} nach der Anmeldung.') : '');
+      $('r-ampel').textContent = ''; $('r-ampel').append(window.fnLampen(zahl, ['jetzt handeln', 'früher raus', 'läuft ab'])); $('r-ampel').hidden = false; }
+    buehne();
+    // Kopfzeile, Alter der Datenkopie, Hinweise
     const n = eintraege.length;
     $('kopf-zeile').textContent = (kopieDatum ? 'Datenkopie vom ' + zeig(kopieDatum) + ' · ' : '') + 'ausgewertet am ' + zeig(heute) + ' · ' + (n===1 ? 'ein Eintrag' : n + ' Einträge');
     const alter = kopieDatum ? Math.floor((heute - kopieDatum)/864e5) : 0, wochen = Math.floor(alter/7);
     $('alt').hidden = alter < 14;
     $('alt').textContent = an('{Deine|Ihre} Datenkopie ist ' + wochen + ' Wochen alt. Einträge, die seitdem dazugekommen sind, sieht dieser Check nicht. Für ein aktuelles Ergebnis {lad|laden Sie} eine neuere Datenkopie hoch.');
-    const drei = $('drei'); drei.textContent = '';
-    [['rot', 'Jetzt handeln', '{Du kannst|Sie können} die Löschung sofort verlangen'], ['gelb', 'Vorzeitig möglich', 'Früher raus mit einem Brief oder Antrag'], ['gruen', 'Läuft von selbst ab', 'Löschdatum steht fest, nur abwarten']].forEach(([f, titel, unter]) => {
-      const k = neu('div', f); k.append(neu('b', '', String(zahl[f])), neu('strong', '', titel), neu('span', '', an(unter))); drei.append(k); });
     $('ohne-datum').hidden = !zahl.grau;
     $('ohne-datum').textContent = an((zahl.grau===1 ? 'Ein Eintrag hat' : zahl.grau + ' Einträge haben') + ' noch kein Löschdatum. Was fehlt, steht beim Eintrag.');
     // Einträge, geordnet nach Dringlichkeit: rot, gold, grün, dann ohne Datum
@@ -624,7 +618,7 @@ if (typeof document !== 'undefined'){
     $('gruss').textContent = anrede==='du' ? 'Hallo ' + k.vorname + ', hier ist dein Fristencheck.' : 'Guten Tag ' + k.vorname + ' ' + k.nachname + ', hier ist Ihr Fristencheck.';
     $('gruss').hidden = false; document.body.dataset.frei = '1';
     $('konto-wer').textContent = 'Angemeldet: ' + k.email; $('konto-leiste').hidden = false; window.fnKopf(k, 'schufa');
-    if (k.mitglied){ const ak = await holen('akte'); meineFaelle = ak && Array.isArray(ak.faelle) ? ak.faelle : []; }
+    if (k.verwaltung){ const ak = await holen('akte'); meineFaelle = ak && Array.isArray(ak.faelle) ? ak.faelle : []; }
     const c = await holen('check'); const alt = c && c.check && Array.isArray(c.check.eintraege) ? c.check.eintraege.filter(e => TYPEN[e.typ]) : [];
     kopieDatum = c && c.check && typeof c.check.kopie === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(c.check.kopie) ? datum(c.check.kopie) : null;
     eintraege = alt.map(e => ({typ:e.typ, partner:e.partner, meldung:e.meldung ? datum(e.meldung) : null, stichtag:e.stichtag ? datum(e.stichtag) : null,
@@ -638,8 +632,7 @@ if (typeof document !== 'undefined'){
     ev.preventDefault();
     const a = ausFormular();
     if (!a.e){ $('f-fehler').textContent = an(a.fehler); return; }
-    $('f-fehler').textContent=''; eintraege.push(a.e); bearbeitet = null; $('formular').reset(); felder(); sofort(); zeichne();
-    $('kalender').scrollIntoView({behavior:'smooth', block:'start'}); $('kalender').focus({preventScroll:true});
+    $('f-fehler').textContent=''; eintraege.push(a.e); bearbeitet = null; $('formular').reset(); felder(); sofort(); weg(''); zeichne(); zurBuehne();
   });
   $('b-mail').addEventListener('click', () => {
     const vor = $('f-vorname').value.trim(), nach = $('f-nachname').value.trim(), v = $('f-mail').value.trim();
@@ -669,7 +662,6 @@ if (typeof document !== 'undefined'){
     return c.toDataURL('image/jpeg', 0.85).split(',')[1];
   }
   function alsBase64(datei){ return new Promise((ok, nein) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = nein; r.readAsDataURL(datei); }); }
-  let gewaehlt = [];
   function zeigeDateien(){
     const ul = $('dateien'); ul.textContent = '';
     gewaehlt.forEach((d, i) => {
@@ -679,11 +671,11 @@ if (typeof document !== 'undefined'){
       weg.addEventListener('click', () => { gewaehlt.splice(i, 1); zeigeDateien(); });
       li.append(name, weg); ul.append(li);
     });
-    $('t-datei').textContent = gewaehlt.length ? 'Weitere Datei oder weiteres Foto hinzufügen' : 'Datei oder Fotos auswählen';
+    buehne(); if (!gewaehlt.length) $('hochladen').hidden = true;
   }
   $('f-datei').addEventListener('change', () => {
     for (const d of $('f-datei').files){ if (!gewaehlt.some(x => x.name===d.name && x.size===d.size)) gewaehlt.push(d); }
-    $('f-datei').value = ''; $('lese-status').textContent = ''; zeigeDateien();
+    $('f-datei').value = ''; $('lese-status').textContent = ''; zeigeDateien(); if (gewaehlt.length) weg('hochladen', true);
   });
   $('b-lesen').addEventListener('click', async () => {
     const status = t => { $('lese-status').textContent = an(t); };
@@ -692,8 +684,10 @@ if (typeof document !== 'undefined'){
     if (wahl.length>30) return status('{Wähl|Wählen Sie} bitte höchstens 30 Dateien auf einmal.');
     if (!$('f-ok').checked) return status('{Setz|Setzen Sie} bitte zuerst das Häkchen zur Übertragung.');
     $('b-lesen').disabled = true; status('');
-    const beginn = Date.now(); $('warte-zeit').textContent = 'Das kann bei vielen Seiten ein bis zwei Minuten dauern.'; $('warten').hidden = false;
-    const uhr = setInterval(() => { $('warte-zeit').textContent = 'Seit ' + Math.round((Date.now()-beginn)/1000) + ' Sekunden. Das kann bei vielen Seiten ein bis zwei Minuten dauern.'; }, 1000);
+    // Nur das Logo mit der Sanduhr bleibt stehen, solange gelesen und gerechnet wird
+    const seite = document.querySelector('.r-seite'), schritt = t => { $('r-titel').textContent = t; }; let fertig = false;
+    rechnet = true; seite.classList.add('r-rechnet'); $('r-ampel').hidden = true; schritt('Auskunft lesen'); $('r-text').textContent = 'Das kann ein bis zwei Minuten dauern.'; R.laeuft(); window.scrollTo({top:0, behavior:'smooth'});
+    const uhren = [setTimeout(() => schritt('Einträge erkennen'), 15000), setTimeout(() => { $('r-text').textContent = an('Es dauert diesmal etwas länger. {Lass|Lassen Sie} die Seite bitte geöffnet.'); }, 120000)];
     try {
       const dateien = [];
       for (const d of wahl){
@@ -707,17 +701,19 @@ if (typeof document !== 'undefined'){
       const erg = await antwort.json().catch(() => ({}));
       if (!antwort.ok) throw new Error((erg.fehler || 'Die Erkennung hat nicht funktioniert.') + (erg.schritt ? ' [Stelle: ' + erg.schritt + (erg.art ? ', ' + erg.art : '') + ']' : ''));
       if (!erg.ist_schufa || !erg.eintraege.length) throw new Error('Darin war keine SCHUFA-Auskunft zu erkennen. {Versuch|Versuchen Sie} bitte ein anderes Foto oder {tipp|tippen Sie} die Einträge ein.');
+      uhren.forEach(clearTimeout); for (const t of ['Fristen berechnen', 'Ampel stellen']){ schritt(t); await new Promise(ok => setTimeout(ok, 1100)); }
       const neu = erg.eintraege.filter(e => TYPEN[e.typ]).map(e => {
         const x = {quelle:'upload', typ:e.typ, partner:e.partner, meldung: TYPEN[e.typ].t1 && e.meldung ? datum(e.meldung) : null, stichtag: TYPEN[e.typ].t2 && e.stichtag ? datum(e.stichtag) : null, notiz:e.unsicher ? e.notiz : ''};
         x.pruefen = e.unsicher || fehlt(x); return x;
       });
       const laufend = erg.eintraege.filter(e => e.typ==='laufend').length, unklar = erg.eintraege.filter(e => e.typ==='unbekannt').length;
       kopieDatum = erg.auskunft_datum ? datum(erg.auskunft_datum) : null; if (kopieDatum && kopieDatum > heute) kopieDatum = null;
-      eintraege = neu; if (!konto){ freigeschaltet = false; $('gruss').hidden = true; delete document.body.dataset.frei; } zeichne();
-      status((neu.length===1 ? 'Ein Eintrag' : neu.length + ' Einträge') + ' erkannt. {Vergleich|Vergleichen Sie} bitte jeden kurz mit {deiner|Ihrer} Auskunft.' + (laufend ? (laufend===1 ? ' Ein laufender Vertrag ohne Störung ist weggelassen' : ' ' + laufend + ' laufende Verträge ohne Störung sind weggelassen') + ', dafür läuft keine Frist.' : '') + (unklar ? (unklar===1 ? ' Ein Eintrag ließ sich nicht zuordnen.' : ' ' + unklar + ' Einträge ließen sich nicht zuordnen.') : ''));
-      gewaehlt = []; zeigeDateien(); $('kalender').scrollIntoView({behavior:'smooth', block:'start'});
+      eintraege = neu; if (!konto){ freigeschaltet = false; $('gruss').hidden = true; delete document.body.dataset.frei; } fertig = true;
+      $('lese-meld').textContent = an((neu.length===1 ? 'Ein Eintrag' : neu.length + ' Einträge') + ' erkannt. {Vergleich|Vergleichen Sie} bitte jeden kurz mit {deiner|Ihrer} Auskunft.' + (laufend ? (laufend===1 ? ' Ein laufender Vertrag ohne Störung ist weggelassen' : ' ' + laufend + ' laufende Verträge ohne Störung sind weggelassen') + ', dafür läuft keine Frist.' : '') + (unklar ? (unklar===1 ? ' Ein Eintrag ließ sich nicht zuordnen.' : ' ' + unklar + ' Einträge ließen sich nicht zuordnen.') : '')); $('lese-meld').hidden = false;
+      gewaehlt = []; zeigeDateien();
     } catch (f) { status(f.message || 'Die Erkennung hat nicht funktioniert.'); }
-    clearInterval(uhr); $('warten').hidden = true; $('b-lesen').disabled = false;
+    uhren.forEach(clearTimeout); rechnet = false; seite.classList.remove('r-rechnet'); $('b-lesen').disabled = false; zeichne();
+    if (fertig) zurBuehne(); else $('hochladen').scrollIntoView({behavior:'smooth', block:'center'});
   });
   if (anrede) { const r = $('a-' + anrede); if (r) r.checked = true; }
   einstellen(); felder(); zeichne(); anmeldungPruefen();

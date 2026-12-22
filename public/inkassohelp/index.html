@@ -6,7 +6,7 @@
 <title>INKASSO-Check: Ist die Forderung berechtigt, stimmen die Kosten? · InkassoHelp</title>
 <meta name="description" content="Kostenloser INKASSO-Check: Inkasso-Schreiben hochladen oder Angaben eintippen. Der Check zeigt, was zu tun ist, bis wann, und ob die Kosten im üblichen Rahmen liegen.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=e2cfc22b87">
+<link rel="stylesheet" href="/seite.css?v=0475b7ca88">
 <style>
 body:not([data-frei]) .gruppe-anrede{display:none}
 .check{display:flex;flex-direction:column;gap:16px}
@@ -30,22 +30,8 @@ body:not([data-frei]) .gruppe-anrede{display:none}
 .dateien li{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:6px;padding:5px 6px 5px 10px;font-size:13px}
 .dateien span{overflow-wrap:anywhere}
 .dateien button,.eintrag button{font-size:12px;padding:4px 10px;flex:none}
-.warten{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:6px;padding:10px 12px;background:var(--fuss)}
-.warten p{margin:0}
-.rad{width:28px;height:28px;flex:none;border-radius:50%;border:3px solid var(--line);border-top-color:var(--gold);animation:dreh 1s linear infinite}
-@keyframes dreh{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.rad{border-top-color:var(--line);border-style:dashed}}
 #lese-status{font-weight:600;font-size:13px}
 #lese-status:empty{display:none}
-/* Drei Wege */
-.wege{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-@media (max-width:760px){.wege{grid-template-columns:1fr}}
-.weg{border-top:3px solid var(--gold);padding:14px 16px;display:flex;flex-direction:column;gap:6px}
-.weg .stich{margin:0;font:700 10.5px var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--gelb)}
-.weg h2{border:0;padding:0;font-size:16px}
-.weg p{margin:0;font-size:13px}
-.weg button{margin-top:auto;align-self:flex-start}
-.weg[data-an="1"]{outline:2px solid var(--knopf);outline-offset:-2px}
 /* Selbst eingeben */
 .arten{display:flex;flex-direction:column;border:1px solid var(--feld-rand);border-radius:8px;overflow:hidden;background:var(--feld)}
 .arten label{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);font:400 13.5px/1.3 var(--body)!important;color:var(--ink)!important;cursor:pointer}
@@ -64,9 +50,6 @@ details.mehr{display:flex;flex-direction:column;gap:8px}
 .blatt{white-space:pre-wrap;font:400 13px/1.5 var(--body);border:1px solid var(--line);border-radius:6px;padding:12px 14px;background:var(--feld);margin:0;overflow-wrap:anywhere}
 /* Fristenkalender */
 #gruss{font-weight:600;color:var(--head)}
-.gesamt{display:flex;gap:16px;align-items:center}
-.gesamt p{margin:0;font-size:13.5px}
-.gesamt b{display:block;font-size:17px;color:var(--head);margin-bottom:2px}
 .tor{border-top:1px solid var(--line)}
 .liste{list-style:none;margin:0;padding:0!important;display:flex;flex-direction:column;gap:10px}
 .eintrag{border:1px solid var(--line);border-radius:10px;font-size:13.5px;overflow:hidden;background:var(--paper)}
@@ -118,7 +101,6 @@ ul.posten .pk{width:22px;height:22px;border-radius:50%;color:#fff;font:700 13px/
 ul.posten .pk{background:#5f6672}ul.posten .pk.rot{background:#b3261e}ul.posten .pk.gelb{background:#8a5a00}ul.posten .pk.gruen{background:#1f7a44}
 ul.posten .pz{font-variant-numeric:tabular-nums;color:var(--head);font-weight:600}
 /* Ergebnis: eine Ampel, ein nächster Schritt, darunter die Punkte */
-.gesamt .heisst{font-size:13.5px}
 .jetzt{border-radius:10px;padding:12px 14px;background:var(--grau-bg);display:flex;flex-direction:column;gap:6px}
 .jetzt.rot{background:var(--rot-bg)}.jetzt.gelb{background:var(--gelb-bg)}.jetzt.gruen{background:var(--gruen-bg)}
 .jetzt>b{font-size:15.5px;color:var(--head)}
@@ -155,14 +137,14 @@ ul.posten .pz{font-variant-numeric:tabular-nums;color:var(--head);font-weight:60
 </head>
 <body>
 <main>
-<header class="kopf">
+<header class="kopf hell">
   <img src="/logo/inkassohelp-emblem-dunkel.svg" alt="InkassoHelp, ein Projekt von FinaGator">
-  <div class="titel"><span class="marke">FinaGator · InkassoHelp</span><h1>Der INKASSO-Check</h1></div>
+  <div class="titel"><span class="marke">FinaGator</span></div>
+  <a class="zum-anmelden" href="/#konto">Anmelden</a>
 </header>
-<p class="einleitung" data-t="Post vom Inkassobüro oder von einer Kanzlei? Der kostenlose Check zeigt {dir|Ihnen}, was jetzt zu tun ist, bis wann, und ob die Kosten im üblichen Rahmen liegen. Der Kostenprüfer rechnet aus, wie viel zu viel verlangt wird."></p>
-
 <p id="konto-leiste" hidden><span id="konto-wer"></span><a href="/#inkasso">Zurück zu Mein Bereich</a></p>
 
+<div class="r-seite">
 <div class="check">
 <section id="vorhanden" aria-labelledby="h-vorh" hidden>
   <h2 id="h-vorh" data-t="{Deine|Ihre} Checks"></h2>
@@ -173,22 +155,26 @@ ul.posten .pz{font-variant-numeric:tabular-nums;color:var(--head);font-weight:60
 </section>
 <p class="zufall" id="zufall" hidden></p>
 <p class="etikett2" id="neu-titel" hidden>Neuen Check starten</p>
-<div class="wege" id="wege" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
-  <section class="weg"><p class="stich">Am genauesten</p><h2>Schreiben hochladen</h2><p data-t="PDF oder Foto des Inkasso-Schreibens. Der Check liest Absender, Aktenzeichen, Beträge und Frist aus. {Du prüfst|Sie prüfen} die Angaben danach kurz."></p><button type="button" data-weg="hochladen">Schreiben hochladen</button></section>
-  <section class="weg"><p class="stich">Ohne Hochladen</p><h2>Angaben selbst eintippen</h2><p data-t="{Du tippst|Sie tippen} die wichtigsten Angaben aus dem Schreiben ab: wer schreibt, für wen, welcher Betrag, welche Frist."></p><button type="button" data-weg="angaben">Angaben eintippen</button></section>
-  <section class="weg"><p class="stich">Kostenprüfer</p><h2>Nur die Kosten prüfen</h2><p data-t="{Du trägst|Sie tragen} nur die Beträge aus dem Schreiben ein und {siehst|sehen} sofort, was davon zu viel verlangt wird."></p><button type="button" data-weg="kosten">Kosten prüfen</button></section>
+<div class="buehne" id="buehne">
+  <nav class="r-wahl" data-art="inkasso" aria-label="Check auswählen"><a href="/schufahelp/">SCHUFA</a><a href="/inkassohelp/" aria-current=page>INKASSO</a></nav>
+  <button type="button" class="r-logo" id="r-logo" aria-hidden="true" tabindex="-1"></button>
+  <h2 class="r-titel" id="r-titel" tabindex="-1" aria-live="polite">Schreiben hinzufügen</h2>
+  <p class="r-text" id="r-text"></p>
+  <div id="r-ampel" hidden></div>
+  <div class="r-aktion" id="wege">
+    <button type="button" class="r-knopf" id="r-datei">Datei auswählen</button>
+    <div class="r-neben"><button type="button" data-weg="angaben">Angaben selbst eintippen</button><button type="button" data-weg="kosten">Nur die Kosten prüfen</button></div>
+  </div>
+  <div class="r-worum"><h1>Ist die Forderung berechtigt, stimmen die Kosten?</h1><p data-t="Post vom Inkassobüro oder von einer Kanzlei? Der kostenlose Check zeigt {dir|Ihnen}, was jetzt zu tun ist, bis wann, und ob die Kosten im üblichen Rahmen liegen."></p></div>
 </div>
 
 <section id="hochladen" aria-labelledby="h-hoch" hidden tabindex="-1">
-  <h2 id="h-hoch">Schreiben hochladen</h2>
+  <h2 id="h-hoch" data-t="{Dein|Ihr} Schreiben"></h2>
   <div class="inhalt">
     <p data-t="{Lade|Laden Sie} das Schreiben als PDF hoch oder je Seite ein Foto, höchstens 10 Seiten. Die Forderungsaufstellung auf der Rückseite gehört dazu."></p>
     <ul class="dateien" id="dateien"></ul>
-    <label for="f-datei"><span id="t-datei">Datei oder Fotos auswählen</span>
-      <input id="f-datei" type="file" accept="image/*,application/pdf" multiple>
-    </label>
+    <input class="r-datei-weg" id="f-datei" type="file" accept="image/*,application/pdf" multiple tabindex="-1" aria-label="Datei oder Fotos auswählen">
     <label class="haken" for="f-ok"><input id="f-ok" type="checkbox"> Ich bin einverstanden, dass die Datei zum Auslesen an unseren Server und von dort an den KI-Dienst der Hetzner Online GmbH in Deutschland übertragen wird. Sie wird nur ausgelesen und danach nicht gespeichert.</label>
-    <div class="warten" id="warten" role="status" hidden><div class="rad" aria-hidden="true"></div><p><strong data-t="{Dein|Ihr} Schreiben wird ausgelesen."></strong><br><span id="warte-zeit">Das dauert meist unter einer Minute.</span></p></div>
     <p id="lese-status" role="status" aria-live="polite"></p>
   </div>
   <div class="aktionen"><button type="button" id="b-lesen">Schreiben auslesen</button></div>
@@ -252,7 +238,6 @@ ul.posten .pz{font-variant-numeric:tabular-nums;color:var(--head);font-weight:60
 <section id="ergebnis" aria-labelledby="h-erg" hidden tabindex="-1">
   <h2 id="h-erg" data-t="{Dein|Ihr} Ergebnis"></h2>
   <div class="inhalt">
-    <div class="gesamt" id="gesamt" aria-live="polite"></div>
     <div class="jetzt" id="jetzt"></div>
     <h3 class="gefunden">Was der Check gefunden hat</h3>
     <ul class="punkte" id="liste"></ul>
@@ -261,9 +246,11 @@ ul.posten .pz{font-variant-numeric:tabular-nums;color:var(--head);font-weight:60
   </div>
 </section>
 </div>
+</div>
 <p class="fuss"><a href="/">Startseite</a><a href="/schufahelp/">SCHUFA-Check</a><a href="/impressum.html">Impressum</a><a href="/datenschutz.html">Datenschutz</a><a href="/hinweise.html">Rechtliche Hinweise</a></p>
 </main>
-<script src="/kopf.js?v=2"></script>
+<script src="/kopf.js?v=3"></script>
+<script src="/rund.js?v=1"></script>
 <script src="/kosten.js?v=1"></script>
 <script src="/inkasso-check.js?v=2"></script>
 <script>
@@ -297,16 +284,32 @@ if (typeof document !== 'undefined'){
       fs.append(liste); box.append(fs);
     });
   }
+  // Runder Einstieg: Hochladen über das Logo, danach dort die Sanduhr und zuletzt die Ampel
+  const R = window.fnRund($('r-logo'), 'inkasso'), seite = document.querySelector('.r-seite');
+  let gewaehlt = [], rechnet = false;
+  function buehne(){
+    if (rechnet) return; const da = !!letzte; seite.classList.toggle('r-fertig', da);
+    $('r-datei').textContent = gewaehlt.length ? 'Weitere Seite hinzufügen' : 'Datei auswählen'; document.querySelector('.r-seite').classList.toggle('r-mit-datei', gewaehlt.length > 0); $('r-datei').classList.toggle('zweit', !!gewaehlt.length);
+    $('wege').hidden = da || !!fallId;
+    if (!da){ R.ampel([]); R.zeig(fallId ? 'figur' : 'plus'); $('r-titel').textContent = fallId ? 'INKASSO-Check' : 'Schreiben hinzufügen'; $('r-text').textContent = an(fallId ? 'Es fehlen nur noch die vier Fragen unten.' : '{Dein|Ihr} Inkasso-Schreiben als PDF oder je Seite ein Foto.'); $('r-ampel').hidden = true; }
+  }
+  const oeffneDatei = () => { if (!rechnet && !letzte && !fallId) $('f-datei').click(); };
+  $('r-logo').addEventListener('click', oeffneDatei); $('r-datei').addEventListener('click', oeffneDatei);
+  const zurBuehne = () => { $('buehne').scrollIntoView({behavior:'smooth', block:'start'}); $('r-titel').focus({preventScroll:true}); };
+  const schritt = t => { $('r-titel').textContent = t; };
+  function sanduhr(titel, text){ rechnet = true; seite.classList.add('r-rechnet'); $('r-ampel').hidden = true; schritt(titel); $('r-text').textContent = text; R.laeuft(); window.scrollTo({top:0, behavior:'smooth'}); }
+  function sanduhrAus(){ rechnet = false; seite.classList.remove('r-rechnet'); buehne(); }
   function weg(name, fokus){
     if (name==='kosten' || name==='angaben'){ nurKosten = name==='kosten'; document.body.classList.toggle('nur-kosten', nurKosten);
       $('h-ang').textContent = nurKosten ? 'Kostenprüfer: die Beträge aus dem Schreiben' : 'Die Angaben aus dem Schreiben'; $('b-auswerten').textContent = nurKosten ? 'Kosten prüfen' : 'Check auswerten';
       if (nurKosten){ $('mehr-kosten').open = true; for (const [id, w] of [['titel','nein'],['mahnung','unklar'],['erstes','nein'],['kennen','ja']]) if (!antworten[id]) antworten[id] = w; einstellen(); }
       name = 'angaben'; }
-    $('hochladen').hidden = name!=='hochladen'; if (name==='angaben') $('angaben').hidden = false;
-    if (fokus){ $(name).scrollIntoView({behavior:'smooth', block:'start'}); $(name).focus({preventScroll:true}); }
+    document.querySelectorAll('[data-weg]').forEach(b => { b.dataset.an = b.dataset.weg===(name==='angaben' && nurKosten ? 'kosten' : name) ? '1' : '0'; });
+    $('hochladen').hidden = name!=='hochladen' || !gewaehlt.length; if (name==='angaben') $('angaben').hidden = false;
+    if (fokus && !$(name).hidden){ $(name).scrollIntoView({behavior:'smooth', block: name==='hochladen' ? 'nearest' : 'start'}); $(name).focus({preventScroll:true}); }
   }
   // Ein neuer Check beginnt leer, auch wenn vorher ein gespeicherter geöffnet war
-  function leeren(){ if (!fallId) return; fallId = 0; letzte = null; beleg = null; $('formular').reset(); Object.keys(antworten).forEach(n => delete antworten[n]); einstellen(); $('zufall').hidden = true; $('ergebnis').hidden = true; $('ang-hinweis').hidden = true; $('angaben').hidden = true; $('wege').hidden = false; $('neu-titel').hidden = $('vorhanden').hidden; }
+  function leeren(){ if (!fallId && !letzte) return; fallId = 0; letzte = null; beleg = null; $('formular').reset(); Object.keys(antworten).forEach(n => delete antworten[n]); einstellen(); $('zufall').hidden = true; $('ergebnis').hidden = true; $('ang-hinweis').hidden = true; $('angaben').hidden = true; nurKosten = false; document.body.classList.remove('nur-kosten'); weg(''); buehne(); $('neu-titel').hidden = $('vorhanden').hidden; }
   document.querySelectorAll('button[data-weg]').forEach(b => b.addEventListener('click', () => { leeren(); weg(b.dataset.weg, true); }));
 
   // Hochladen
@@ -316,13 +319,12 @@ if (typeof document !== 'undefined'){
     c.getContext('2d').drawImage(bild, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.85).split(',')[1];
   }
   const alsBase64 = datei => new Promise((ok, nein) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = nein; r.readAsDataURL(datei); });
-  let gewaehlt = [];
   function zeigeDateien(){
     const ul = $('dateien'); ul.textContent = '';
     gewaehlt.forEach((d, i) => { const li = neu('li'), weg = neu('button', 'zweit', 'Entfernen'); weg.type = 'button'; weg.setAttribute('aria-label', d.name + ' entfernen'); weg.addEventListener('click', () => { gewaehlt.splice(i, 1); zeigeDateien(); }); li.append(neu('span', '', d.name), weg); ul.append(li); });
-    $('t-datei').textContent = gewaehlt.length ? 'Weitere Seite hinzufügen' : 'Datei oder Fotos auswählen';
+    buehne(); if (!gewaehlt.length) $('hochladen').hidden = true;
   }
-  $('f-datei').addEventListener('change', () => { for (const d of $('f-datei').files){ if (!gewaehlt.some(x => x.name===d.name && x.size===d.size)) gewaehlt.push(d); } $('f-datei').value = ''; $('lese-status').textContent = ''; zeigeDateien(); });
+  $('f-datei').addEventListener('change', () => { for (const d of $('f-datei').files){ if (!gewaehlt.some(x => x.name===d.name && x.size===d.size)) gewaehlt.push(d); } $('f-datei').value = ''; $('lese-status').textContent = ''; zeigeDateien(); if (gewaehlt.length){ $('angaben').hidden = true; weg('hochladen', true); } });
   const iso = d => d ? d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0') : '';
   const feld = c => c == null ? '' : (c/100).toLocaleString('de-DE', {minimumFractionDigits:2, maximumFractionDigits:2, useGrouping:false});
   $('b-lesen').addEventListener('click', async () => {
@@ -330,8 +332,9 @@ if (typeof document !== 'undefined'){
     if (!wahl.length) return status('{Wähl|Wählen Sie} bitte zuerst eine Datei oder Fotos aus.');
     if (wahl.length>10) return status('{Wähl|Wählen Sie} bitte höchstens 10 Seiten.');
     if (!$('f-ok').checked) return status('{Setz|Setzen Sie} bitte zuerst das Häkchen zur Übertragung.');
-    $('b-lesen').disabled = true; status(''); const beginn = Date.now(); $('warten').hidden = false;
-    const uhr = setInterval(() => { $('warte-zeit').textContent = 'Seit ' + Math.round((Date.now()-beginn)/1000) + ' Sekunden. Das dauert meist unter einer Minute.'; }, 1000);
+    $('b-lesen').disabled = true; status('');
+    sanduhr('Schreiben lesen', 'Das dauert meist unter einer Minute.'); let fertig = false;
+    const uhren = [setTimeout(() => schritt('Forderung erkennen'), 8000), setTimeout(() => { $('r-text').textContent = an('Es dauert diesmal etwas länger. {Lass|Lassen Sie} die Seite bitte geöffnet.'); }, 60000)];
     try {
       const dateien = [];
       for (const d of wahl){
@@ -350,16 +353,17 @@ if (typeof document !== 'undefined'){
       beleg = wahl.length===1 && wahl[0].type==='application/pdf' ? {name:wahl[0].name, typ:'application/pdf', daten:dateien[0].daten} : null;
       if (b.art==='gericht'){ antworten.titel = /vollstreckungsbescheid|urteil/i.test(b.betreff || '') ? 'vb' : /mahnbescheid/i.test(b.betreff || '') ? 'mb' : antworten.titel; einstellen(); }
       $('ang-hinweis').textContent = an('Das hat der Check aus dem Schreiben gelesen. {Vergleich|Vergleichen Sie} die Angaben bitte kurz und {ergänze|ergänzen Sie}, was fehlt.' + (b.unsicher && b.notiz ? ' Unklar war: ' + b.notiz + '.' : '')); $('ang-hinweis').hidden = false;
-      gewaehlt = []; zeigeDateien(); $('hochladen').hidden = true; weg('angaben', true);
+      gewaehlt = []; zeigeDateien(); $('hochladen').hidden = true; fertig = true;
     } catch (f) { status(f.message || 'Das Auslesen hat nicht funktioniert.'); }
-    clearInterval(uhr); $('warten').hidden = true; $('b-lesen').disabled = false;
+    uhren.forEach(clearTimeout); sanduhrAus(); $('b-lesen').disabled = false;
+    if (fertig){ schritt('Schreiben gelesen'); $('r-text').textContent = an('{Vergleich|Vergleichen Sie} unten kurz die Angaben, dann folgt die Ampel.'); weg('angaben', true); } else $('hochladen').scrollIntoView({behavior:'smooth', block:'center'});
   });
 
   // Auswerten
   const isoHeute = () => iso(heute);
   $('formular').addEventListener('change', () => { $('f-fehler').textContent = ''; });
-  $('formular').addEventListener('submit', ev => {
-    ev.preventDefault(); const fehler = t => { $('f-fehler').textContent = an(t); };
+  $('formular').addEventListener('submit', async ev => {
+    ev.preventDefault(); if (rechnet) return; const fehler = t => { $('f-fehler').textContent = an(t); };
     const zahl = id => { const v = $(id).value.trim(); return v ? cent(v) : undefined; };
     const f = {inkasso:$('f-inkasso').value.trim(), glaeubiger:$('f-glaeubiger').value.trim(), az:$('f-az').value.trim(), datum:$('f-datum').value, frist:$('f-frist').value,
       gesamt:zahl('f-gesamt'), haupt:zahl('f-haupt'), gebuehr:zahl('f-gebuehr'), auslagen:zahl('f-auslagen'), ust:zahl('f-ust'), mahn:zahl('f-mahn'), konto:zahl('f-kontof'), auskunft:zahl('f-auskunft'), einigung:zahl('f-einigung'), anwalt:zahl('f-anwalt'), zinsen:zahl('f-zinsen')};
@@ -372,7 +376,9 @@ if (typeof document !== 'undefined'){
     const j = $('f-jahr').value.trim(); if (j){ if (!/^(19|20)\d\d$/.test(j) || Number(j) > heute.getFullYear()) return fehler('{Trag|Tragen Sie} das Jahr bitte vierstellig ein, zum Beispiel 2026.'); f.jahr = Number(j); }
     const offen = FRAGEN.find(([id]) => !antworten[id]); if (offen) return fehler('{Beantworte|Beantworten Sie} bitte noch die Frage: ' + an(offen[1]));
     Object.keys(f).forEach(n => { if (f[n] === undefined || f[n] === '') delete f[n]; });
-    fehler(''); letzte = {f, a: Object.assign({}, antworten), am: isoHeute()}; if (nurKosten) letzte.nur = true; zeichne(); $('ergebnis').scrollIntoView({behavior:'smooth', block:'start'}); $('ergebnis').focus({preventScroll:true});
+    fehler(''); letzte = {f, a: Object.assign({}, antworten), am: isoHeute()}; if (nurKosten) letzte.nur = true;
+    sanduhr('Kosten berechnen', ''); await new Promise(ok => setTimeout(ok, 1200)); schritt('Ampel stellen'); await new Promise(ok => setTimeout(ok, 1000));
+    $('angaben').hidden = true; sanduhrAus(); zeichne(); zurBuehne();
   });
   // Gespeicherte Angaben zurück ins Formular: nichts wird ein zweites Mal abgefragt
   function insFormular(c){
@@ -389,9 +395,10 @@ if (typeof document !== 'undefined'){
     if (!letzte) return; const E = IC.ergebnis(letzte, heute); if (!E) return;
     $('ergebnis').hidden = false; $('stand').textContent = STAND;
     // Eine Ampel: Farbe, was sie heißt, und warum
-    $('gesamt').innerHTML = ampel(E.farbe, 104); const gp = neu('p'), kk = E.kosten;
-    if (kk && (kk.zuviel || (E.nur && kk.posten.length))){ const z = neu('span', 'zuviel'); z.append(neu('span', 'kl', kk.zuviel ? 'Zu viel verlangt' : kk.klaeren ? 'Zu klären' : 'Geprüfte Kosten'), neu('span', 'gr ' + kk.farbe, euro(kk.zuviel || kk.klaeren || kk.verlangt))); gp.append(z); }
-    gp.append(neu('b', '', an('{Deine|Ihre} Ampel steht auf ' + E.name + '.')), neu('span', 'heisst', an(E.name + ' heißt: ' + E.bedeutung + '.' + (E.weil ? ' ' + E.name + ', weil ' + E.weil + '.' : '')))); $('gesamt').append(gp);
+    R.zeig('figur'); R.ampel([E.farbe]); const oben = $('r-ampel'), kk = E.kosten; oben.textContent = ''; oben.hidden = false;
+    if (kk && (kk.zuviel || (E.nur && kk.posten.length))){ const z = neu('span', 'zuviel'); z.append(neu('span', 'kl', kk.zuviel ? 'Zu viel verlangt' : kk.klaeren ? 'Zu klären' : 'Geprüfte Kosten'), neu('span', 'gr ' + kk.farbe, euro(kk.zuviel || kk.klaeren || kk.verlangt))); oben.append(z); }
+    schritt(an('{Deine|Ihre} Ampel steht auf ' + E.name)); $('r-text').textContent = an(E.name + ' heißt: ' + E.bedeutung + '.' + (E.weil ? ' ' + E.name + ', weil ' + E.weil + '.' : ''));
+    oben.append(window.fnLampen(null, ['jetzt handeln', 'prüfen, klären', 'in Ordnung'], E.farbe)); buehne();
     // Ein nächster Schritt mit einem Brief
     const mitglied = konto && konto.verwaltung, fall = faelle.find(g => g.id === fallId), box = $('jetzt'); box.className = 'jetzt ' + E.farbe; box.textContent = '';
     box.append(neu('b', '', 'Was jetzt?'), neu('p', '', an(E.jetzt)));
@@ -399,8 +406,9 @@ if (typeof document !== 'undefined'){
     box.append(neu('p', 'klein', an(mitglied ? (E.brief ? 'Der Brief liegt in „Meine Akte“ bereit, ausgefüllt mit {deinen|Ihren} Angaben. Dort {hältst du|halten Sie} auch den Versand fest und {behältst|behalten} die Frist im Blick.' : 'In „Meine Akte“ {legst du|legen Sie} die Unterlagen zu diesem Fall ab und {behältst|behalten} die Fristen im Blick.')
       : (E.brief ? 'Der Brief gehört zum „INKASSO-Briefpaket“ für 27 € einmalig. ' : '') + 'Mit dem Paket mit Verwaltung {führst du|führen Sie} den Fall in der Akte weiter, mit Versand, Fristen und Folgebriefen. Im Prototyp ist der Kauf noch nicht angebunden.')));
     const kn = neu('div', 'knoepfe'), st = neu('p', 'status'); st.id = 'akte-status'; st.setAttribute('role', 'status');
-    const aendern = neu('button', 'zweit', 'Angaben ändern'); aendern.type = 'button'; aendern.addEventListener('click', () => { $('angaben').hidden = false; $('angaben').scrollIntoView({behavior:'smooth', block:'start'}); $('angaben').focus({preventScroll:true}); });
-    kn.append(st, aendern);
+    const aendern = neu('button', 'zweit', 'Angaben ändern'); aendern.type = 'button'; const nochmal = neu('button', 'zweit', 'Neuer Check'); nochmal.type = 'button'; nochmal.addEventListener('click', () => { leeren(); zurBuehne(); });
+    aendern.addEventListener('click', () => { $('angaben').hidden = false; $('angaben').scrollIntoView({behavior:'smooth', block:'start'}); $('angaben').focus({preventScroll:true}); });
+    kn.append(st, nochmal, aendern);
     if (mitglied){ const b = neu('button', '', fall ? (E.brief ? 'Weiter zum Brief in Fall ' + fall.nr : 'Speichern und zu Fall ' + fall.nr) : (E.brief ? 'Weiter zum Brief in „Meine Akte“' : 'Als Fall in „Meine Akte“ legen')); b.type = 'button'; b.id = 'b-akte'; b.addEventListener('click', () => inDieAkte(b, !!E.brief)); kn.append(b); }
     else { const l = neu('a', 'knopf', konto ? 'Paket mit Verwaltung ansehen' : 'Anmelden'); l.href = konto ? '/#akte' : '/'; kn.append(l); }
     box.append(kn);
@@ -435,18 +443,18 @@ if (typeof document !== 'undefined'){
   }
   // Vorhandene Checks: Ergebnis ansehen statt neu eingeben
   function oeffne(g){
-    fallId = g.id; const z = $('zufall'); z.hidden = false; z.textContent = ''; $('wege').hidden = true; $('neu-titel').hidden = true; $('hochladen').hidden = true; $('angaben').hidden = true;
+    fallId = g.id; const z = $('zufall'); z.hidden = false; z.textContent = ''; $('neu-titel').hidden = true; $('hochladen').hidden = true; $('angaben').hidden = true;
     if (g.check){ insFormular(g.check); letzte = {f: Object.assign({}, g.check.f), a: Object.assign({}, g.check.a), am: g.check.am || isoHeute()};
       z.append(an('Das ist {dein|Ihr} Check zu Fall ' + g.nr + ': ' + g.titel + (g.check.am ? ', gemacht am ' + zeig(datum(g.check.am)) : '') + '. '));
-      zeichne(); $('ergebnis').scrollIntoView({block:'start'}); }
+      zeichne(); $('buehne').scrollIntoView({block:'start'}); }
     else { // Fall ohne Check: Angaben aus der Akte übernehmen, offen sind nur die vier Fragen
       const ein = g.eintraege.filter(e => e.art === 'eingang').sort((a, b) => a.datum.localeCompare(b.datum)).pop() || {}, ink = g.beteiligte.find(b => b.rolle === 'Inkassobüro' || b.rolle === 'Kanzlei') || {}, gl = g.beteiligte.find(b => b.rolle === 'Gläubiger') || {};
       insFormular({f:{inkasso: ink.name || ein.von || g.gegenueber, glaeubiger: gl.name || '', az: String(ink.az || ein.az || '').split(/[,;]/)[0].trim(), datum: ein.datum || '', frist: ein.frist || '', gesamt: ein.betrag || g.forderung || undefined, haupt: ein.haupt || undefined}, a:{}});
-      letzte = null; $('ergebnis').hidden = true;
+      letzte = null; $('ergebnis').hidden = true; buehne();
       z.append(an('Die Angaben stammen aus Fall ' + g.nr + ': ' + g.titel + '. {Beantworte|Beantworten Sie} nur noch die vier Fragen. '));
       $('ang-hinweis').hidden = true; weg('angaben', true); }
     const l = neu('a', '', 'Zum Fall in „Meine Akte“'); l.href = '/#akte'; l.addEventListener('click', () => { try { sessionStorage.setItem('fn-fall', String(g.id)); sessionStorage.removeItem('fn-brief'); } catch(e){} }); z.append(l);
-    const nb = neu('button', 'zweit', 'Neuen Check starten'); nb.type = 'button'; nb.addEventListener('click', () => { leeren(); $('wege').scrollIntoView({behavior:'smooth', block:'start'}); }); z.append(' ', nb);
+    const nb = neu('button', 'zweit', 'Neuen Check starten'); nb.type = 'button'; nb.addEventListener('click', () => { leeren(); zurBuehne(); }); z.append(' ', nb);
   }
   function zeigeVorhandene(){
     const mit = faelle.filter(g => g.bereich === 'inkasso' && g.check), ul = $('vorh-liste'); ul.textContent = '';
@@ -460,11 +468,11 @@ if (typeof document !== 'undefined'){
   }
   fetch('/konto/ich', {cache:'no-store', credentials:'same-origin'}).then(r => r.ok ? r.json() : null).catch(() => null).then(async k => {
     if (!k || !k.angemeldet) return; konto = k; anrede = k.anrede; $('konto-wer').textContent = 'Angemeldet: ' + k.email; $('konto-leiste').hidden = false; einstellen(); window.fnKopf(k, 'inkasso');
-    if (k.mitglied){ const a = await fetch('/konto/akte', {cache:'no-store', credentials:'same-origin'}).then(r => r.ok ? r.json() : null).catch(() => null); faelle = a && Array.isArray(a.faelle) ? a.faelle : [];
+    if (k.verwaltung){ const a = await fetch('/konto/akte', {cache:'no-store', credentials:'same-origin'}).then(r => r.ok ? r.json() : null).catch(() => null); faelle = a && Array.isArray(a.faelle) ? a.faelle : [];
       zeigeVorhandene(); const m = /[?&]fall=(\d+)/.exec(location.search), g = m ? faelle.find(x => x.id === Number(m[1]) && x.bereich === 'inkasso') : null; if (g) return oeffne(g); }
-    zeichne();
+    zeichne(); buehne();
   });
-  einstellen();
+  einstellen(); buehne();
   if (location.hash==='#kosten') weg('kosten', false);
 }
 if (typeof module !== 'undefined') module.exports = {cent, datum};

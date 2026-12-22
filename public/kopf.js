@@ -5,6 +5,7 @@ window.fnKopf = function(k, aktiv){
   const kopf = document.querySelector('header.kopf'); if (!kopf) return;
   const post = (pfad, daten) => fetch('/konto/' + pfad, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(daten)}).catch(() => null);
   // Kopf wie im Bereich
+  kopf.classList.remove('hell'); document.body.classList.add('angemeldet'); const am = kopf.querySelector('.zum-anmelden'); if (am) am.remove();
   const bild = kopf.querySelector('img'); if (bild){ bild.src = '/logo/financial-navigator-emblem-dunkel.svg'; bild.alt = 'FinaGator'; }
   const marke = kopf.querySelector('.marke'); if (marke) marke.textContent = 'FinaGator';
   const h1 = kopf.querySelector('h1'), titel = h1 ? h1.textContent : '';

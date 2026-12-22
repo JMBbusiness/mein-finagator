@@ -5,13 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein FinaGator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=e2cfc22b87">
+<link rel="stylesheet" href="/seite.css?v=0475b7ca88">
 </head>
 <body>
 <main>
-<header class="kopf">
+<header class="kopf hell">
   <img src="/logo/financial-navigator-emblem-dunkel.svg" alt="FinaGator">
   <div class="titel"><span class="marke" id="kopf-marke">FinaGator</span><h1 id="kopf-titel">Mein FinaGator</h1></div>
+  <a class="zum-anmelden" id="zum-anmelden" href="#konto">Anmelden</a>
   <div class="ich" id="ich" hidden>
     <button type="button" class="ich-knopf" id="ich-knopf" aria-haspopup="true" aria-expanded="false" aria-controls="ich-menue" aria-label="Mein Konto: Menü öffnen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="4.2" fill="currentColor"/><path d="M3.5 21c0-4.7 3.8-7.6 8.5-7.6s8.5 2.9 8.5 7.6z" fill="currentColor"/></svg></button>
     <button type="button" class="ich-wort" id="ich-wort" tabindex="-1" aria-hidden="true">Mein Konto</button>
@@ -26,20 +27,13 @@
   </div>
 </header>
 
-<div id="offen" class="ansicht">
-<div class="karten">
-<section class="karte">
-  <p class="stich">Kostenlos</p>
-  <h2>SCHUFA-Check</h2>
-  <div class="inhalt"><p data-t="{Prüfe|Prüfen Sie} kostenlos, welche Einträge weg können, welche noch laufen und was {du|Sie} tun {kannst|können}."></p></div>
-  <div class="aktionen"><a class="knopf" href="/schufahelp/">SCHUFA-Check starten</a></div>
-</section>
-<section class="karte">
-  <p class="stich">Kostenlos</p>
-  <h2>INKASSO-Check</h2>
-  <div class="inhalt"><p data-t="{Prüfe|Prüfen Sie}, ob eine Inkasso-Forderung berechtigt ist und welche Kosten das Inkassobüro von {dir|Ihnen} verlangen darf."></p></div>
-  <div class="aktionen"><a class="knopf" href="/inkassohelp/">INKASSO-Check starten</a></div>
-</section>
+<div id="offen" class="ansicht r-seite">
+<div class="buehne r-start" id="buehne">
+  <div class="r-wahl" id="r-wahl" role="group" aria-label="Check auswählen" data-art="schufa"><button type="button" data-art="schufa" aria-pressed="true">SCHUFA</button><button type="button" data-art="inkasso" aria-pressed="false">INKASSO</button></div>
+  <a class="r-logo" id="r-logo" href="/schufahelp/" aria-hidden="true" tabindex="-1"></a>
+  <h2 class="r-titel" id="r-titel">SCHUFA-Check</h2>
+  <p class="r-text" id="r-text" data-t="{Prüfe|Prüfen Sie} kostenlos, welche Einträge weg können und welche noch laufen."></p>
+  <a class="knopf r-knopf" id="r-start" href="/schufahelp/">Check starten</a>
 </div>
 <section id="konto" aria-labelledby="h-konto">
   <p class="stich">Für Kunden</p>
@@ -303,6 +297,7 @@
 <div id="druckblatt"></div>
 <script src="/kosten.js?v=1"></script>
 <script src="/inkasso-check.js?v=2"></script>
+<script src="/rund.js?v=1"></script>
 <script>
 (function(){
   var a=null,v=null; try{a=localStorage.getItem('fn-anrede');v=localStorage.getItem('fn-ansicht');}catch(e){}
@@ -338,6 +333,15 @@
   const teile = ['k-aus','k-mail','k-code'];
   const zeig = was => teile.forEach(t => { $(t).hidden = t !== was; });
   const status = t => { $('k-status').textContent = t; $('k-statusfeld').hidden = !t; };
+
+  // Runder Einstieg vor der Anmeldung
+  { const R = window.fnRund($('r-logo'), 'schufa'), TEXT = {schufa:['SCHUFA-Check', '{Prüfe|Prüfen Sie} kostenlos, welche Einträge weg können und welche noch laufen.', '/schufahelp/'],
+      inkasso:['INKASSO-Check', '{Prüfe|Prüfen Sie} kostenlos, ob die Forderung berechtigt ist und die Kosten stimmen.', '/inkassohelp/']};
+    const waehle = a => { R.art(a); $('r-wahl').dataset.art = a; $('r-wahl').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.art === a)));
+      $('r-titel').textContent = TEXT[a][0]; $('r-text').dataset.t = TEXT[a][1]; $('r-text').textContent = an(TEXT[a][1]); $('r-logo').href = $('r-start').href = TEXT[a][2]; };
+    $('r-wahl').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) waehle(b.dataset.art); });
+    [$('r-logo'), $('r-start')].forEach(l => l.addEventListener('click', ev => { if (ev.metaKey || ev.ctrlKey || ev.shiftKey) return; ev.preventDefault(); const ziel = l.href; R.drehe().then(() => { location.href = ziel; }); }));
+    $('zum-anmelden').addEventListener('click', ev => { ev.preventDefault(); $('konto').scrollIntoView({behavior:'smooth', block:'center'}); if (!$('k-mail').hidden) $('k-email').focus({preventScroll:true}); }); }
 
   function bildSetzen(){
     const quelle = ich && ich.bild ? '<img src="/konto/bild?s=' + ich.bild + '" alt="">' : MANN;
@@ -1936,7 +1940,7 @@
   async function lade(){
     const a = await ruf('ich');
     ich = a.ok && a.d.angemeldet ? a.d : null;
-    $('offen').hidden = !!ich; $('bereich').hidden = !ich; $('ich').hidden = !ich;
+    document.querySelector('header.kopf').classList.toggle('hell', !ich); $('offen').hidden = !!ich; $('bereich').hidden = !ich; $('ich').hidden = !ich;
     if (!ich){
       $('kopf-marke').textContent = 'FinaGator';
       return zeig(a.ok && a.d.bereit ? 'k-mail' : 'k-aus');

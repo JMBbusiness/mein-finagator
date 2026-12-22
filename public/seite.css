@@ -680,3 +680,78 @@ label.knopf{cursor:pointer}
 
 .wissen-fall{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:10px}
 .wissen-fall>h4{margin:0;font-size:14.5px}
+
+/* Runder Einstieg: Startseite und beide Checks */
+@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
+.kopf.hell{flex-direction:row;justify-content:space-between;background:none;color:var(--head);border:0;padding:0 4px;min-height:44px}
+.kopf.hell>img{display:none}
+.kopf.hell .marke{color:var(--head);font-size:13px;letter-spacing:.06em}
+.kopf .zum-anmelden{display:none}
+.kopf.hell .zum-anmelden{display:flex;align-items:center;min-height:44px;font-size:15px;text-decoration:none}
+.r-seite .buehne{display:flex;flex-direction:column;align-items:center;text-align:center;--r-blau:#00143f;--r-spur:rgba(0,20,63,.08)}
+:root[data-theme="dark"] .r-seite .buehne{--r-blau:#fff;--r-spur:rgba(255,255,255,.12)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .r-seite .buehne{--r-blau:#fff;--r-spur:rgba(255,255,255,.12)}}
+.r-wahl{position:relative;display:grid;grid-template-columns:1fr 1fr;width:264px;height:48px;padding:3px;border-radius:24px;background:var(--r-spur)}
+.r-wahl::before{content:"";position:absolute;top:3px;left:3px;width:129px;height:42px;border-radius:21px;background:var(--paper);box-shadow:0 2px 8px rgba(0,20,63,.16);transition:transform .45s cubic-bezier(.3,1.25,.5,1)}
+.r-wahl[data-art="inkasso"]::before{transform:translateX(129px)}
+.r-wahl a,.r-wahl button{position:relative;display:grid;place-items:center;font:600 14.5px var(--body);color:var(--head);background:none;border:0;border-radius:21px;padding:0;text-decoration:none}
+.r-wahl button:hover{filter:none}
+.angemeldet .r-wahl,.r-rechnet .r-wahl{display:none}
+.r-logo{position:relative;display:block;width:clamp(210px,min(78vw,calc(100svh - 430px)),360px);aspect-ratio:1;margin:18px 0 20px;padding:0;border:0;border-radius:50%;background:none;-webkit-tap-highlight-color:transparent;view-transition-name:logo-rund}
+.r-logo:hover{filter:none}
+.r-logo:disabled{opacity:1}
+.r-logo>*{position:absolute;inset:0;width:100%;height:100%}
+.r-logo svg{overflow:visible}
+.r-logo .r-scheibe{inset:7%;width:86%;height:86%;border-radius:50%;background:var(--paper);box-shadow:0 22px 54px rgba(0,20,63,.16),0 4px 14px rgba(0,20,63,.07)}
+.r-logo .r-band,.r-logo .r-mitte{inset:8.4%;width:83.2%;height:83.2%}
+.r-band img{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .35s}
+.r-logo[data-art="schufa"] .r-schufa,.r-logo[data-art="inkasso"] .r-inkasso{opacity:1}
+.r-mitte{opacity:0;transition:opacity .4s}
+.r-logo[data-mitte="figur"] .r-figur,.r-logo[data-mitte="plus"] .r-plus,.r-logo[data-mitte="uhr"] .r-uhr{opacity:1}
+.r-g{stroke:#c8963d}.r-b{stroke:var(--r-blau)}.r-gf{fill:#c8963d}.r-bf{fill:var(--r-blau)}
+.r-minute,.r-ampelring{opacity:0;transition:opacity .5s}
+.r-logo[data-mitte="uhr"] .r-minute,.r-logo.mit-ampel .r-ampelring{opacity:1}
+.r-minute circle,.r-ampelring circle{fill:none;stroke-linecap:round;stroke-width:5}
+.r-spur{stroke:var(--r-spur)}.r-lauf{stroke:var(--gold)}
+.r-titel{margin:0;font:700 30px/1.12 var(--display);letter-spacing:-.02em;color:var(--head);text-wrap:balance;outline:0}
+.r-text{margin:8px 0 0;max-width:400px;font-size:16px;line-height:1.42;color:var(--muted);text-wrap:balance}
+.r-text:empty,.r-lage:empty{display:none}
+.r-seite .r-knopf{display:inline-flex;align-items:center;justify-content:center;min-height:50px;margin-top:18px;padding:0 30px;border-radius:25px;font-size:16.5px}
+.r-seite .r-knopf.zweit{min-height:44px;padding:0 22px;font-size:15px}
+.r-neben{display:flex;flex-wrap:wrap;justify-content:center;gap:0 22px;margin-top:8px}
+.r-neben button{min-height:44px;padding:0 4px;font:500 15px var(--body);color:var(--accent);background:none;border:0}
+.r-neben button:hover{filter:none;text-decoration:underline}
+.r-neben button[data-an="1"]{color:var(--head);font-weight:600}
+.r-worum{max-width:520px;margin:22px auto 0;padding-top:18px;border-top:1px solid var(--line)}
+.r-worum h1{font-size:17px;margin:0 0 4px}
+.r-worum p{margin:0;font-size:13.5px;color:var(--muted)}
+.angemeldet .r-worum,.r-rechnet .r-worum,.r-fertig .r-worum{display:none}
+.r-lampen{display:grid;grid-template-columns:repeat(3,92px);justify-items:center;row-gap:8px;margin-top:16px}
+.r-kasten{grid-column:1/-1;width:100%;height:64px;border-radius:32px;background:#00143f;display:grid;grid-template-columns:repeat(3,92px);align-items:center;justify-items:center}
+:root[data-theme="dark"] .r-kasten{background:#04101f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .r-kasten{background:#04101f}}
+.r-lampe{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font:700 21px var(--body);color:#fff}
+.r-lampe.rot{background:#c9363d}.r-lampe.gelb{background:#e9b437;color:#00143f}.r-lampe.gruen{background:#267a4b}
+.r-lampe.aus{background:rgba(255,255,255,.14);color:rgba(255,255,255,.75)}
+.r-lampen small{font-size:12.5px;line-height:1.3;color:var(--muted)}
+.r-lampen small.an{color:var(--head);font-weight:600}
+/* Während der Auswertung steht nur das Logo mit der Sanduhr auf der Seite */
+.r-rechnet .check>:not(.buehne),.r-rechnet .r-aktion{display:none!important}
+.r-rechnet .buehne{min-height:62svh;justify-content:center}
+.r-logo[data-mitte="uhr"]{cursor:default}
+.r-start{min-height:calc(100svh - 150px);justify-content:center;padding-bottom:20px}
+/* Runde Formen auch darunter */
+.r-seite section{border-radius:20px}
+.r-seite .aktionen button,.r-seite .aktionen .knopf,.r-seite .jetzt .knoepfe button,.r-seite .jetzt .knoepfe .knopf{border-radius:999px;padding:9px 18px}
+.r-seite .f input,.r-seite .check input:not([type=radio]):not([type=checkbox]),.r-seite .check select{border-radius:10px}
+.r-seite .dateien li,.r-seite .arten{border-radius:12px}
+.r-seite .dateien button{border-radius:999px}
+.r-datei-weg{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#offen.r-seite section{border:1px solid var(--line)}
+.r-seite section[tabindex="-1"]:focus{outline:0}
+.r-seite .buehne{scroll-margin-top:14px}
+.r-mit-datei .r-worum{display:none}
+#r-ampel .zuviel{margin:14px 0 0;align-items:center}
+#r-ampel .zuviel .gr{background:none}
+:root[data-theme="dark"] .r-wahl::before{background:#2a4a68}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .r-wahl::before{background:#2a4a68}}
