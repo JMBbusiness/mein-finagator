@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein FinaGator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=0475b7ca88">
+<link rel="stylesheet" href="/seite.css?v=75104c4507">
 </head>
 <body>
 <main>
@@ -224,6 +224,10 @@
     <div id="wirkung-tabelle"></div>
   </section>
   <section id="antraege" hidden><h2>Beitrittsanträge</h2><div class="inhalt"><p class="klein">Offene Anträge auf Mitgliedschaft. Schalten Sie frei, sobald der Beitrag auf dem Vereinskonto eingegangen ist. Das Mitglied bekommt dann seine Nummer und eine E-Mail.</p><div id="antraege-liste"></div></div></section>
+  <section id="interessenten"><h2>Interessenten</h2>
+    <div class="inhalt"><p class="klein">Wer einen Check ohne Konto gemacht und seine E-Mail-Adresse eingetragen hat. „Bestätigt“ heißt: Der Link aus der E-Mail wurde geöffnet, die Adresse stimmt also. Werbung dürfen nur Adressen mit „Tipps: ja“ und „Bestätigt“ bekommen. Alle anderen werden nach 30 Tagen gelöscht. Das Ergebnis der Checks sehen Sie hier nicht.</p></div>
+    <div id="interessenten-tabelle"></div>
+  </section>
   <section id="kunden"><h2>Kunden</h2>
     <div id="kunden-neu"></div>
     <div class="inhalt"><p class="klein" id="kunden-text">Alle Kundenkonten im Überblick. Ein Konto öffnen können Sie nur, wenn Sie es selbst angelegt haben oder der Kunde es für den Support freigeschaltet hat. Nur für Verwalter sichtbar.</p><p class="status" id="kunden-meld" role="status"></p></div>
@@ -296,7 +300,7 @@
 </main>
 <div id="druckblatt"></div>
 <script src="/kosten.js?v=1"></script>
-<script src="/inkasso-check.js?v=2"></script>
+<script src="/inkasso-check.js?v=3"></script>
 <script src="/rund.js?v=1"></script>
 <script>
 (function(){
@@ -410,7 +414,7 @@
       { ['i-checks', 'i-checks-titel'].forEach(id => { const x = $(id); if (x) x.remove(); }); const mit = ich.verwaltung ? akte.filter(g => checkErg(g)) : [];
         if (mit.length){ const ul = el('ul', {klasse: 'i-checks', id: 'i-checks'}, ...mit.map(g => { const E = checkErg(g), bild = el('span', {klasse: 'bild'}); bild.innerHTML = window.InkassoCheck.ampelBild(E.farbe, 44);
             const zu = el('button', {type: 'button', klasse: 'zweit', text: 'Zum Fall'}); zu.addEventListener('click', () => { fallOffen = g.id; fallAuf = ''; fallBrief = -1; location.hash = '#akte'; });
-            return el('li', {}, bild, el('div', {klasse: 'wer'}, el('b', {text: 'Fall ' + g.nr + ': ' + g.titel}), el('small', {text: E.name + ': ' + E.bedeutung + (g.check.am ? ' · Check vom ' + de(g.check.am) : '')})),
+            return el('li', {}, bild, el('div', {klasse: 'wer'}, el('b', {text: 'Fall ' + g.nr + ': ' + g.titel}), el('small', {text: E.titel + (g.check.am ? ' · Check vom ' + de(g.check.am) : '')})),
               el('div', {klasse: 'kn'}, el('a', {klasse: 'knopf', href: '/inkassohelp/?fall=' + g.id, text: 'Ergebnis ansehen'}), zu)); }));
           $('i-text').before(el('p', {klasse: 'klein', id: 'i-checks-titel', text: an('Diese Checks {hast du|haben Sie} schon gemacht. Das Ergebnis liegt beim Fall, {du musst|Sie müssen} nichts neu eingeben.')}), ul); }
         $('i-start').textContent = mit.length ? 'Neuen Check starten' : 'INKASSO-Check starten'; $('i-start').className = mit.length ? 'knopf zweit' : 'knopf'; }
@@ -1511,9 +1515,9 @@
     const mehr = el('details', {klasse: 'mehr-briefe'}, el('summary', {text: f.bereich === 'inkasso' ? 'Brief an die Gegenseite schreiben' : 'Weitere Briefe'}), mehrKn), det = el('details', {klasse: 'einzel'}, el('summary', {text: 'Einzelheiten: Beteiligte, Nummern, Beträge, Belege'}));
     { const E = checkErg(f), zumCheck = '/inkassohelp/?fall=' + f.id;
       if (E){ const bild = el('span', {klasse: 'bild'}); bild.innerHTML = window.InkassoCheck.ampelBild(E.farbe, s.check ? 78 : 44);
-        const kopf = 'Ergebnis ' + an('{deines|Ihres}') + ' Checks' + (f.check.am ? ' vom ' + de(f.check.am) : '') + ': ' + E.name;
+        const kopf = 'Ergebnis ' + an('{deines|Ihres}') + ' Checks' + (f.check.am ? ' vom ' + de(f.check.am) : '');
         inh.append(el('div', {klasse: 'check-erg', id: 'check-erg'}, bild, el('div', {}, el('b', {text: kopf}),
-          el('p', {text: an(E.name + ' heißt: ' + E.bedeutung + '.' + (E.weil ? ' ' + E.name + ', weil ' + E.weil + '.' : ''))}),
+          el('p', {text: an(E.titel + '.' + (E.warum ? ' ' + E.warum : ''))}),
           s.check ? el('ul', {}, ...E.karten.map(x => el('li', {}, el('b', {text: x.thema + ': '}), an(x.z)))) : null,
           el('a', {klasse: 'leise', href: zumCheck, text: 'Check ansehen oder Angaben ändern'})))); }
       else if (f.bereich === 'inkasso' && !f.abgeschlossen && !s.anwalt && !s.wege && !f.briefe.length && f.eintraege.some(e => e.art === 'eingang'))
@@ -1830,7 +1834,7 @@
     { const w = wissenZumFall(f); if (w) inh.append(w); }
     box.append(inh, el('div', {klasse: 'aktionen'}, meld, bWeg, bZu, bPdf, bKlapp));
   }
-  let kunden = [], kundeNeu = false, anfragen = [], meineTickets = [], wirkung = [];
+  let kunden = [], kundeNeu = false, anfragen = [], meineTickets = [], wirkung = [], interessenten = [];
   const zeit = t => new Date(t * 1000).toLocaleString('de-DE', {day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'});
   // Eine Anfrage mit Verlauf und Antwortfeld, für Kunde und Verwalter gleich aufgebaut
   // Anhänge einer Support-Nachricht aus einem Dateifeld lesen: höchstens drei, Foto oder PDF
@@ -1863,12 +1867,12 @@
   function zeichneKunden(){
     const neu = $('kunden-neu'), tab = $('kunden-tabelle'); neu.textContent = ''; tab.textContent = ''; if (!ich.admin) return;
     const melde = t => { $('kunden-meld').textContent = t; };
-    const tu = async (daten, text) => { const a = await ruf('kunden', daten); if (a.ok && a.d.tickets) anfragen = a.d.tickets; if (a.ok && a.d.wirkung) wirkung = a.d.wirkung; if (!a.ok){ melde(a.d.fehler === 'vergeben' ? 'Mit dieser E-Mail-Adresse gibt es schon ein Konto.' : a.d.fehler === 'email' ? 'Tragen Sie bitte eine gültige E-Mail-Adresse ein.' : a.d.fehler === 'versand' || a.d.fehler === 'mail' ? 'Die E-Mail konnte nicht verschickt werden.' : a.d.fehler === 'angaben' ? 'Tragen Sie bitte Vorname und Nachname ein.' : a.d.fehler === 'zugriff' ? 'Auf dieses Konto haben Sie keinen Zugriff.' : fehler(a)); return false; } if (a.d.kunden) kunden = a.d.kunden; zeichneKunden(); melde(text); return true; };
+    const tu = async (daten, text) => { const a = await ruf('kunden', daten); if (a.ok && a.d.tickets) anfragen = a.d.tickets; if (a.ok && a.d.wirkung) wirkung = a.d.wirkung; if (a.ok && a.d.interessenten) interessenten = a.d.interessenten; if (!a.ok){ melde(a.d.fehler === 'vergeben' ? 'Mit dieser E-Mail-Adresse gibt es schon ein Konto.' : a.d.fehler === 'email' ? 'Tragen Sie bitte eine gültige E-Mail-Adresse ein.' : a.d.fehler === 'versand' || a.d.fehler === 'mail' ? 'Die E-Mail konnte nicht verschickt werden.' : a.d.fehler === 'angaben' ? 'Tragen Sie bitte Vorname und Nachname ein.' : a.d.fehler === 'zugriff' ? 'Auf dieses Konto haben Sie keinen Zugriff.' : fehler(a)); return false; } if (a.d.kunden) kunden = a.d.kunden; zeichneKunden(); melde(text); return true; };
     const oeffne = async id => { const a = await ruf('kunden', {aktion: 'als', kunde: id}); if (!a.ok) return melde(a.d.fehler === 'zugriff' ? 'Auf dieses Konto haben Sie keinen Zugriff.' : fehler(a)); fallOffen = 0; location.hash = '#akte'; await lade(); window.scrollTo(0, 0); };
     // Reihenfolge: offene Support-Anfragen wandern nach oben, sonst stehen die Kunden oben. Ohne Anfragen entfällt der Abschnitt.
     const offene = anfragen.filter(t => t.offen).length, vk = $('v-kunden');
     $('anfragen').hidden = !anfragen.length; $('anfragen').querySelector('h2').textContent = 'Support-Anfragen' + (offene ? ' · ' + offene + ' offen' : '');
-    (offene ? ['zahlen', 'antraege', 'anfragen', 'kunden', 'wirkung'] : ['zahlen', 'antraege', 'kunden', 'wirkung', 'anfragen']).forEach(id => vk.append($(id)));
+    (offene ? ['zahlen', 'antraege', 'anfragen', 'interessenten', 'kunden', 'wirkung'] : ['zahlen', 'antraege', 'interessenten', 'kunden', 'wirkung', 'anfragen']).forEach(id => vk.append($(id)));
     // Statistik: Anmeldungen je Tag, aus dem Anlagedatum der Konten
     const tagVon = sek => { const d = new Date(sek * 1000); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
     const jeTag = {}; kunden.forEach(x => { const t = tagVon(x.angelegt); jeTag[t] = (jeTag[t] || 0) + 1; });
@@ -1897,6 +1901,17 @@
         wirkung.forEach(w => tb.append(w.zu_wenig ? el('tr', {}, el('td', {}, el('strong', {text: w.brief}), el('small', {text: BEREICH[w.bereich] || w.bereich})), el('td', {text: String(w.verschickt)}), el('td', {colspan: '7', klasse: 'klein', text: 'noch zu wenige für eine Auswertung'}))
           : el('tr', {}, el('td', {}, el('strong', {text: w.brief}), el('small', {text: BEREICH[w.bereich] || w.bereich})), el('td', {text: String(w.verschickt)}), ...['erledigt', 'teilweise', 'abgelehnt', 'rueckfrage', 'ohne_antwort'].map(x => el('td', {text: pz(w[x], w.verschickt)})), el('td', {text: String(w.offen)}), el('td', {text: w.tage_mitte === null ? '–' : w.tage_mitte + ' Tagen'}))));
         wt.append(t); } }
+    // Interessenten aus den Checks ohne Konto
+    { const it = $('interessenten-tabelle'); it.textContent = ''; $('interessenten').querySelector('h2').textContent = 'Interessenten' + (interessenten.length ? ' · ' + interessenten.length : '');
+      if (!interessenten.length) it.append(el('p', {klasse: 'klein leer', text: 'Noch kein Check mit E-Mail-Adresse.'}));
+      else { const t = el('table', {klasse: 'faelle kunden'}, el('thead', {}, el('tr', {}, ...['Name', 'Check', 'Bestätigt', 'Tipps', ''].map(x => el('th', {scope: 'col', text: x}))))), tb = el('tbody'); t.append(tb);
+        interessenten.slice(0, 100).forEach(x => { const b = el('button', {type: 'button', klasse: 'zweit', text: 'Löschen'}); let sicher = false;
+          b.addEventListener('click', () => { if (!sicher){ sicher = true; b.textContent = 'Wirklich löschen'; return; } tu({aktion: 'interessent_weg', email: x.email}, 'Alle Checks zu ' + x.email + ' sind gelöscht.'); });
+          tb.append(el('tr', {}, el('td', {}, el('strong', {text: (x.vorname + ' ' + x.nachname).trim()}), el('small', {text: x.email})), el('td', {}, x.art === 'schufa' ? 'SCHUFA' : 'INKASSO', el('small', {text: tag(x.angelegt)})), el('td', {text: x.geoeffnet ? 'ja' : 'noch nicht'}), el('td', {text: x.tipps ? 'ja' : 'nein'}), el('td', {}, b))); });
+        const csv = el('button', {type: 'button', klasse: 'zweit', text: 'Liste als Tabelle laden (CSV)'}); csv.addEventListener('click', () => { const f = w => '"' + String(w).replace(/^([=+\-@])/, "'$1").replace(/"/g, '""') + '"';
+          const text = '\ufeff' + [['Vorname', 'Nachname', 'Anrede', 'E-Mail', 'Check', 'Datum', 'Bestätigt', 'Tipps']].concat(interessenten.map(x => [x.vorname, x.nachname, x.anrede === 'du' ? 'Du' : 'Sie', x.email, x.art === 'schufa' ? 'SCHUFA' : 'INKASSO', tag(x.angelegt), x.geoeffnet ? 'ja' : 'nein', x.tipps ? 'ja' : 'nein'])).map(z => z.map(f).join(';')).join('\r\n');
+          const u = URL.createObjectURL(new Blob([text], {type: 'text/csv;charset=utf-8'})), l = el('a', {href: u, download: 'interessenten.csv'}); document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); });
+        it.append(t, el('div', {klasse: 'aktionen'}, csv)); } }
     // Neuer Kunde
     const auf = el('button', {type: 'button', id: 'kunden-neu-knopf', text: 'Neuer Kunde', 'aria-expanded': String(kundeNeu)});
     const sA = el('select', {id: 'kn-anrede'}, el('option', {value: 'sie', text: 'Sie'}), el('option', {value: 'du', text: 'Du'})), fA = el('div', {klasse: 'f'}, el('label', {for: 'kn-anrede', text: 'Anrede'}), sA); fA.style.maxWidth = '90px';
@@ -1950,7 +1965,7 @@
     if (ich.verwaltung){ const ak = await ruf('akte'); akte = ak.ok ? ak.d.faelle : []; if (akte.length === 1 && !fallOffen) fallOffen = akte[0].id; } else akte = [];
     try { const m = Number(sessionStorage.getItem('fn-fall')), br = sessionStorage.getItem('fn-brief'); sessionStorage.removeItem('fn-fall'); sessionStorage.removeItem('fn-brief');
       if (m && akte.some(g => g.id === m)){ fallOffen = m; fallAuf = ''; fallForm = false; akteFilter = 'alle'; akteBereich = ''; fallBrief = br ? 0 : -1; } } catch(e){}
-    if (ich.admin){ const ku = await ruf('kunden', {aktion: 'liste'}); kunden = ku.ok ? ku.d.kunden : []; anfragen = ku.ok ? ku.d.tickets : []; wirkung = ku.ok ? (ku.d.wirkung || []) : []; } else { kunden = []; anfragen = []; wirkung = []; }
+    if (ich.admin){ const ku = await ruf('kunden', {aktion: 'liste'}); kunden = ku.ok ? ku.d.kunden : []; anfragen = ku.ok ? ku.d.tickets : []; wirkung = ku.ok ? (ku.d.wirkung || []) : []; interessenten = ku.ok ? (ku.d.interessenten || []) : []; } else { kunden = []; anfragen = []; wirkung = []; }
     if (!ich.vertretung){ const su = await ruf('support', {aktion: 'liste'}); meineTickets = su.ok ? su.d.tickets : []; if (su.ok) ich.freigabe_bis = su.d.freigabe_bis; } else meineTickets = [];
     fuelle(); ansicht(false);
   }

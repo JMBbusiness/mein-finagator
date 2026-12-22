@@ -88,7 +88,9 @@
     const bisFrist = f.frist && f.frist >= heute ? ' Am besten vor dem ' + zeig(f.frist) + '.' : '';
     const jetzt = gericht ? gericht.jetzt : brief ? '{Schick|Schicken Sie} jetzt den Brief „' + brief.titel + '“.' + bisFrist
       : farbe === 'gruen' ? 'Nach {deinen|Ihren} Angaben ist nichts zu beanstanden.' : 'Es gibt ' + (karten.filter(x => x.farbe === farbe).length === 1 ? 'einen Punkt' : 'mehrere Punkte') + ', den {du|Sie} klären {solltest|sollten}.';
-    return {farbe, name: FARBEN[farbe], bedeutung: BEDEUTUNG[farbe], weil: grund ? grund.weil : '', jetzt, karten, brief, gericht: !!gericht, nur, kosten: kosten ? kosten.kosten : null};
+    const titel = {rot:'Jetzt handeln', gelb:'Das ist noch zu klären', gruen:'Das sieht in Ordnung aus'}[farbe];
+    const warum = grund && grund.weil ? 'Warum? Weil ' + grund.weil + '.' : '';
+    return {farbe, titel, warum, name: FARBEN[farbe], bedeutung: BEDEUTUNG[farbe], weil: grund ? grund.weil : '', jetzt, karten, brief, gericht: !!gericht, nur, kosten: kosten ? kosten.kosten : null};
   }
 
   // Die Ampel als Bild. farbe: rot, gelb, gruen oder leer (aus)

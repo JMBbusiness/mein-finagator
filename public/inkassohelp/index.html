@@ -6,7 +6,7 @@
 <title>INKASSO-Check: Ist die Forderung berechtigt, stimmen die Kosten? · InkassoHelp</title>
 <meta name="description" content="Kostenloser INKASSO-Check: Inkasso-Schreiben hochladen oder Angaben eintippen. Der Check zeigt, was zu tun ist, bis wann, und ob die Kosten im üblichen Rahmen liegen.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=0475b7ca88">
+<link rel="stylesheet" href="/seite.css?v=75104c4507">
 <style>
 body:not([data-frei]) .gruppe-anrede{display:none}
 .check{display:flex;flex-direction:column;gap:16px}
@@ -235,6 +235,8 @@ ul.posten .pz{font-variant-numeric:tabular-nums;color:var(--head);font-weight:60
   </form>
 </section>
 
+<section id="tor" class="tor-box" aria-labelledby="h-tor" hidden tabindex="-1"></section>
+
 <section id="ergebnis" aria-labelledby="h-erg" hidden tabindex="-1">
   <h2 id="h-erg" data-t="{Dein|Ihr} Ergebnis"></h2>
   <div class="inhalt">
@@ -251,8 +253,9 @@ ul.posten .pz{font-variant-numeric:tabular-nums;color:var(--head);font-weight:60
 </main>
 <script src="/kopf.js?v=3"></script>
 <script src="/rund.js?v=1"></script>
+<script src="/tor.js?v=1"></script>
 <script src="/kosten.js?v=1"></script>
-<script src="/inkasso-check.js?v=2"></script>
+<script src="/inkasso-check.js?v=3"></script>
 <script>
 const STAND = '18.12.2026';
 const FRAGEN = [
@@ -309,7 +312,7 @@ if (typeof document !== 'undefined'){
     if (fokus && !$(name).hidden){ $(name).scrollIntoView({behavior:'smooth', block: name==='hochladen' ? 'nearest' : 'start'}); $(name).focus({preventScroll:true}); }
   }
   // Ein neuer Check beginnt leer, auch wenn vorher ein gespeicherter geöffnet war
-  function leeren(){ if (!fallId && !letzte) return; fallId = 0; letzte = null; beleg = null; $('formular').reset(); Object.keys(antworten).forEach(n => delete antworten[n]); einstellen(); $('zufall').hidden = true; $('ergebnis').hidden = true; $('ang-hinweis').hidden = true; $('angaben').hidden = true; nurKosten = false; document.body.classList.remove('nur-kosten'); weg(''); buehne(); $('neu-titel').hidden = $('vorhanden').hidden; }
+  function leeren(){ if (!fallId && !letzte) return; fallId = 0; letzte = null; beleg = null; $('formular').reset(); Object.keys(antworten).forEach(n => delete antworten[n]); einstellen(); $('zufall').hidden = true; $('ergebnis').hidden = true; $('ang-hinweis').hidden = true; $('angaben').hidden = true; T.weg(); seite.classList.remove('r-tor'); nurKosten = false; document.body.classList.remove('nur-kosten'); weg(''); buehne(); $('neu-titel').hidden = $('vorhanden').hidden; }
   document.querySelectorAll('button[data-weg]').forEach(b => b.addEventListener('click', () => { leeren(); weg(b.dataset.weg, true); }));
 
   // Hochladen
@@ -390,14 +393,23 @@ if (typeof document !== 'undefined'){
     $('h-ang').textContent = nurKosten ? 'Kostenprüfer: die Beträge aus dem Schreiben' : 'Die Angaben aus dem Schreiben'; $('b-auswerten').textContent = nurKosten ? 'Kosten prüfen' : 'Check auswerten';
     Object.keys(antworten).forEach(n => delete antworten[n]); Object.assign(antworten, c.a || {}); einstellen();
   }
+  let bestaetigt = false;
+  const torTitel = () => { schritt(an('{Dein|Ihr} Ergebnis ist fertig')); $('r-text').textContent = ''; };
+  const T = window.fnTor($('tor'), {art:'inkasso', an, anrede: () => anrede, setzeAnrede(a){ anrede = a; try { localStorage.setItem('fn-anrede', a); } catch(e){} einstellen(); torTitel(); }, daten: () => letzte,
+    gesendet(mail){ schritt(an('{Sieh|Sehen Sie} in {dein|Ihr} Postfach')); $('r-text').textContent = an('Der Link zu {deinem|Ihrem} Ergebnis ist unterwegs an ' + mail + '. Er gilt 30 Tage.'); zurBuehne(); }, offen: torTitel,
+    zurueck:{text:'Angaben ändern', tun(){ T.weg(); $('angaben').hidden = false; $('angaben').scrollIntoView({behavior:'smooth', block:'start'}); $('angaben').focus({preventScroll:true}); }}});
+  function torAuf(){ seite.classList.add('r-tor'); buehne(); R.zeig('figur'); R.ampel([]); $('r-ampel').hidden = true; T.neu(); T.zeig(); torTitel(); }
   const aufz = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' und ' + l[l.length - 1];
   function zeichne(){
-    if (!letzte) return; const E = IC.ergebnis(letzte, heute); if (!E) return;
+    if (!letzte){ T.weg(); seite.classList.remove('r-tor'); return; } const E = IC.ergebnis(letzte, heute); if (!E) return;
+    // Ohne Konto gibt es das Ergebnis nur über den Link aus der E-Mail
+    if (!konto && !bestaetigt){ $('ergebnis').hidden = true; torAuf(); return; }
+    T.weg(); seite.classList.remove('r-tor');
     $('ergebnis').hidden = false; $('stand').textContent = STAND;
     // Eine Ampel: Farbe, was sie heißt, und warum
     R.zeig('figur'); R.ampel([E.farbe]); const oben = $('r-ampel'), kk = E.kosten; oben.textContent = ''; oben.hidden = false;
     if (kk && (kk.zuviel || (E.nur && kk.posten.length))){ const z = neu('span', 'zuviel'); z.append(neu('span', 'kl', kk.zuviel ? 'Zu viel verlangt' : kk.klaeren ? 'Zu klären' : 'Geprüfte Kosten'), neu('span', 'gr ' + kk.farbe, euro(kk.zuviel || kk.klaeren || kk.verlangt))); oben.append(z); }
-    schritt(an('{Deine|Ihre} Ampel steht auf ' + E.name)); $('r-text').textContent = an(E.name + ' heißt: ' + E.bedeutung + '.' + (E.weil ? ' ' + E.name + ', weil ' + E.weil + '.' : ''));
+    schritt(E.titel); $('r-text').textContent = an(E.warum);
     oben.append(window.fnLampen(null, ['jetzt handeln', 'prüfen, klären', 'in Ordnung'], E.farbe)); buehne();
     // Ein nächster Schritt mit einem Brief
     const mitglied = konto && konto.verwaltung, fall = faelle.find(g => g.id === fallId), box = $('jetzt'); box.className = 'jetzt ' + E.farbe; box.textContent = '';
@@ -410,7 +422,7 @@ if (typeof document !== 'undefined'){
     aendern.addEventListener('click', () => { $('angaben').hidden = false; $('angaben').scrollIntoView({behavior:'smooth', block:'start'}); $('angaben').focus({preventScroll:true}); });
     kn.append(st, nochmal, aendern);
     if (mitglied){ const b = neu('button', '', fall ? (E.brief ? 'Weiter zum Brief in Fall ' + fall.nr : 'Speichern und zu Fall ' + fall.nr) : (E.brief ? 'Weiter zum Brief in „Meine Akte“' : 'Als Fall in „Meine Akte“ legen')); b.type = 'button'; b.id = 'b-akte'; b.addEventListener('click', () => inDieAkte(b, !!E.brief)); kn.append(b); }
-    else { const l = neu('a', 'knopf', konto ? 'Paket mit Verwaltung ansehen' : 'Anmelden'); l.href = konto ? '/#akte' : '/'; kn.append(l); }
+    else { const l = neu('a', konto ? 'knopf' : 'knopf zweit', konto ? 'Paket mit Verwaltung ansehen' : 'Schon Kunde? Anmelden'); l.href = konto ? '/#akte' : '/#konto'; kn.append(l); }
     box.append(kn);
     // Die einzelnen Punkte, ohne eigene Ampel
     const liste = $('liste'); liste.textContent = '';
@@ -450,7 +462,7 @@ if (typeof document !== 'undefined'){
     else { // Fall ohne Check: Angaben aus der Akte übernehmen, offen sind nur die vier Fragen
       const ein = g.eintraege.filter(e => e.art === 'eingang').sort((a, b) => a.datum.localeCompare(b.datum)).pop() || {}, ink = g.beteiligte.find(b => b.rolle === 'Inkassobüro' || b.rolle === 'Kanzlei') || {}, gl = g.beteiligte.find(b => b.rolle === 'Gläubiger') || {};
       insFormular({f:{inkasso: ink.name || ein.von || g.gegenueber, glaeubiger: gl.name || '', az: String(ink.az || ein.az || '').split(/[,;]/)[0].trim(), datum: ein.datum || '', frist: ein.frist || '', gesamt: ein.betrag || g.forderung || undefined, haupt: ein.haupt || undefined}, a:{}});
-      letzte = null; $('ergebnis').hidden = true; buehne();
+      letzte = null; $('ergebnis').hidden = true; zeichne(); buehne();
       z.append(an('Die Angaben stammen aus Fall ' + g.nr + ': ' + g.titel + '. {Beantworte|Beantworten Sie} nur noch die vier Fragen. '));
       $('ang-hinweis').hidden = true; weg('angaben', true); }
     const l = neu('a', '', 'Zum Fall in „Meine Akte“'); l.href = '/#akte'; l.addEventListener('click', () => { try { sessionStorage.setItem('fn-fall', String(g.id)); sessionStorage.removeItem('fn-brief'); } catch(e){} }); z.append(l);
@@ -461,7 +473,7 @@ if (typeof document !== 'undefined'){
     $('vorhanden').hidden = !mit.length; $('neu-titel').hidden = !mit.length;
     mit.forEach(g => { const E = IC.ergebnis(g.check, heute), li = neu('li'), wer = neu('div', 'wer'), kn = neu('div', 'kn'); if (!E) return;
       const bild = neu('span'); bild.innerHTML = ampel(E.farbe, 44);
-      wer.append(neu('b', '', 'Fall ' + g.nr + ': ' + g.titel), neu('small', '', E.name + ': ' + E.bedeutung + (g.check.am ? ' · Check vom ' + zeig(datum(g.check.am)) : '')));
+      wer.append(neu('b', '', 'Fall ' + g.nr + ': ' + g.titel), neu('small', '', E.titel + (g.check.am ? ' · Check vom ' + zeig(datum(g.check.am)) : '')));
       const b1 = neu('button', '', 'Ergebnis ansehen'); b1.type = 'button'; b1.addEventListener('click', () => oeffne(g));
       const b2 = neu('a', 'knopf zweit', 'Zum Fall'); b2.href = '/#akte'; b2.addEventListener('click', () => { try { sessionStorage.setItem('fn-fall', String(g.id)); sessionStorage.removeItem('fn-brief'); } catch(e){} });
       kn.append(b1, b2); li.append(bild, wer, kn); ul.append(li); });
@@ -473,6 +485,11 @@ if (typeof document !== 'undefined'){
     zeichne(); buehne();
   });
   einstellen(); buehne();
+  window.fnErgebnisLink().then(e => {
+    if (!e.da) return; if (!e.ok || e.d.art !== 'inkasso'){ schritt('Der Link geht nicht auf'); $('r-text').textContent = an(e.abgelaufen ? 'Er gilt 30 Tage und ist abgelaufen oder unvollständig. {Mach|Machen Sie} den Check bitte noch einmal.' : '{Lade|Laden Sie} die Seite bitte noch einmal.'); return; }
+    bestaetigt = true; anrede = e.d.anrede; try { localStorage.setItem('fn-anrede', anrede); } catch(x){} insFormular(e.d.check); letzte = {f:Object.assign({}, e.d.check.f), a:Object.assign({}, e.d.check.a), am:e.d.check.am || isoHeute()}; if (e.d.check.nur) letzte.nur = true;
+    $('hochladen').hidden = $('angaben').hidden = true; einstellen(); zeichne();
+  });
   if (location.hash==='#kosten') weg('kosten', false);
 }
 if (typeof module !== 'undefined') module.exports = {cent, datum};

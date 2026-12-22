@@ -66,7 +66,8 @@ def preise():
 SITZUNG_TAGE = 90
 MAX_VERSUCHE = 5
 MAX_ANFRAGEN_JE_KONTO = 3      # je ZUGANG_MINUTEN
-JE_STUNDE = {'anfordern': 10, 'einloesen': 40, 'email': 10}
+JE_STUNDE = {'anfordern': 10, 'einloesen': 40, 'email': 10, 'ergebnis': 10, 'ergebnis_an': 4, 'ergebnis_lesen': 60}
+ERGEBNIS_TAGE = 30   # so lange gilt der Link zum Ergebnis eines Checks ohne Konto
 MAX_BILD = 300 * 1024
 MAX_CHECK = 120 * 1024
 MAX_DATEI = 8 * 1024 * 1024
@@ -193,6 +194,10 @@ def einrichten():
             if name not in vorhanden: v.execute('ALTER TABLE konten ADD COLUMN %s %s' % (name, art))
         # Beitritt zum Verein: Antrag mit Betrag, Kaufdatum des Briefpakets, Beginn der Mitgliedschaft.
         # verwaltung: Zugang zu Akte und Fristen. Er kommt mit dem aufgestockten Briefpaket, nicht mit der Mitgliedschaft.
+        # Checks ohne Konto: Das Ergebnis gibt es nur über den Link aus der E-Mail.
+        v.execute('''CREATE TABLE IF NOT EXISTS ergebnis(id INTEGER PRIMARY KEY, art TEXT NOT NULL, email TEXT NOT NULL, vorname TEXT NOT NULL, nachname TEXT NOT NULL DEFAULT '',
+          anrede TEXT NOT NULL DEFAULT 'sie', daten TEXT NOT NULL DEFAULT '', token_hash TEXT NOT NULL DEFAULT '', tipps INTEGER NOT NULL DEFAULT 0,
+          angelegt INTEGER NOT NULL, geoeffnet INTEGER NOT NULL DEFAULT 0, ablauf INTEGER NOT NULL)''')
         for name in ('antrag', 'antrag_betrag', 'briefpaket_seit', 'mitglied_seit', 'verwaltung'):
             if name not in vorhanden: v.execute('ALTER TABLE konten ADD COLUMN %s INTEGER NOT NULL DEFAULT 0' % name)
         if 'verwaltung' not in vorhanden:
@@ -319,6 +324,26 @@ def mail_text(konto, link, code):
     ]
     betreff = ('Dein Zugang zu Mein FinaGator' if du else 'Ihr Zugang zu Mein FinaGator')
     return betreff, '\n'.join(zeilen) + '\n'
+
+
+def mail_ergebnis(k, link, tipps):
+    du = k['anrede'] == 'du'; name = 'SCHUFA-Check' if k['art'] == 'schufa' else 'INKASSO-Check'
+    gruss = ('Hallo %s,' % k['vorname']) if du else ('Guten Tag %s %s,' % (k['vorname'], k['nachname']))
+    zeilen = [gruss, '', ('dein %s ist ausgewertet.' if du else 'Ihr %s ist ausgewertet.') % name, '',
+        'Zum Ergebnis:', link, '',
+        'Der Link gilt %d Tage. %s' % (ERGEBNIS_TAGE, 'Gib ihn bitte nicht weiter, denn er öffnet dein Ergebnis ohne Anmeldung.' if du else 'Geben Sie ihn bitte nicht weiter, denn er öffnet Ihr Ergebnis ohne Anmeldung.'), '']
+    if tipps: zeilen += [('Du hast angekreuzt, dass du auch Tipps zu SCHUFA und INKASSO per E-Mail bekommen möchtest. Mit dem Klick auf den Link bestätigst du das. Abmelden kannst du dich jederzeit mit einer kurzen Antwort auf diese E-Mail.' if du
+        else 'Sie haben angekreuzt, dass Sie auch Tipps zu SCHUFA und INKASSO per E-Mail bekommen möchten. Mit dem Klick auf den Link bestätigen Sie das. Abmelden können Sie sich jederzeit mit einer kurzen Antwort auf diese E-Mail.'), '']
+    zeilen += [('Wenn du keinen Check gemacht hast, ignoriere diese E-Mail bitte.' if du else 'Wenn Sie keinen Check gemacht haben, ignorieren Sie diese E-Mail bitte.'), '',
+        'FinaGator', SEITE, 'Impressum: %s/impressum.html' % SEITE]
+    return ('Dein Ergebnis aus dem %s' if du else 'Ihr Ergebnis aus dem %s') % name, '\n'.join(zeilen) + '\n'
+
+
+def ergebnisse_aufraeumen(v):
+    """Nach Ablauf verschwindet das Ergebnis. Die Adresse bleibt nur, wenn Tipps gewünscht und über den Link bestätigt sind."""
+    jetzt = int(time.time())
+    v.execute('DELETE FROM ergebnis WHERE ablauf<? AND NOT (tipps=1 AND geoeffnet>0)', (jetzt,))
+    v.execute("UPDATE ergebnis SET daten='', token_hash='' WHERE ablauf<? AND daten<>''", (jetzt,))
 
 
 def mail_wechsel(konto, code):
@@ -464,6 +489,7 @@ def erinnerer():
     while True:
         time.sleep(1800)
         try:
+            with db() as v: ergebnisse_aufraeumen(v)
             if 8 <= time.localtime().tm_hour < 20: erinnern()
         except Exception as e:
             log('erinnerer', type(e).__name__)
@@ -679,11 +705,13 @@ class Dienst(BaseHTTPRequestHandler):
                 if s:
                     with db() as v: v.execute('DELETE FROM sitzungen WHERE hash=?', (h(s, GEHEIM),))
                 return self.antwort(200, {'ok': True}, self.cookie('', 0))
-            grenze = {'/konto/bild': MAX_BILD * 2, '/konto/check': MAX_CHECK, '/konto/akte': 64 * 1024, '/konto/akte-datei': MAX_DATEI * 2, '/konto/akte-eintrag': MAX_DATEI * 2, '/konto/support': MAX_DATEI * 5, '/konto/kunden': MAX_DATEI * 5}.get(pfad, 4096)
+            grenze = {'/konto/bild': MAX_BILD * 2, '/konto/check': MAX_CHECK, '/konto/ergebnis': MAX_CHECK, '/konto/akte': 64 * 1024, '/konto/akte-datei': MAX_DATEI * 2, '/konto/akte-eintrag': MAX_DATEI * 2, '/konto/support': MAX_DATEI * 5, '/konto/kunden': MAX_DATEI * 5}.get(pfad, 4096)
             d = self.koerper(grenze)
             if d is None: return self.antwort(400, {'fehler': 'anfrage'})
             if pfad == '/konto/anfordern': return self.anfordern(d)
             if pfad == '/konto/einloesen': return self.einloesen(d)
+            if pfad == '/konto/ergebnis': return self.ergebnis(d)
+            if pfad == '/konto/ergebnis-lesen': return self.ergebnis_lesen(d)
             eigene = {'/konto/daten': self.daten, '/konto/email': self.email, '/konto/email-code': self.email_code,
                       '/konto/bild': self.bild, '/konto/check': self.check, '/konto/briefdaten': self.briefdaten, '/konto/vormerken': self.vormerken,
                       '/konto/akte': self.akte, '/konto/akte-datei': self.akte_datei, '/konto/akte-eintrag': self.akte_eintrag, '/konto/ansicht': self.ansicht, '/konto/kunden': self.kunden, '/konto/betreuung': self.betreuung, '/konto/support': self.support, '/konto/beitritt': self.beitritt}
@@ -697,6 +725,55 @@ class Dienst(BaseHTTPRequestHandler):
         except Exception as e:
             log(pfad, type(e).__name__)
             self.antwort(500, {'fehler': 'dienst'})
+
+    @staticmethod
+    def schufa_angaben(roh):
+        """Einträge eines SCHUFA-Checks auf das Erlaubte kürzen. Leer, wenn nichts Brauchbares kommt."""
+        if not isinstance(roh, dict) or not isinstance(roh.get('eintraege'), list) or not 0 < len(roh['eintraege']) <= 200: return ''
+        tag = lambda w: w if isinstance(w, str) and ISO_RE.match(w) else None
+        aus = []
+        for e in roh['eintraege']:
+            if not isinstance(e, dict) or not re.match(r'^[a-z]{1,20}$', str(e.get('typ', ''))): return ''
+            z = {'typ': e['typ'], 'partner': str(e.get('partner') or '')[:200], 'notiz': str(e.get('notiz') or '')[:500], 'meldung': tag(e.get('meldung')), 'stichtag': tag(e.get('stichtag'))}
+            for n in ('bezahlt', 'bestritten', 'teil', 'falsch', 'unbekannt', 'pruefen'): z[n] = e.get(n) is True
+            if isinstance(e.get('melde'), dict): z['melde'] = {str(n)[:20]: w for n, w in list(e['melde'].items())[:10] if isinstance(w, bool)}
+            aus.append(z)
+        return json.dumps({'eintraege': aus, 'kopie': tag(roh.get('kopie'))}, ensure_ascii=False)
+
+    def ergebnis(self, d):
+        """Check ohne Konto: Ergebnis ablegen und den Link dazu per E-Mail schicken."""
+        art = d.get('art'); anrede = d.get('anrede'); email = str(d.get('email', '')).strip().lower()
+        vor, nach = (re.sub(r'\s+', ' ', str(d.get(n) or '')).strip() for n in ('vorname', 'nachname'))
+        if art not in ('schufa', 'inkasso') or anrede not in ('du', 'sie'): return self.antwort(400, {'fehler': 'angaben'})
+        if not MAIL_RE.match(email) or len(email) > 200 or re.search(r'[\s,;<>"]', email) or email.endswith(OHNE_MAIL): return self.antwort(400, {'fehler': 'email'})
+        # Der Name steht in der E-Mail: nur Buchstaben, damit niemand darüber fremde Texte verschickt.
+        if not vor or (anrede == 'sie' and not nach) or len(vor) > 40 or len(nach) > 60 or any(not (c.isalpha() or c in " -'’.") for c in vor + nach): return self.antwort(400, {'fehler': 'name'})
+        daten = self.schufa_angaben(d.get('check')) if art == 'schufa' else self.pruefung(d.get('check'))
+        if not daten: return self.antwort(400, {'fehler': 'angaben'})
+        if not mail_bereit(): return self.antwort(503, {'fehler': 'mail'})
+        if not BREMSE.frei('ergebnis', self.ip()) or not BREMSE.frei('ergebnis_an', email): return self.antwort(429, {'fehler': 'zuviel'})
+        jetzt = int(time.time()); token = secrets.token_urlsafe(32); tipps = int(d.get('tipps') is True)
+        with db() as v:
+            ergebnisse_aufraeumen(v)
+            nr = v.execute('INSERT INTO ergebnis(art, email, vorname, nachname, anrede, daten, token_hash, tipps, angelegt, ablauf) VALUES(?,?,?,?,?,?,?,?,?,?)',
+                           (art, email, vor, nach, anrede, daten, h(token, GEHEIM), tipps, jetzt, jetzt + ERGEBNIS_TAGE * 86400)).lastrowid
+        betreff, text = mail_ergebnis({'art': art, 'anrede': anrede, 'vorname': vor, 'nachname': nach}, '%s/%shelp/#ergebnis=%s' % (SEITE, art, token), tipps)
+        try:
+            sende(email, betreff, text)
+        except Exception as e:
+            log('ergebnis', type(e).__name__)
+            with db() as v: v.execute('DELETE FROM ergebnis WHERE id=?', (nr,))
+            return self.antwort(502, {'fehler': 'versand'})
+        self.antwort(200, {'ok': True, 'tage': ERGEBNIS_TAGE})
+
+    def ergebnis_lesen(self, d):
+        if not BREMSE.frei('ergebnis_lesen', self.ip()): return self.antwort(429, {'fehler': 'zuviel'})
+        jetzt = int(time.time()); token = str(d.get('token', ''))
+        with db() as v:
+            z = v.execute("SELECT * FROM ergebnis WHERE token_hash=? AND token_hash<>'' AND ablauf>?", (h(token, GEHEIM), jetzt)).fetchone() if token else None
+            if not z: return self.antwort(404, {'fehler': 'abgelaufen'})
+            if not z['geoeffnet']: v.execute('UPDATE ergebnis SET geoeffnet=? WHERE id=?', (jetzt, z['id']))
+        self.antwort(200, {'art': z['art'], 'vorname': z['vorname'], 'nachname': z['nachname'], 'anrede': z['anrede'], 'check': json.loads(z['daten'])})
 
     def anfordern(self, d):
         email = str(d.get('email', '')).strip().lower()
@@ -980,16 +1057,20 @@ class Dienst(BaseHTTPRequestHandler):
                 # Ist keine Anfrage mit Freigabe mehr offen, endet die Freigabe des Kontos.
                 if not v.execute('SELECT 1 FROM ticket WHERE konto_id=? AND offen=1 AND freigabe=1', (t['konto_id'],)).fetchone():
                     v.execute('UPDATE konten SET freigabe_bis=0 WHERE id=?', (t['konto_id'],))
+        elif aktion == 'interessent_weg':
+            v.execute('DELETE FROM ergebnis WHERE email=?', (str(d.get('email', '')).lower(),))
         elif aktion != 'liste':
             return self.antwort(400, {'fehler': 'angaben'})
-        nummern_vergeben(v)
+        nummern_vergeben(v); ergebnisse_aufraeumen(v)
+        # Interessenten: wer einen Check ohne Konto gemacht hat. Das Ergebnis selbst sieht der Verwalter nicht.
+        interessenten = [dict(z) for z in v.execute('SELECT art, email, vorname, nachname, anrede, tipps, angelegt, geoeffnet FROM ergebnis ORDER BY angelegt DESC LIMIT 5000')]
         liste = [{'id': z['id'], 'vorname': z['vorname'], 'nachname': z['nachname'], 'anrede': z['anrede'], 'email': '' if z['email'].endswith(OHNE_MAIL) else z['email'],
                   'mitglied': bool(z['mitglied']), 'mitglied_nr': mg(z['mitglied_nr']) if z['mitglied'] else '', 'briefpaket': bool(z['briefpaket']), 'verwaltung': bool(z['verwaltung']), 'eingeladen': z['eingeladen'], 'angelegt': z['angelegt'],
                   'antrag': 0 if z['mitglied'] else z['antrag'], 'antrag_betrag': z['antrag_betrag'], 'zweck': zweck(z) if z['antrag'] and not z['mitglied'] else '', 'mitglied_seit': z['mitglied_seit'] if z['mitglied'] else 0, 'eigen': z['betreuer'] == k['id'], 'freigabe_bis': z['freigabe_bis'] if z['freigabe_bis'] > jetzt else 0,
                   'faelle': v.execute('SELECT COUNT(*) FROM fall WHERE konto_id=?', (z['id'],)).fetchone()[0],
                   'tickets': v.execute('SELECT COUNT(*) FROM ticket WHERE konto_id=? AND offen=1', (z['id'],)).fetchone()[0]}
                  for z in v.execute('SELECT * FROM konten WHERE admin=0 ORDER BY nachname, vorname, id').fetchall()]
-        self.antwort(200, {'kunden': liste, 'tickets': self.tickets(v, '1=1', ()), 'wirkung': self.wirkung(v)})
+        self.antwort(200, {'kunden': liste, 'tickets': self.tickets(v, '1=1', ()), 'wirkung': self.wirkung(v), 'interessenten': interessenten})
 
     def vormerken(self, v, k, d):
         v.execute('UPDATE konten SET vormerkung=? WHERE id=?', (int(time.time()) if d.get('ja') else 0, k['id']))

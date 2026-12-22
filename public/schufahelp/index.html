@@ -6,7 +6,7 @@
 <title>Fristenrechner: Wann wird mein SCHUFA-Eintrag gelöscht? · SchufaHelp</title>
 <meta name="description" content="Kostenloser Fristenrechner: Löschdatum für jeden SCHUFA-Eintrag berechnen. Datenkopie hochladen oder Eintrag selbst eingeben, Ergebnis als Ampel.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=0475b7ca88">
+<link rel="stylesheet" href="/seite.css?v=75104c4507">
 <style>
 body:not([data-frei]) .gruppe-anrede{display:none}
 .check{display:flex;flex-direction:column;gap:16px}
@@ -50,7 +50,6 @@ details.mehr{display:flex;flex-direction:column;gap:8px}
 .blatt{white-space:pre-wrap;font:400 13px/1.5 var(--body);border:1px solid var(--line);border-radius:6px;padding:12px 14px;background:var(--feld);margin:0;overflow-wrap:anywhere}
 /* Fristenkalender */
 #gruss{font-weight:600;color:var(--head)}
-.tor{border-top:1px solid var(--line)}
 .alt{background:var(--gelb-bg);color:var(--gelb);border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);border-radius:8px;padding:9px 12px;font-size:12.5px;margin:0}
 h3.zw{font:700 15px var(--body);color:var(--head);margin:4px 0 0}
 .liste{list-style:none;margin:0;padding:0!important;display:flex;flex-direction:column;gap:12px}
@@ -195,8 +194,10 @@ section.abschluss .status{color:#fff}
   <div class="aktionen"><p class="status" id="holen-status" role="status"></p><a class="knopf zweit" href="https://www.meineschufa.de/de/datenkopie" target="_blank" rel="noopener">Online bei der SCHUFA bestellen</a><button type="button" id="b-kopieren">Brief kopieren</button></div>
 </section>
 
+<section id="tor" class="tor-box" aria-labelledby="h-tor" hidden tabindex="-1"></section>
+
 <section id="kalender" aria-labelledby="h-kal" hidden tabindex="-1">
-  <h2 id="h-kal" data-t="{Dein|Ihr} Fristencheck"></h2>
+  <h2 id="h-kal"></h2>
   <div class="inhalt">
     <p id="gruss" hidden></p>
     <p class="klein" id="weg-hinweis" hidden></p>
@@ -204,25 +205,6 @@ section.abschluss .status{color:#fff}
     <p class="klein" id="kopf-zeile"></p>
     <p class="alt" id="alt" hidden></p>
     <p class="klein" id="ohne-datum" hidden></p>
-  </div>
-  <div class="tor" id="tor" hidden>
-    <div class="inhalt">
-      <p data-t="{Du bekommst|Sie bekommen} die Auswertung je Eintrag mit Löschdatum und passendem Brief per E-Mail, dazu unsere Tipps."></p>
-      <div class="reihe3">
-        <div class="f" role="radiogroup" aria-labelledby="t-anrede"><span class="etikett" id="t-anrede">Anrede</span><div class="wahl"><label><input id="a-du" type="radio" name="anrede" value="du">Du</label><label><input id="a-sie" type="radio" name="anrede" value="sie">Sie</label></div></div>
-        <label for="f-vorname">Vorname
-          <input id="f-vorname" type="text" autocomplete="given-name">
-        </label>
-        <label for="f-nachname">Nachname
-          <input id="f-nachname" type="text" autocomplete="family-name">
-        </label>
-      </div>
-      <label for="f-mail" style="max-width:320px">E-Mail-Adresse
-        <input id="f-mail" type="email" autocomplete="email" placeholder="name@beispiel.de">
-      </label>
-      <p class="klein">Die Anrede gilt in der Auswertung und in allen E-Mails. Im Prototyp wird keine E-Mail verschickt, die Auswertung erscheint direkt hier.</p>
-    </div>
-    <div class="aktionen"><p class="fehler" id="mail-fehler" role="alert"></p><button type="button" id="b-mail">Auswertung anzeigen</button></div>
   </div>
   <div class="inhalt">
     <h3 class="zw" id="h-liste" data-t="{Deine|Ihre} Einträge, sortiert nach Dringlichkeit"></h3>
@@ -282,6 +264,7 @@ section.abschluss .status{color:#fff}
 </main>
 <script src="/kopf.js?v=3"></script>
 <script src="/rund.js?v=1"></script>
+<script src="/tor.js?v=1"></script>
 <script>
 const STAND = '16.12.2026';   // Stand der Fristen-Tabelle im Projektdokument
 const TYPEN = {
@@ -468,7 +451,7 @@ if (typeof document !== 'undefined'){
   let bearbeitet = null;
   function sofort(){
     const box = $('sofort'), a = ausFormular();
-    if (!a.e){ box.hidden = true; return; }
+    if (!a.e || !freigeschaltet){ box.hidden = true; return; }
     const r = bewerte(a.e, eintraege.concat([a.e]), heute);
     box.className = 'sofort ' + r.farbe; box.hidden = false;
     box.innerHTML = ampel(r.farbe==='grau' ? '' : r.farbe, 62);
@@ -493,11 +476,11 @@ if (typeof document !== 'undefined'){
 
   function zeichne(){
     const erg = eintraege.map(e => fehlt(e) ? {farbe:'grau', termin:null, kurz:'Datum fehlt', text:'Für diesen Eintrag fehlt ein Datum. {Trag|Tragen Sie} es bitte über „Bearbeiten“ nach.'} : bewerte(e, eintraege, heute));
-    const gesperrt = !freigeschaltet && eintraege.some(e => e.quelle==='upload');
+    const gesperrt = !freigeschaltet && eintraege.length > 0;
     const zahl = {rot:0, gelb:0, gruen:0, grau:0};
     erg.forEach(r => zahl[r.farbe]++);
     $('kalender').hidden = eintraege.length===0;
-    $('tor').hidden = !gesperrt;
+    document.querySelector('.r-seite').classList.toggle('r-tor', gesperrt); document.querySelector('[data-weg="holen"]').hidden = gesperrt; document.querySelector('[data-weg="eingeben"]').textContent = eintraege.length ? 'Weiteren Eintrag eingeben' : 'Eintrag selbst eingeben'; $('h-kal').textContent = an(gesperrt ? 'Diese Einträge sind im Check' : '{Dein|Ihr} Fristencheck');
     $('stand').textContent = STAND;
     // Gesamtbild
     const ges = zahl.rot ? 'rot' : zahl.gelb ? 'gelb' : zahl.gruen ? 'gruen' : '';
@@ -506,40 +489,41 @@ if (typeof document !== 'undefined'){
       : ges==='gelb' ? (zahl.gelb===1 ? 'Bei einem Eintrag {kannst du|können Sie} mit einem Brief etwas erreichen.' : 'Bei ' + zahl.gelb + ' Einträgen {kannst du|können Sie} mit einem Brief etwas erreichen.')
       : ges==='gruen' ? 'Alle Fristen laufen noch. Der nächste Eintrag verschwindet am ' + zeig(naechster) + '.'
       : 'Für {deine|Ihre} Einträge gibt es noch kein Löschdatum.';
-    if (eintraege.length){ const n = eintraege.length;
+    if (gesperrt) torAuf(); else T.weg();
+    if (eintraege.length && !gesperrt){ const n = eintraege.length;
       R.zeig('figur'); R.ampel(['rot','gelb','gruen','grau'].flatMap(f => Array(zahl[f]).fill(f)));
       $('r-titel').textContent = n===1 ? 'Ein Eintrag geprüft' : n + ' Einträge geprüft';
-      $('r-text').textContent = an(satz) + (gesperrt ? an(' Die Löschdaten je Eintrag {siehst du|sehen Sie} nach der Anmeldung.') : '');
+      $('r-text').textContent = an(satz);
       $('r-ampel').textContent = ''; $('r-ampel').append(window.fnLampen(zahl, ['jetzt handeln', 'früher raus', 'läuft ab'])); $('r-ampel').hidden = false; }
     buehne();
     // Kopfzeile, Alter der Datenkopie, Hinweise
     const n = eintraege.length;
-    $('kopf-zeile').textContent = (kopieDatum ? 'Datenkopie vom ' + zeig(kopieDatum) + ' · ' : '') + 'ausgewertet am ' + zeig(heute) + ' · ' + (n===1 ? 'ein Eintrag' : n + ' Einträge');
+    $('kopf-zeile').textContent = (kopieDatum ? 'Datenkopie vom ' + zeig(kopieDatum) + ' · ' : '') + (gesperrt ? 'Stand ' : 'ausgewertet am ') + zeig(heute) + ' · ' + (n===1 ? 'ein Eintrag' : n + ' Einträge');
     const alter = kopieDatum ? Math.floor((heute - kopieDatum)/864e5) : 0, wochen = Math.floor(alter/7);
     $('alt').hidden = alter < 14;
     $('alt').textContent = an('{Deine|Ihre} Datenkopie ist ' + wochen + ' Wochen alt. Einträge, die seitdem dazugekommen sind, sieht dieser Check nicht. Für ein aktuelles Ergebnis {lad|laden Sie} eine neuere Datenkopie hoch.');
-    $('ohne-datum').hidden = !zahl.grau;
+    $('ohne-datum').hidden = gesperrt || !zahl.grau;
     $('ohne-datum').textContent = an((zahl.grau===1 ? 'Ein Eintrag hat' : zahl.grau + ' Einträge haben') + ' noch kein Löschdatum. Was fehlt, steht beim Eintrag.');
     // Einträge, geordnet nach Dringlichkeit: rot, gold, grün, dann ohne Datum
     const rang = {rot:0, gelb:1, gruen:2, grau:3};
-    const folge = eintraege.map((e,i) => i).sort((a,b) => rang[erg[a].farbe]-rang[erg[b].farbe] || ((erg[a].termin||0)-(erg[b].termin||0)));
+    const folge = eintraege.map((e,i) => i).sort((a,b) => gesperrt ? a-b : rang[erg[a].farbe]-rang[erg[b].farbe] || ((erg[a].termin||0)-(erg[b].termin||0)));
     const tageText = t => t===1 ? 'einem Tag' : t + ' Tagen';
     const etikett = (e, r) => r.farbe==='rot' ? (r.frage ? 'Meldung zweifelhaft' : e.typ==='konto' ? 'Sollte gelöscht sein' : 'Frist abgelaufen')
       : r.farbe==='gelb' ? (!r.kurz || r.kurz.startsWith('früher') ? 'Vorzeitig möglich' : r.kurz)
       : r.farbe==='gruen' ? (e.typ==='vertrag' ? 'Positivmerkmal' : 'Läuft ab')
       : r.frage ? (meldeFertig(e.melde) ? 'Offen, Frist beginnt mit Zahlung' : 'Meldung noch prüfen') : fehlt(e) ? 'Datum fehlt' : 'Ohne Löschdatum';
-    const liste = $('liste'); liste.textContent = ''; $('h-liste').hidden = !n;
+    const liste = $('liste'); liste.textContent = ''; $('h-liste').hidden = !n || gesperrt;
     folge.forEach((i, platz) => {
       const e = eintraege[i], r = erg[i], t = TYPEN[e.typ], f = gesperrt ? 'grau' : r.farbe, li = neu('li', 'eintrag ' + f);
       const o = neu('div', 'o'), links = neu('div', 'li'), rechts = neu('div', 're'), kz = neu('div', 'kz');
-      kz.append(neu('span', 'marke-f ' + f, gesperrt ? 'Nach der Anmeldung' : etikett(e, r)), neu('span', 'nr', 'Eintrag ' + (platz+1) + ' · ' + t.name));
+      kz.append(neu('span', 'marke-f ' + f, gesperrt ? (fehlt(e) ? 'Datum fehlt' : 'Erfasst') : etikett(e, r)), neu('span', 'nr', 'Eintrag ' + (platz+1) + ' · ' + t.name));
       if (e.pruefen) kz.append(neu('span', 'pruefen', 'Bitte prüfen'));
       links.append(kz, neu('div', 'w', t.name + ' – ' + (e.partner || 'ohne Namen')),
         neu('div', 'a', [e.meldung && t.t1 ? t.t1 + ' ' + zeig(e.meldung) : '', e.stichtag && t.t2 ? t.t2 + ' ' + zeig(e.stichtag) : ''].filter(Boolean).join(' · ')));
       const tage = r.termin ? Math.round(Math.abs(heute - r.termin)/864e5) : 0;
       const briefKnopf = rand => { const b = neu('button', rand ? 'rand' : '', r.brief.startsWith('S6') ? 'Antrag vorbereiten' : 'Brief: ' + briefName(r.brief)); b.type = 'button'; b.addEventListener('click', zumBrief); return b; };
       const fragenAuf = r.frage && offeneFrage===i;
-      if (gesperrt){ rechts.append(neu('small', '', 'Löschdatum'), neu('div', 'd neutral', 'nach der Anmeldung')); }
+      if (gesperrt){ /* Das Löschdatum steht erst im Ergebnis */ }
       else if (r.farbe==='gruen'){ rechts.append(neu('small', '', 'Wird gelöscht am'), neu('div', 'd', zeig(r.termin)), neu('small', '', 'noch ' + (tage===1 ? 'ein Tag' : tage + ' Tage'))); }
       else if (r.farbe==='rot'){ rechts.append(neu('div', 'st rot', r.frage ? 'Kein Löschdatum nötig' : r.kurz ? r.kurz.charAt(0).toUpperCase() + r.kurz.slice(1) : tage ? 'Seit ' + tageText(tage) + ' überfällig' : 'Heute abgelaufen')); if (r.brief && !fragenAuf) rechts.append(briefKnopf(false)); }
       else if (r.farbe==='gelb'){ const frueher = r.termin && r.termin > heute ? Math.round((r.termin - heute)/864e5/30.44) : 0;
@@ -593,6 +577,15 @@ if (typeof document !== 'undefined'){
     $('b-kauf').textContent = hat ? 'Zu meinem Briefpaket' : '„SCHUFA-Briefpaket“ holen · 27 €';
     sichern(erg, briefe);
   }
+  // Ohne Konto gibt es das Ergebnis nur über den Link aus der E-Mail
+  const torTitel = () => { $('r-titel').textContent = an('{Dein|Ihr} Ergebnis ist fertig'); $('r-text').textContent = ''; };
+  const T = window.fnTor($('tor'), {art:'schufa', an, anrede: () => anrede, setzeAnrede(a){ anrede = a; merke.setz('fn-anrede', a); einstellen(); zeichne(); }, daten: () => ({eintraege: alsDaten(), kopie: iso(kopieDatum)}),
+    gesendet(mail){ $('kalender').hidden = true; $('wege').hidden = true; $('r-titel').textContent = an('{Sieh|Sehen Sie} in {dein|Ihr} Postfach'); $('r-text').textContent = an('Der Link zu {deinem|Ihrem} Ergebnis ist unterwegs an ' + mail + '. Er gilt 30 Tage.'); zurBuehne(); },
+    offen(){ $('wege').hidden = false; zeichne(); }});
+  function torAuf(){ R.zeig('figur'); R.ampel([]); $('r-ampel').hidden = true; T.zeig(); torTitel(); }
+  const alsDaten = () => eintraege.map(e => ({typ:e.typ, partner:e.partner||'', meldung:iso(e.meldung), stichtag:iso(e.stichtag), bezahlt:!!e.bezahlt, bestritten:!!e.bestritten, teil:!!e.teil, falsch:!!e.falsch, unbekannt:!!e.unbekannt, pruefen:!!e.pruefen, notiz:e.notiz||'', melde:e.melde||null}));
+  const ausDaten = alt => alt.filter(e => TYPEN[e.typ]).map(e => ({typ:e.typ, partner:e.partner, meldung:e.meldung ? datum(e.meldung) : null, stichtag:e.stichtag ? datum(e.stichtag) : null,
+      bezahlt:e.bezahlt, bestritten:e.bestritten, teil:e.teil, falsch:e.falsch, unbekannt:e.unbekannt, pruefen:e.pruefen, notiz:e.notiz, melde:e.melde || undefined}));
   let konto = null, geladen = false, uhrSichern = null, meineFaelle = [];
   const wort1 = t => ((t || '').toLowerCase().match(/[a-zäöüß]{3,}/) || [''])[0];
   const fallZu = partner => { const w = wort1(partner); return w ? meineFaelle.find(g => g.bereich === 'inkasso' && [g.gegenueber, ...(g.beteiligte || []).map(b => b.name)].map(wort1).includes(w)) : null; };
@@ -600,7 +593,7 @@ if (typeof document !== 'undefined'){
   function sichern(erg, briefe){
     if (!konto || !geladen) return;
     const check = {
-      eintraege: eintraege.map(e => ({typ:e.typ, partner:e.partner||'', meldung:iso(e.meldung), stichtag:iso(e.stichtag), bezahlt:!!e.bezahlt, bestritten:!!e.bestritten, teil:!!e.teil, falsch:!!e.falsch, unbekannt:!!e.unbekannt, pruefen:!!e.pruefen, notiz:e.notiz||'', melde:e.melde||null})),
+      eintraege: alsDaten(),
       ergebnis: eintraege.map((e,i) => { const t = TYPEN[e.typ];
         return {partner:e.partner||'', art:t.name, farbe:erg[i].farbe, text:erg[i].text, brief:erg[i].brief||'', grund:erg[i].grund||'', termin:iso(erg[i].termin),
           zeile:[t.name, e.partner||'ohne Namen', t.t1 && e.meldung ? t.t1 + ' ' + zeig(e.meldung) : '', t.t2 && e.stichtag ? t.t2 + ' ' + zeig(e.stichtag) : ''].filter(Boolean).join(', ')}; }),
@@ -621,8 +614,7 @@ if (typeof document !== 'undefined'){
     if (k.verwaltung){ const ak = await holen('akte'); meineFaelle = ak && Array.isArray(ak.faelle) ? ak.faelle : []; }
     const c = await holen('check'); const alt = c && c.check && Array.isArray(c.check.eintraege) ? c.check.eintraege.filter(e => TYPEN[e.typ]) : [];
     kopieDatum = c && c.check && typeof c.check.kopie === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(c.check.kopie) ? datum(c.check.kopie) : null;
-    eintraege = alt.map(e => ({typ:e.typ, partner:e.partner, meldung:e.meldung ? datum(e.meldung) : null, stichtag:e.stichtag ? datum(e.stichtag) : null,
-      bezahlt:e.bezahlt, bestritten:e.bestritten, teil:e.teil, falsch:e.falsch, unbekannt:e.unbekannt, pruefen:e.pruefen, notiz:e.notiz, melde:e.melde || undefined}));
+    eintraege = ausDaten(alt);
     $('weg-hinweis').textContent = alt.length ? an('Das ist {dein|Ihr} gespeicherter Check. Änderungen werden automatisch im Konto gespeichert.') : '';
     $('weg-hinweis').hidden = !alt.length;
     geladen = alt.length > 0; einstellen(); zeichne(); geladen = true;
@@ -633,18 +625,6 @@ if (typeof document !== 'undefined'){
     const a = ausFormular();
     if (!a.e){ $('f-fehler').textContent = an(a.fehler); return; }
     $('f-fehler').textContent=''; eintraege.push(a.e); bearbeitet = null; $('formular').reset(); felder(); sofort(); weg(''); zeichne(); zurBuehne();
-  });
-  $('b-mail').addEventListener('click', () => {
-    const vor = $('f-vorname').value.trim(), nach = $('f-nachname').value.trim(), v = $('f-mail').value.trim();
-    const wahl = document.querySelector('input[name="anrede"]:checked');
-    const fehler = t => { $('mail-fehler').textContent = an(t); };
-    if (!vor) return fehler('{Trag|Tragen Sie} bitte {deinen|Ihren} Vornamen ein.');
-    if (!wahl) return fehler('{Wähl|Wählen Sie} bitte „Du“ oder „Sie“.');
-    if (wahl.value==='sie' && !nach) return fehler('Für die Anrede per Sie tragen Sie bitte auch Ihren Nachnamen ein.');
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return fehler('{Trag|Tragen Sie} bitte eine gültige E-Mail-Adresse ein, zum Beispiel name@beispiel.de.');
-    fehler(''); anrede = wahl.value; merke.setz('fn-anrede', anrede); freigeschaltet = true;
-    $('gruss').textContent = anrede==='du' ? 'Hallo ' + vor + ', hier ist dein Fristencheck.' : 'Guten Tag ' + vor + ' ' + nach + ', hier ist Ihr Fristencheck.';
-    $('gruss').hidden = false; document.body.dataset.frei = '1'; einstellen(); zeichne();
   });
   $('b-kauf').addEventListener('click', () => {
     if (konto && konto.briefpaket){ location.href = '/#briefe'; return; }
@@ -708,15 +688,21 @@ if (typeof document !== 'undefined'){
       });
       const laufend = erg.eintraege.filter(e => e.typ==='laufend').length, unklar = erg.eintraege.filter(e => e.typ==='unbekannt').length;
       kopieDatum = erg.auskunft_datum ? datum(erg.auskunft_datum) : null; if (kopieDatum && kopieDatum > heute) kopieDatum = null;
-      eintraege = neu; if (!konto){ freigeschaltet = false; $('gruss').hidden = true; delete document.body.dataset.frei; } fertig = true;
+      eintraege = neu; T.neu(); fertig = true;
       $('lese-meld').textContent = an((neu.length===1 ? 'Ein Eintrag' : neu.length + ' Einträge') + ' erkannt. {Vergleich|Vergleichen Sie} bitte jeden kurz mit {deiner|Ihrer} Auskunft.' + (laufend ? (laufend===1 ? ' Ein laufender Vertrag ohne Störung ist weggelassen' : ' ' + laufend + ' laufende Verträge ohne Störung sind weggelassen') + ', dafür läuft keine Frist.' : '') + (unklar ? (unklar===1 ? ' Ein Eintrag ließ sich nicht zuordnen.' : ' ' + unklar + ' Einträge ließen sich nicht zuordnen.') : '')); $('lese-meld').hidden = false;
       gewaehlt = []; zeigeDateien();
     } catch (f) { status(f.message || 'Die Erkennung hat nicht funktioniert.'); }
     uhren.forEach(clearTimeout); rechnet = false; seite.classList.remove('r-rechnet'); $('b-lesen').disabled = false; zeichne();
     if (fertig) zurBuehne(); else $('hochladen').scrollIntoView({behavior:'smooth', block:'center'});
   });
-  if (anrede) { const r = $('a-' + anrede); if (r) r.checked = true; }
-  einstellen(); felder(); zeichne(); anmeldungPruefen();
+  einstellen(); felder(); zeichne();
+  window.fnErgebnisLink().then(e => {
+    if (!e.da) return anmeldungPruefen();
+    if (!e.ok || e.d.art !== 'schufa'){ anmeldungPruefen(); $('r-titel').textContent = 'Der Link geht nicht auf'; $('r-text').textContent = an(e.abgelaufen ? 'Er gilt 30 Tage und ist abgelaufen oder unvollständig. {Mach|Machen Sie} den Check bitte noch einmal.' : '{Lade|Laden Sie} die Seite bitte noch einmal.'); return; }
+    const c = e.d.check; freigeschaltet = true; anrede = e.d.anrede; merke.setz('fn-anrede', anrede); kopieDatum = c.kopie ? datum(c.kopie) : null; eintraege = ausDaten(c.eintraege);
+    $('gruss').textContent = anrede==='du' ? 'Hallo ' + e.d.vorname + ', hier ist dein Fristencheck.' : 'Guten Tag ' + e.d.vorname + ' ' + e.d.nachname + ', hier ist Ihr Fristencheck.';
+    $('gruss').hidden = false; document.body.dataset.frei = '1'; einstellen(); zeichne();
+  });
   if (location.hash==='#eingeben' || location.hash==='#hochladen' || location.hash==='#holen') weg(location.hash.slice(1), false);
 }
 if (typeof module !== 'undefined') module.exports = {bewerte, lage, plusMonate, datum, TYPEN, meldeZweifel};

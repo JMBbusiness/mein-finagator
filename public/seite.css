@@ -755,3 +755,8 @@ label.knopf{cursor:pointer}
 #r-ampel .zuviel .gr{background:none}
 :root[data-theme="dark"] .r-wahl::before{background:#2a4a68}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .r-wahl::before{background:#2a4a68}}
+/* Vor dem Ergebnis: Name und E-Mail-Adresse, Logo dabei kleiner */
+.r-tor .r-logo{width:clamp(130px,42vw,170px);margin:12px 0 12px}
+.r-tor #r-datei,.r-tor .r-worum{display:none}
+.tor-box .tor-mail{max-width:360px}
+.tor-box form{margin:0}
