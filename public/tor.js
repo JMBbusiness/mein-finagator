@@ -18,15 +18,17 @@ window.fnTor = function(wo, o){
     if (o.zurueck) $('zurueck').addEventListener('click', o.zurueck.tun);
     texte();
   }
+  // Bis zum Absenden steht die Anrede nicht fest: Dieses Formular spricht immer per Sie an.
+  const sie = s => s.replace(/\{([^|{}]*)\|([^|{}]*)\}/g, '$2');
   function texte(){
-    wo.querySelector('h2').textContent = an('Wohin geht {dein|Ihr} Ergebnis?');
-    $('text').textContent = an('{Du bekommst|Sie bekommen} einen Link per E-Mail. Damit {öffnest du dein|öffnen Sie Ihr} Ergebnis. Das ist kostenlos.');
-    $('tipps-text').textContent = an('Schickt mir auch Tipps zu SCHUFA und INKASSO per E-Mail. Abmelden geht jederzeit. (freiwillig)').replace('Schickt mir', wahl === 'du' ? 'Schickt mir' : 'Senden Sie mir');
-    $('klein').textContent = ''; $('klein').append(an('Damit der Link funktioniert, speichern wir {deine|Ihre} Angaben und das Ergebnis 30 Tage. Mehr dazu unter '));
+    wo.querySelector('h2').textContent = sie('Wohin geht {dein|Ihr} Ergebnis?');
+    $('text').textContent = sie('{Du bekommst|Sie bekommen} einen Link per E-Mail. Damit {öffnest du dein|öffnen Sie Ihr} Ergebnis. Das ist kostenlos.');
+    $('tipps-text').textContent = sie('Senden Sie mir auch Tipps zu SCHUFA und INKASSO per E-Mail. Abmelden geht jederzeit. (freiwillig)');
+    $('klein').textContent = ''; $('klein').append(sie('Damit der Link funktioniert, speichern wir {deine|Ihre} Angaben und das Ergebnis 30 Tage. Mehr dazu unter '));
     const l = neu('a', '', 'Datenschutz'); l.href = '/datenschutz.html'; $('klein').append(l, '.');
-    if (o.zurueck) $('zurueck').textContent = an(o.zurueck.text); $('los').textContent = 'Ergebnis per E-Mail schicken';
+    if (o.zurueck) $('zurueck').textContent = sie(o.zurueck.text); $('los').textContent = 'Ergebnis per E-Mail schicken';
   }
-  const fehler = t => { $('fehler').textContent = an(t); };
+  const fehler = t => { $('fehler').textContent = sie(t); };
   async function senden(){
     if (laeuft) return; const vor = $('vor').value.trim(), nach = $('nach').value.trim(), mail = $('mail').value.trim();
     if (!wahl) return fehler('{Wähl|Wählen Sie} bitte „Du“ oder „Sie“.');
