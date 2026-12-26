@@ -760,3 +760,15 @@ label.knopf{cursor:pointer}
 .r-tor #r-datei,.r-tor .r-worum{display:none}
 .tor-box .tor-mail{max-width:360px}
 .tor-box form{margin:0}
+
+/* Der Verein im Brief: Hinweis und Vereinsbausteine */
+.verein-karte{border-top:3px solid var(--gold);background:var(--gelb-bg);border-radius:8px;padding:10px 12px;margin:8px 0;display:flex;flex-direction:column;gap:6px}
+.verein-karte p{margin:0}
+.vk-kopf{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.vk-kopf b{font:700 11px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--gelb)}
+.vk-fuss{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.vk-fuss .knoepfe{margin:0 0 0 auto}.vk-fuss>.knopf{margin-left:auto}
+.vb-zu{list-style:none;margin:0;padding:0}
+.vb-zu li{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13.5px;color:var(--muted)}
+.vb-zu li:last-child{border-bottom:0}.vb-zu svg{flex:none;color:var(--gelb)}
+fieldset.bausteine.verein{border-color:var(--gold)}

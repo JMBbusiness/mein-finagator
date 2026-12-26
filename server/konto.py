@@ -654,7 +654,7 @@ class Dienst(BaseHTTPRequestHandler):
 
     def do_GET(self):
         pfad = self.path.split('?')[0]
-        if pfad not in ('/konto/ich', '/konto/bild', '/konto/check', '/konto/akte', '/konto/akte-datei', '/konto/wissen', '/konto/support-datei'):
+        if pfad not in ('/konto/ich', '/konto/bild', '/konto/check', '/konto/akte', '/konto/akte-datei', '/konto/wissen', '/konto/bausteine', '/konto/support-datei'):
             return self.antwort(404, {'fehler': 'unbekannt'})
         with db() as v:
             k = self.konto(v)
@@ -663,6 +663,7 @@ class Dienst(BaseHTTPRequestHandler):
             return self.antwort(200, self.profil(k))
         if not k: return self.antwort(401, {'fehler': 'anmelden'})
         if pfad == '/konto/wissen': return self.antwort(200, {'themen': wissen(bool(k['mitglied']))})
+        if pfad == '/konto/bausteine': return self.antwort(200, {'bausteine': bausteine(bool(k['mitglied']))})
         if pfad == '/konto/support-datei':
             # Anhang einer Support-Anfrage: für das Konto, dem die Anfrage gehört, und für den Verwalter
             m = re.search(r'[?&]id=(\d+)', self.path)
@@ -1463,6 +1464,34 @@ def wissen(mitglied):
                 e.update(kurz=text(u.get('kurz'), 1200), passt=text(u.get('passt'), 200), quelle=quelle if quelle.startswith('https://') else '')
             urteile.append(e)
         aus.append({'id': text(t.get('id'), 40), 'name': text(t.get('name'), 80), 'urteile': urteile})
+    return aus
+
+
+def bausteine(mitglied):
+    """Die Vereinsbausteine: Absätze für Briefe, die der Verein aus Urteilen und aus den Ergebnissen der Mitglieder
+    erarbeitet und freigegeben hat. Gelesen wird bausteine.json aus dem Datenordner des Servers, ersatzweise die
+    Fassung neben diesem Programm. Für alle Mitglieder dieselbe Sammlung: Zugeordnet wird nur über das Thema oder
+    die Art des Briefs, nie über den Fall. Nichtmitglieder bekommen nur die Überschrift, nicht den Text.
+    Ohne "freigegeben": true erscheint ein Baustein nicht."""
+    daten = None
+    for ort in (os.path.join(DATEN, 'bausteine.json'), os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bausteine.json')):
+        try:
+            with open(ort, encoding='utf-8') as f: daten = json.load(f)
+            break
+        except Exception:
+            continue
+    text = lambda w, n: str(w or '').strip()[:n]
+    aus, gesehen = [], set()
+    for b in (daten.get('bausteine') if isinstance(daten, dict) else None) or []:
+        if not isinstance(b, dict) or b.get('freigegeben') is not True: continue
+        bid = re.sub(r'[^a-z0-9_]', '', text(b.get('id'), 24).lower())
+        titel, inhalt = text(b.get('titel'), 200), text(b.get('text'), 3000)
+        if not bid or not titel or not inhalt or bid in gesehen: continue
+        gesehen.add(bid)
+        briefe = b.get('briefe') if isinstance(b.get('briefe'), list) else []
+        e = {'id': bid, 'titel': titel, 'thema': text(b.get('thema'), 40), 'briefe': [text(x, 60) for x in briefe if text(x, 60)][:20]}
+        if mitglied: e['text'] = inhalt
+        aus.append(e)
     return aus
 
 

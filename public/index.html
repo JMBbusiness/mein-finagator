@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein FinaGator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=75104c4507">
+<link rel="stylesheet" href="/seite.css?v=00fa9533db">
 </head>
 <body>
 <main>
@@ -324,7 +324,7 @@
     mail:'Der Versand ist noch nicht eingerichtet.', gleich:'Das ist schon die aktuelle Adresse.', angaben:'{Gib|Geben Sie} bitte Vorname und Anrede an, bei „Sie“ auch den Nachnamen.',
     bild:'Das Bild konnte nicht übernommen werden. {Versuch|Versuchen Sie} bitte ein anderes.', anmelden:'Die Anmeldung ist abgelaufen. {Melde dich|Melden Sie sich} bitte neu an.'};
   let handOffen = 0;
-  let ich = null, check = null, adresse = '', gewaehlt = 0, akte = [], fallOffen = 0, akteFilter = 'alle', akteBereich = '', fallForm = false, fallBrief = -1, fallAuf = '', fallMeld = '', akteNeu = false, wissen = [], wThema = '', wSuche = '';
+  let ich = null, check = null, adresse = '', gewaehlt = 0, akte = [], fallOffen = 0, akteFilter = 'alle', akteBereich = '', fallForm = false, fallBrief = -1, fallAuf = '', fallMeld = '', akteNeu = false, wissen = [], vbau = [], wThema = '', wSuche = '';
   const offenV = new Set();
   const ruf = (pfad, daten) => fetch('/konto/' + pfad, daten === undefined ? {cache:'no-store', credentials:'same-origin'} :
     {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify(daten)})
@@ -468,7 +468,10 @@
         const h = document.createElement('h3'); h.textContent = b.titel; inh.append(h);
         if (b.hinweis){ const p = document.createElement('p'); p.className = 'klein'; p.textContent = an(b.hinweis); inh.append(p); }
         const blatt = document.createElement('div'); blatt.className = 'blatt'; blatt.tabIndex = 0; blatt.setAttribute('role', 'group'); blatt.setAttribute('aria-label', 'Brieftext: ' + b.titel);
-        b.teile.forEach(t => { const p = document.createElement('p'); if (t.art) p.className = t.art; p.textContent = t.text; blatt.append(p); });
+        const basis = b.teile, vw = {}, themenB = BRIEF_THEMA[b.kurz.slice(0, 2)] || [];
+        Object.defineProperty(b, 'teile', {get: () => mitVerein(basis, vw, themenB, b.kurz)});
+        const male = () => { blatt.textContent = ''; b.teile.forEach(t => { const p = document.createElement('p'); if (t.art) p.className = t.art; p.textContent = t.text; blatt.append(p); }); }; male();
+        const vk = vereinsBausteine(themenB, b.kurz, vw, male) || urteileHinweis('brief-' + b.kurz.slice(0, 2), themenB, 'diesem Brief'); if (vk) inh.append(vk);
         const kn = document.createElement('div'); kn.className = 'aktionen';
         const k1 = document.createElement('button'); k1.type = 'button'; k1.className = 'zweit'; k1.textContent = 'Text kopieren';
         const k2 = document.createElement('button'); k2.type = 'button'; k2.textContent = 'Drucken';
@@ -1474,6 +1477,51 @@
   // Welche Themen der Wissensdatenbank zu einem Fall passen. Fehlt ein Thema, wird es übersprungen.
   const WISSEN_ZU = {inkasso: ['inkassokosten', 'bestrittene-forderung', 'verwechslung', 'schadensersatz', 'erledigte-forderungen'],
                      schufa: ['erledigte-forderungen', 'score', 'verwechslung', 'bestrittene-forderung', 'restschuldbefreiung', 'schadensersatz']};
+  // Der Verein im Brief: Vereinsbausteine und Hinweise. Zugeordnet wird nur über das Thema oder die Art des Briefs,
+  // nie über den Inhalt eines Falls. Gezeigt wird nur, was wirklich vorliegt: ohne Urteil oder Baustein kein Hinweis.
+  const BRIEF_THEMA = {S2: ['verwechslung'], S3: ['erledigte-forderungen', 'restschuldbefreiung'], S4: ['erledigte-forderungen'], S5: ['bestrittene-forderung'], S6: ['erledigte-forderungen'], S7: ['verwechslung']};
+  const urteileZu = themen => wissen.filter(t => themen.indexOf(t.id) >= 0).reduce((z, t) => z.concat(t.urteile.map(u => [u, t])), []);
+  const vbauZu = (themen, kennung) => vbau.filter(b => (b.briefe || []).length ? b.briefe.some(x => String(kennung || '').startsWith(x)) : themen.indexOf(b.thema) >= 0);
+  const HINWEIS_PAUSE = 14 * 86400000;   // „Später“: derselbe Hinweis kommt frühestens nach 14 Tagen wieder
+  const hinweisWeg = id => { try { const z = Number(localStorage.getItem('fn-vh-' + id)); return !!z && Date.now() - z < HINWEIS_PAUSE; } catch(e){ return false; } };
+  const beitragZeile = () => ich.beitritt && ich.beitritt.beitrag ? 'Mitgliedschaft ' + eu(ich.beitritt.beitrag) + ' im Jahr' : '';
+  const vkKopf = (links, rechts) => el('div', {klasse: 'vk-kopf'}, el('b', {text: links}), el('span', {klasse: 'klein', text: rechts}));
+  // Hinweis auf den Verein für alle, die kein Mitglied sind. Sperrt nichts und lässt sich wegklicken.
+  function vereinsHinweis(id, text, knopfText, klick){
+    if (!ich || ich.mitglied || hinweisWeg(id)) return null;
+    const spaeter = el('button', {type: 'button', klasse: 'leise', text: 'Später'}), los = el('button', {type: 'button', klasse: 'zweit', text: knopfText}), preis = beitragZeile();
+    const karte = el('aside', {klasse: 'verein-karte', 'aria-label': 'Hinweis auf den Verein'}, vkKopf('Verein FinaGator', 'Für Mitglieder'), el('p', {text}),
+      el('div', {klasse: 'vk-fuss'}, el('span', {klasse: 'klein', text: preis}), el('span', {klasse: 'knoepfe'}, spaeter, los)));
+    spaeter.addEventListener('click', () => { try { localStorage.setItem('fn-vh-' + id, String(Date.now())); } catch(e){} karte.remove(); });
+    los.addEventListener('click', klick);
+    return karte;
+  }
+  function urteileHinweis(id, themen, wozu){
+    const us = urteileZu(themen), n = us.length, frei = us.filter(x => x[0].frei).length; if (!n) return null;
+    const text = (n === 1 ? 'Zu ' + wozu + ' liegt ein Urteil im Vereinswissen.' : 'Zu ' + wozu + ' liegen ' + n + ' Urteile im Vereinswissen.')
+      + (frei >= n ? an(n === 1 ? ' {Du liest|Sie lesen} es frei.' : ' {Du liest|Sie lesen} sie frei.') : frei ? an((frei === 1 ? ' Eines' : ' ' + frei) + ' davon {liest du|lesen Sie} frei.') : '');
+    return vereinsHinweis(id, text, 'Urteile ansehen', () => { wThema = us[0][1].id; wSuche = ''; location.hash = '#wissen'; });
+  }
+  // Vereinsbausteine zu einem Brief. Mitglieder haken sie an, alle anderen sehen nur die Überschriften mit Schloss.
+  function vereinsBausteine(themen, kennung, werte, neu){
+    const bs = vbauZu(themen, kennung); if (!bs.length || !ich) return null;
+    if (ich.mitglied) return el('fieldset', {klasse: 'bausteine verein'}, el('legend', {text: 'Vereinsbausteine: aus der Arbeit des Vereins'}), ...bs.map(b => { const h = el('input', {type: 'checkbox', id: 'fo-v-' + b.id}); h.checked = !!werte['v_' + b.id];
+      h.addEventListener('change', () => { werte['v_' + b.id] = h.checked; neu(); }); return el('label', {klasse: 'haken klein', for: 'fo-v-' + b.id}, h, ' ' + b.titel); }));
+    const liste = el('ul', {klasse: 'vb-zu'}); bs.forEach(b => { const li = el('li'); li.innerHTML = SCHLOSS; li.append(el('span', {klasse: 'nur-vorleser', text: 'Für Mitglieder: '}), el('span', {text: b.titel})); liste.append(li); });
+    const zu = el('a', {klasse: 'knopf', href: '#verein', text: 'Verein ansehen'});
+    return el('aside', {klasse: 'verein-karte', 'aria-label': 'Vereinsbausteine'}, vkKopf('Vereinsbausteine', 'Nur für Mitglieder'), liste,
+      el('p', {klasse: 'klein', text: an(bs.length === 1 ? 'Dieser Baustein stammt aus der Arbeit des Vereins. Als Mitglied {nimmst du|nehmen Sie} ihn mit einem Haken in {deinen|Ihren} Brief.' : 'Diese ' + bs.length + ' Bausteine stammen aus der Arbeit des Vereins. Als Mitglied {nimmst du|nehmen Sie} sie mit einem Haken in {deinen|Ihren} Brief.')}),
+      el('div', {klasse: 'vk-fuss'}, el('span', {klasse: 'klein', text: beitragZeile()}), zu));
+  }
+  // Angehakte Vereinsbausteine in den Brief setzen: vor der Zeile zur Identifikation, sonst vor der Grußformel.
+  function mitVerein(teile, werte, themen, kennung){
+    if (!ich || !ich.mitglied) return teile;
+    const wahl = vbauZu(themen, kennung).filter(b => werte['v_' + b.id] && b.text); if (!wahl.length) return teile;
+    const alsObj = teile.some(t => t && typeof t === 'object'), txt = t => String(t && typeof t === 'object' ? t.text : t);
+    let wo = teile.findIndex(t => txt(t).startsWith('Zur Identifikation')); if (wo < 0) wo = teile.findIndex(t => txt(t).startsWith('Mit freundlichen Grüßen')); if (wo < 0) wo = teile.length;
+    const neu = wahl.reduce((z, b) => z.concat(b.text.split(/\n\s*\n/).map(x => x.trim()).filter(Boolean)), []).map(x => alsObj ? {text: x} : x);
+    return teile.slice(0, wo).concat(neu, teile.slice(wo));
+  }
   // Die Arbeit des Vereins am Fall: die ausgewerteten Urteile zum passenden Thema.
   function wissenZumFall(f){
     const ids = WISSEN_ZU[f.bereich] || [], treffer = [];
@@ -1522,7 +1570,12 @@
           el('a', {klasse: 'leise', href: zumCheck, text: 'Check ansehen oder Angaben ändern'})))); }
       else if (f.bereich === 'inkasso' && !f.abgeschlossen && !s.anwalt && !s.wege && !f.briefe.length && f.eintraege.some(e => e.art === 'eingang'))
         inh.append(el('p', {klasse: 'klein check-fehlt', id: 'check-fehlt'}, an('Zu diesem Fall gibt es noch keinen Check. Die Angaben aus dem Fall werden übernommen, {du beantwortest|Sie beantworten} nur noch vier Fragen. '), el('a', {href: zumCheck, text: 'INKASSO-Check zu diesem Fall machen'}))); }
-    inh.append(el('div', {klasse: 'naechster wasjetzt ' + s.farbe}, el('b', {text: 'Was jetzt?'}), el('p', {text: s.tipp}), kn), schau);
+    inh.append(el('div', {klasse: 'naechster wasjetzt ' + s.farbe}, el('b', {text: 'Was jetzt?'}), el('p', {text: s.tipp}), kn));
+    let vhFrist = null;   // höchstens ein Hinweis je Ansicht: zeigt der offene Brief gesperrte Vereinsbausteine, weicht dieser Hinweis
+    if (s.ueber && !f.abgeschlossen){ const us = urteileZu(WISSEN_ZU[f.bereich] || []);
+      const vh = vhFrist = us.length ? vereinsHinweis('frist', an('Die Frist ist abgelaufen. Im Vereinswissen ' + (us.length === 1 ? '{findest du|finden Sie} ein Urteil' : '{findest du|finden Sie} ' + us.length + ' Urteile') + ' zu diesem Thema.'), 'Verein ansehen', () => { location.hash = '#verein'; }) : null;
+      if (vh) inh.append(vh); }
+    inh.append(schau);
     // Zahlungen und Raten: was verlangt wurde, was seitdem gezahlt ist, was nach den Belegen offen bleibt, und wann die nächste Rate ansteht
     if (f.bereich === 'inkasso' && !f.abgeschlossen || f.rate){ const zs = zahlStand(f), aus = !!(f.rate && f.rate.aus);
       if (zs.liste.length || (f.rate && !aus) || rateAuf === f.id || zahlAuf === f.id || (zs.basis && !f.abgeschlossen)){ if (zahlEdit && !zs.liste.some(e => e.id === zahlEdit)) zahlEdit = 0; const leer = !zs.liste.length && !(f.rate && !aus), box = el('section', {klasse: 'zahl-box', id: 'zahl-box'}, el('span', {klasse: 'etikett', text: 'Zahlungen und Raten'})), zz = (wert, text) => el('div', {klasse: 'zahl'}, el('b', {text: wert}), el('span', {text}));
@@ -1569,12 +1622,13 @@
     const zeige = i => { fallBrief = fallBrief === i ? -1 : i; folgeKn.forEach((b, j) => b.setAttribute('aria-expanded', String(j === fallBrief))); schau.textContent = ''; schau.hidden = fallBrief < 0; if (fallBrief < 0) return;
       let fb = folge[fallBrief]; const werte = {}, eingaben = el('div', {klasse: 'zeile-f'}); (fb.felder || []).forEach(x => { werte[x.id] = x.wert || ''; }); werte.ton = fb.toene || ''; (fb.bausteine || []).forEach(x => { werte[x.id] = !!x.an; });
       // Gespeicherter Entwurf dieses Briefs: Felder, Ton und Textbausteine von dort übernehmen
-      const ent = (f.entwurf || {})[fb.kurz] || null, kannEntwurf = !!((fb.felder || []).length || fb.toene || (fb.bausteine || []).length);
+      const ent = (f.entwurf || {})[fb.kurz] || null, kannEntwurf = !!((fb.felder || []).length || fb.toene || (fb.bausteine || []).length || (ich.mitglied && vbauZu(WISSEN_ZU[f.bereich] || [], fb.kurz).length));
       if (ent){ fb = Object.assign({}, fb, {toene: fb.toene && ['sachlich', 'bestimmt', 'scharf'].includes(ent.ton) ? ent.ton : fb.toene, felder: (fb.felder || []).map(x => typeof ent[x.id] === 'string' ? Object.assign({}, x, {wert: ent[x.id]}) : x), bausteine: (fb.bausteine || []).map(x => typeof ent[x.id] === 'boolean' ? Object.assign({}, x, {an: ent[x.id]}) : x)});
         (fb.felder || []).forEach(x => { werte[x.id] = x.wert || ''; }); werte.ton = fb.toene || ''; (fb.bausteine || []).forEach(x => { werte[x.id] = !!x.an; }); }
       // Wo der eingetragene Betrag im Brief steht: Absatz hervorheben, damit die Übernahme sichtbar ist
       const zeigeBetrag = rollen => { const c = centAus(werte.betrag || werte.summe || werte.forderung || ''), wo = c ? [...bl.querySelectorAll('p')].find(p => p.textContent.includes(euro(c))) : null; bl.querySelectorAll('p.frisch').forEach(p => p.classList.remove('frisch')); if (wo){ wo.classList.add('frisch'); if (rollen) wo.scrollIntoView({block: 'center', behavior: 'smooth'}); } return wo ? euro(c) : ''; };
-      const quelle = fb.teile, text = () => typeof quelle === 'function' ? quelle(werte) : quelle; let bl = blattAus(text());
+      const themenF = WISSEN_ZU[f.bereich] || []; vbauZu(themenF, fb.kurz).forEach(b => { werte['v_' + b.id] = !!(ent && ent['v_' + b.id] === true); });
+      const quelle = fb.teile, text = () => mitVerein(typeof quelle === 'function' ? quelle(werte) : quelle, werte, themenF, fb.kurz); let bl = blattAus(text());
       (fb.felder || []).forEach(x => { if (x.optionen){ const sel = el('select', {id: 'fo-' + x.id}, ...x.optionen.map(([k, t]) => el('option', {value: k, text: t}))); sel.value = x.wert;
           sel.addEventListener('change', () => { werte[x.id] = sel.value; const neu = blattAus(text()); bl.replaceWith(neu); bl = neu; m.textContent = ''; }); const fs = el('div', {klasse: 'f'}, el('label', {for: 'fo-' + x.id, text: x.titel}), sel); fs.style.maxWidth = '300px'; eingaben.append(fs); return; }
         const [fx, ix] = feld('fo-' + x.id, x.titel, x.typ || 'text', x.wert, x.breit ? '' : '190px'); if (x.breit){ fx.style.maxWidth = 'none'; fx.style.flexBasis = '100%'; ix.maxLength = 600; } else if (!x.typ) ix.inputMode = 'decimal';
@@ -1595,7 +1649,9 @@
         el('span', {klasse: 'klein', text: an('Alle drei Fassungen verlangen dasselbe. {Du entscheidest|Sie entscheiden}, wie deutlich.')})) : null;
       const bauW = (fb.bausteine || []).length ? el('fieldset', {klasse: 'bausteine'}, el('legend', {text: fb.bausteinTitel || an('Textbausteine: Was soll in {deinen|Ihren} Brief?')}), ...fb.bausteine.map(x => { const h = el('input', {type: 'checkbox', id: 'fo-' + x.id}); h.checked = !!x.an;
         h.addEventListener('change', () => { werte[x.id] = h.checked; const neu = blattAus(text()); bl.replaceWith(neu); bl = neu; m.textContent = ''; }); return el('label', {klasse: 'haken klein', for: 'fo-' + x.id}, h, ' ' + x.titel); })) : null;
-      schau.append(...[el('span', {klasse: 'etikett', text: fb.kurz}), tonW, bauW, fb.hinweis ? el('p', {klasse: 'klein warnzeile', text: fb.hinweis}) : null, (fb.felder || []).length ? eingaben : null, entHinweis].filter(Boolean));
+      const vbW = vereinsBausteine(themenF, fb.kurz, werte, () => { const neu = blattAus(text()); bl.replaceWith(neu); bl = neu; m.textContent = ''; });
+      if (vbW && !ich.mitglied && vhFrist){ vhFrist.remove(); vhFrist = null; }
+      schau.append(...[el('span', {klasse: 'etikett', text: fb.kurz}), tonW, bauW, vbW, fb.hinweis ? el('p', {klasse: 'klein warnzeile', text: fb.hinweis}) : null, (fb.felder || []).length ? eingaben : null, entHinweis].filter(Boolean));
       const halter = el('div'); halter.append(bl); schau.append(halter, el('div', {klasse: 'knoepfe rechts'}, m, b0, b1, b2, b3)); zeigeBetrag(false); };
     folge.forEach((fb, i) => { const haupt = i === 0 && s.brief, b = el('button', {type: 'button', klasse: haupt ? 'gross' : 'zweit', text: fb.knopf, 'aria-expanded': 'false'}); b.addEventListener('click', () => { zeige(i); if (fallBrief >= 0) schau.scrollIntoView({block: 'nearest', behavior: 'smooth'}); }); folgeKn.push(b); if (!s.wege) (haupt ? kn : mehrKn).append(b); });
     mehr.hidden = !mehrKn.children.length;
@@ -1962,6 +2018,7 @@
     }
     const c = await ruf('check'); check = c.ok && c.d.check ? c.d.check : null;
     { const w = await ruf('wissen'); wissen = w.ok && Array.isArray(w.d.themen) ? w.d.themen : []; }
+    { const vb = await ruf('bausteine'); vbau = vb.ok && Array.isArray(vb.d.bausteine) ? vb.d.bausteine : []; }
     if (ich.verwaltung){ const ak = await ruf('akte'); akte = ak.ok ? ak.d.faelle : []; if (akte.length === 1 && !fallOffen) fallOffen = akte[0].id; } else akte = [];
     try { const m = Number(sessionStorage.getItem('fn-fall')), br = sessionStorage.getItem('fn-brief'); sessionStorage.removeItem('fn-fall'); sessionStorage.removeItem('fn-brief');
       if (m && akte.some(g => g.id === m)){ fallOffen = m; fallAuf = ''; fallForm = false; akteFilter = 'alle'; akteBereich = ''; fallBrief = br ? 0 : -1; } } catch(e){}
