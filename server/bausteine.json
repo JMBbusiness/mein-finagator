@@ -1,3 +1,72 @@
 {
- "bausteine": []
+ "stand": "2026-12-26",
+ "hinweis": "Entwürfe. Ein Baustein erscheint erst mit \"freigegeben\": true.",
+ "bausteine": [
+  {
+   "id": "loeschdatum_nennen",
+   "thema": "erledigte-forderungen",
+   "briefe": [
+    "S4 Erledigung · SCHUFA"
+   ],
+   "titel": "Löschdatum nennen lassen (BGH zur Speicherdauer)",
+   "text": "Der Bundesgerichtshof hat entschieden, dass eine Auskunftei einen erledigten Eintrag in der Regel noch drei Jahre speichern darf, bei Ausgleich innerhalb von 100 Tagen nach der Meldung und ohne weitere Negativdaten 18 Monate (BGH, Urteil vom 18.12.2025, I ZR 97/25). Bitte teilen Sie mir mit, zu welchem Datum Sie die Löschung des Eintrags vorgesehen haben und welche dieser Fristen Sie zugrunde legen.",
+   "urteil": "BGH, 18.12.2025, I ZR 97/25",
+   "freigegeben": false
+  },
+  {
+   "id": "insolvenz_score",
+   "thema": "restschuldbefreiung",
+   "briefe": [
+    "S3"
+   ],
+   "titel": "Nur bei Restschuldbefreiung oder Insolvenz: Daten auch nicht mehr für den Score verwenden (OLG Schleswig)",
+   "text": "Sechs Monate nach Aufhebung des Insolvenzverfahrens dürfen die Daten dazu nicht mehr verarbeitet werden, auch nicht für die Berechnung von Scorewerten (OLG Schleswig, Urteil vom 03.06.2022, 17 U 5/22). Ich verlange deshalb, dass diese Daten auch bei der Berechnung meines Scores nicht mehr berücksichtigt werden, und bitte um Ihre Bestätigung.",
+   "urteil": "OLG Schleswig, 03.06.2022, 17 U 5/22",
+   "freigegeben": false
+  },
+  {
+   "id": "bestritten_widerruf",
+   "thema": "bestrittene-forderung",
+   "briefe": [
+    "S5"
+   ],
+   "titel": "Gericht: Meldung einer bestrittenen Forderung musste widerrufen werden (LG Frankenthal)",
+   "text": "Ich weise darauf hin, dass ein Gericht ein Inkassounternehmen verpflichtet hat, die Meldung einer bestrittenen Forderung an die SCHUFA zu widerrufen und künftig zu unterlassen (LG Frankenthal, Beschluss vom 28.06.2022, 8 O 163/22).",
+   "urteil": "LG Frankenthal, 28.06.2022, 8 O 163/22",
+   "freigegeben": false
+  },
+  {
+   "id": "schadensersatz_vorbehalt",
+   "thema": "schadensersatz",
+   "briefe": [
+    "S5"
+   ],
+   "titel": "Schadensersatz vorbehalten (BGH: 500 Euro bestätigt)",
+   "text": "Ich behalte mir vor, Schadensersatz nach Art. 82 DSGVO geltend zu machen. Für die verfrühte Meldung einer bestrittenen Forderung an die SCHUFA hat der Bundesgerichtshof einen Schadensersatz von 500 Euro bestätigt (BGH, Urteil vom 28.01.2025, VI ZR 183/22).",
+   "urteil": "BGH, 28.01.2025, VI ZR 183/22",
+   "freigegeben": false
+  },
+  {
+   "id": "verwechslung_loeschung",
+   "thema": "verwechslung",
+   "briefe": [
+    "S7"
+   ],
+   "titel": "Verwechslung: Gericht verurteilte zur Löschung (OLG Dresden)",
+   "text": "Sollte der Eintrag auf einer Verwechslung mit einer anderen Person beruhen, verlange ich die Löschung. Das Oberlandesgericht Dresden hat ein Inkassounternehmen und dessen Datendienstleister nach einer Namensverwechslung zur Löschung und zur Unterlassung verurteilt (OLG Dresden, Urteil vom 14.12.2021, 4 U 1278/21).",
+   "urteil": "OLG Dresden, 14.12.2021, 4 U 1278/21",
+   "freigegeben": false
+  },
+  {
+   "id": "jahre_nicht_geloescht",
+   "thema": "schadensersatz",
+   "briefe": [
+    "Erinnerung"
+   ],
+   "titel": "An eine Auskunftei: Hinweis auf Schadensersatz bei jahrelanger Untätigkeit (LG Hannover, Ausnahmefall)",
+   "text": "Ich weise darauf hin, dass eine Auskunftei, die einen Eintrag über Jahre nicht gelöscht hatte, zu 5.000 Euro Schadensersatz verurteilt wurde (LG Hannover, Urteil vom 14.02.2022, 13 O 129/21). Ich behalte mir vor, Schadensersatz nach Art. 82 DSGVO geltend zu machen.",
+   "urteil": "LG Hannover, 14.02.2022, 13 O 129/21",
+   "freigegeben": false
+  }
+ ]
 }
