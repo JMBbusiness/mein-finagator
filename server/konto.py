@@ -256,6 +256,55 @@ def verein():
         return None
 
 
+IMPRESSUM_STD = {
+    'firma': 'LIQUELL GmbH', 'strasse': 'Burckhardtstraße 1, Suite 24', 'ort': '30163 Hannover',
+    'zusatz': 'Die Gesellschaft hat die Umbenennung in Proteus GmbH beschlossen. Die Eintragung im Handelsregister steht noch aus.',
+    'vertreten': 'den Geschäftsführer Gary Sutherland', 'email': 'email@finagator.com', 'telefon': '0800 32 32 32 8',
+    'gericht': 'Amtsgericht Hannover', 'nummer': 'HRB 230465', 'ustid': '', 'verantwortlich': 'Jörg Braunsdorf, Anschrift wie oben',
+    'rechtsberatung': 'Der Check rechnet mit allgemein veröffentlichten Speicherfristen aus {deinen|Ihren} Angaben. Er prüft keinen Einzelfall und ersetzt keine Rechtsberatung.',
+    'streit': 'Wir sind nicht bereit und nicht verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.',
+    'entwurf': True, 'abschnitte': [], 'stand': 0}
+IMPRESSUM_LAENGE = {'firma': 120, 'strasse': 120, 'ort': 120, 'zusatz': 600, 'vertreten': 200, 'email': 200, 'telefon': 40, 'gericht': 120, 'nummer': 60,
+                    'ustid': 40, 'verantwortlich': 300, 'rechtsberatung': 1500, 'streit': 1500}
+IMPRESSUM_MEHRZEILIG = ('zusatz', 'verantwortlich', 'rechtsberatung', 'streit')
+MAX_ABSCHNITTE = 8
+
+
+def impressum_text(wert, laenge, mehrzeilig):
+    t = str(wert if wert is not None else '').replace('\r\n', '\n').replace('\r', '\n')
+    t = re.sub(r'[\x00-\x09\x0b-\x1f\x7f]', ' ', t)
+    if not mehrzeilig: t = re.sub(r'\s+', ' ', t)
+    else: t = re.sub(r'\n{3,}', '\n\n', '\n'.join(z.rstrip() for z in t.split('\n')))
+    return t.strip()[:laenge]
+
+
+def impressum_sauber(d):
+    """Angaben fürs Impressum auf das Erlaubte kürzen. Gibt (Angaben, Fehler) zurück."""
+    aus = {n: impressum_text(d.get(n), l, n in IMPRESSUM_MEHRZEILIG) for n, l in IMPRESSUM_LAENGE.items()}
+    if not (aus['firma'] and aus['strasse'] and aus['ort']): return None, 'pflicht'
+    if not MAIL_RE.match(aus['email']) or re.search(r'[\s,;<>"]', aus['email']): return None, 'email'
+    aus['entwurf'] = d.get('entwurf') is True
+    aus['abschnitte'] = []
+    roh = d.get('abschnitte') if isinstance(d.get('abschnitte'), list) else []
+    for a in roh[:MAX_ABSCHNITTE]:
+        if not isinstance(a, dict): continue
+        titel, text = impressum_text(a.get('titel'), 120, False), impressum_text(a.get('text'), 3000, True)
+        if titel and text: aus['abschnitte'].append({'titel': titel, 'text': text})
+    return aus, None
+
+
+def impressum():
+    """Angaben fürs Impressum: DATEN/impressum.json, sonst der Stand aus dem Code. Der Verwalter ändert sie in der App."""
+    try:
+        with open(os.path.join(DATEN, 'impressum.json'), encoding='utf-8') as f: d = json.load(f)
+        aus, falsch = impressum_sauber(d)
+        if falsch: return dict(IMPRESSUM_STD)
+        aus['stand'] = int(d.get('stand') or 0)
+        return aus
+    except Exception:
+        return dict(IMPRESSUM_STD)
+
+
 def beitrag_fuer(ve, k, jetzt):
     """Beitrag in Cent. Für alle Mitglieder gleich, unabhängig von einem Kauf beim Betreiber der App."""
     return (ve['beitrag'], 0)
@@ -654,6 +703,7 @@ class Dienst(BaseHTTPRequestHandler):
 
     def do_GET(self):
         pfad = self.path.split('?')[0]
+        if pfad == '/konto/impressum': return self.antwort(200, impressum())   # öffentlich: die Seite Impressum liest hier
         if pfad not in ('/konto/ich', '/konto/bild', '/konto/check', '/konto/akte', '/konto/akte-datei', '/konto/wissen', '/konto/bausteine', '/konto/support-datei'):
             return self.antwort(404, {'fehler': 'unbekannt'})
         with db() as v:
@@ -706,7 +756,7 @@ class Dienst(BaseHTTPRequestHandler):
                 if s:
                     with db() as v: v.execute('DELETE FROM sitzungen WHERE hash=?', (h(s, GEHEIM),))
                 return self.antwort(200, {'ok': True}, self.cookie('', 0))
-            grenze = {'/konto/bild': MAX_BILD * 2, '/konto/check': MAX_CHECK, '/konto/ergebnis': MAX_CHECK, '/konto/akte': 64 * 1024, '/konto/akte-datei': MAX_DATEI * 2, '/konto/akte-eintrag': MAX_DATEI * 2, '/konto/support': MAX_DATEI * 5, '/konto/kunden': MAX_DATEI * 5}.get(pfad, 4096)
+            grenze = {'/konto/bild': MAX_BILD * 2, '/konto/check': MAX_CHECK, '/konto/ergebnis': MAX_CHECK, '/konto/akte': 64 * 1024, '/konto/akte-datei': MAX_DATEI * 2, '/konto/akte-eintrag': MAX_DATEI * 2, '/konto/support': MAX_DATEI * 5, '/konto/kunden': MAX_DATEI * 5, '/konto/impressum': 64 * 1024}.get(pfad, 4096)
             d = self.koerper(grenze)
             if d is None: return self.antwort(400, {'fehler': 'anfrage'})
             if pfad == '/konto/anfordern': return self.anfordern(d)
@@ -715,7 +765,7 @@ class Dienst(BaseHTTPRequestHandler):
             if pfad == '/konto/ergebnis-lesen': return self.ergebnis_lesen(d)
             eigene = {'/konto/daten': self.daten, '/konto/email': self.email, '/konto/email-code': self.email_code,
                       '/konto/bild': self.bild, '/konto/check': self.check, '/konto/briefdaten': self.briefdaten, '/konto/vormerken': self.vormerken,
-                      '/konto/akte': self.akte, '/konto/akte-datei': self.akte_datei, '/konto/akte-eintrag': self.akte_eintrag, '/konto/ansicht': self.ansicht, '/konto/kunden': self.kunden, '/konto/betreuung': self.betreuung, '/konto/support': self.support, '/konto/beitritt': self.beitritt}
+                      '/konto/akte': self.akte, '/konto/akte-datei': self.akte_datei, '/konto/akte-eintrag': self.akte_eintrag, '/konto/ansicht': self.ansicht, '/konto/kunden': self.kunden, '/konto/betreuung': self.betreuung, '/konto/support': self.support, '/konto/beitritt': self.beitritt, '/konto/impressum': self.impressum_speichern}
             if pfad not in eigene: return self.antwort(404, {'fehler': 'unbekannt'})
             with db() as v:
                 k = self.konto(v)
@@ -827,6 +877,18 @@ class Dienst(BaseHTTPRequestHandler):
             v.execute('INSERT INTO sitzungen(hash, konto_id, ablauf) VALUES(?,?,?)', (h(s, GEHEIM), kid, jetzt + SITZUNG_TAGE * 86400))
         self.antwort(200, {'ok': True}, self.cookie(s, SITZUNG_TAGE * 86400))
 
+
+    def impressum_speichern(self, v, k, d):
+        """Verwalter: Angaben fürs Impressum ändern. Sie liegen in DATEN/impressum.json, nicht im Repository."""
+        if self.verwalter or not k['admin']: return self.antwort(403, {'fehler': 'verwalter'})
+        aus, falsch = impressum_sauber(d)
+        if falsch: return self.antwort(400, {'fehler': falsch})
+        aus['stand'] = int(time.time())
+        ziel = os.path.join(DATEN, 'impressum.json'); neu = ziel + '.neu'
+        with open(neu, 'w', encoding='utf-8') as f: json.dump(aus, f, ensure_ascii=False, indent=1)
+        os.replace(neu, ziel)
+        log('impressum', 'gespeichert')
+        self.antwort(200, {'ok': True, 'impressum': aus})
 
     def fertig(self, v, k):
         self.antwort(200, self.profil(v.execute('SELECT * FROM konten WHERE id=?', (k['id'],)).fetchone()))

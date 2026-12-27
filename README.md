@@ -24,3 +24,10 @@ Web-App für mein.finagator.com.
 - Zuordnung nur über das Thema oder die Art des Briefs (`briefe`: Anfang der Kurzbezeichnung, z. B. `S3` oder `Erinnerung`), nie über den Inhalt eines Falls. Alle Mitglieder bekommen dieselbe Sammlung.
 - Mitglieder haken die Bausteine im Brief an. Alle anderen sehen nur die Überschriften mit Schloss; den Text liefert der Server ihnen nicht aus.
 - Hinweise auf den Verein erscheinen nur, wenn zum Thema wirklich Urteile oder Bausteine vorliegen. „Später“ blendet einen Hinweis für 14 Tage aus (im Browser gemerkt).
+
+## Impressum
+
+- Die Angaben im Impressum pflegt der Verwalter in der App: „Mein Konto“ → „Impressum bearbeiten“. Gespeichert wird in `impressum.json` im Datenordner des Servers, nicht im Repository.
+- `public/impressum.html` holt die Angaben über `/konto/impressum` (ohne Anmeldung lesbar). Der feste Text in der Datei ist nur der Stand für den Fall, dass der Dienst nicht antwortet; er entspricht `IMPRESSUM_STD` in `server/konto.py`.
+- Die Datenschutzerklärung übernimmt Firma, Anschrift und E-Mail des Verantwortlichen, sobald das Impressum einmal in der App gespeichert wurde.
+- In den Textfeldern gilt für die Anrede dieselbe Schreibweise wie überall: `{du-Form|Sie-Form}`.

@@ -19,7 +19,7 @@ window.fnKopf = function(k, aktiv){
   menue.append(neu('div', {class: 'wer'}, k.vertretung ? 'Kundenkonto: ' + (k.vorname + ' ' + k.nachname).trim() : 'Angemeldet: ' + k.email));
   menue.append(neu('a', {href: '/#daten'}, 'Meine Daten'));
   const mg = neu('a', {href: '/#verein'}, 'Verein'); mg.append(neu('small', null, k.mitglied ? (k.mitglied_nr || 'Mitglied') : 'noch kein Mitglied')); menue.append(mg);
-  if (k.admin) menue.append(neu('a', {href: '/#kunden'}, 'Kunden verwalten'));
+  if (k.admin) menue.append(neu('a', {href: '/#kunden'}, 'Kunden verwalten'), neu('a', {href: '/#impressum'}, 'Impressum bearbeiten'));
   menue.append(neu('a', {href: '/hinweise.html'}, 'Rechtliche Hinweise'));
   const ab = neu('button', {type: 'button'}, 'Abmelden'); ab.addEventListener('click', async () => { await post('abmelden', {}); location.href = '/'; }); menue.append(ab);
   const auf = offen => { menue.hidden = !offen; knopf.setAttribute('aria-expanded', String(offen)); };

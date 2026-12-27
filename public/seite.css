@@ -772,3 +772,9 @@ label.knopf{cursor:pointer}
 .vb-zu li{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13.5px;color:var(--muted)}
 .vb-zu li:last-child{border-bottom:0}.vb-zu svg{flex:none;color:var(--gelb)}
 fieldset.bausteine.verein{border-color:var(--gold)}
+
+/* Impressum bearbeiten */
+#i-form .f textarea{font:400 13.5px/1.45 var(--body);background:var(--feld)}
+.i-abschnitt{border-top:1px solid var(--line);padding-top:10px;margin-top:2px}
+#i-abschnitte{display:flex;flex-direction:column;gap:10px}
+#i-abschnitte:empty{display:none}

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Datenschutz · FinaGator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=00fa9533db">
+<link rel="stylesheet" href="/seite.css?v=8eb37fa833">
 </head>
 <body>
 <main>
@@ -14,7 +14,7 @@
   <div><span class="marke">FinaGator</span><h1>Datenschutz</h1></div>
 </header>
 <section class="entwurf"><h2>Entwurf</h2><div class="inhalt"><p>Dieser Text beschreibt den jetzigen Prototyp und ist noch nicht rechtlich geprüft. Vor dem Start kommt ein Abschnitt zur Bezahlung hinzu. Gelb markierte Angaben fehlen noch.</p></div></section>
-<section><h2>1. Verantwortlicher</h2><div class="inhalt"><p>LIQUELL GmbH (künftig Proteus GmbH), Burckhardtstraße 1, Suite 24, 30163 Hannover<br>E-Mail: <a href="mailto:email@finagator.com">email@finagator.com</a></p></div></section>
+<section><h2>1. Verantwortlicher</h2><div class="inhalt"><p id="ds-wer">LIQUELL GmbH (künftig Proteus GmbH), Burckhardtstraße 1, Suite 24, 30163 Hannover<br>E-Mail: <a href="mailto:email@finagator.com">email@finagator.com</a></p></div></section>
 <section><h2>2. Aufruf der Seite</h2><div class="inhalt"><p data-t="Wenn {du|Sie} die Seite {aufrufst|aufrufen}, verarbeitet der Server {deine|Ihre} IP-Adresse, um die Seite auszuliefern. Rechtsgrundlage ist Art. 6 Abs. 1 Buchstabe f DSGVO; unser Interesse ist der technische Betrieb."></p>
   <p>Die Seite liegt auf einem Server der Hetzner Online GmbH, Industriestraße 25, 91710 Gunzenhausen, am Standort Nürnberg. <span class="offen">[Vertrag zur Auftragsverarbeitung mit Hetzner abschließen]</span> <span class="offen">[Prüfen: Speichert der Server Zugriffsprotokolle, und wie lange?]</span></p></div></section>
 <section><h2>3. Check ohne Anmeldung und Ergebnis per E-Mail</h2><div class="inhalt"><p data-t="Solange {du|Sie} die Angaben im Check {einträgst|eintragen}, bleiben sie in {deinem|Ihrem} Browser, außer {du lädst|Sie laden} ein Schreiben oder die Auskunft zum Auslesen hoch (Abschnitt 4). Wenn {du dir|Sie sich} das Ergebnis per E-Mail schicken {lässt|lassen}, übertragen wir es zusammen mit den Angaben aus dem Check an unseren Server (Abschnitt 2)."></p>
@@ -59,6 +59,17 @@
   var a=null,v=null; try{a=localStorage.getItem('fn-anrede');v=localStorage.getItem('fn-ansicht');}catch(e){}
   if(v==='light'||v==='dark') document.documentElement.dataset.theme=v;
   document.querySelectorAll('[data-t]').forEach(function(el){ el.textContent=el.dataset.t.replace(/\{([^|{}]*)\|([^|{}]*)\}/g,function(m,du,sie){return a==='du'?du:sie;}); });
+})();
+</script>
+<script>
+(function(){
+  // Verantwortlicher wie im Impressum, sobald der Verwalter es in der App gepflegt hat.
+  var p=document.getElementById('ds-wer'); if(!p||!window.fetch) return;
+  fetch('/konto/impressum',{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(d){
+    if(!d||!d.stand||!d.firma||!d.email) return;
+    var m=document.createElement('a'); m.href='mailto:'+d.email; m.textContent=d.email;
+    p.textContent=[d.firma,d.strasse,d.ort].join(', '); p.append(document.createElement('br'),'E-Mail: ',m);
+  }).catch(function(){});
 })();
 </script>
 </body>

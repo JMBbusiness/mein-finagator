@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Impressum · FinaGator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=00fa9533db">
+<link rel="stylesheet" href="/seite.css?v=8eb37fa833">
 </head>
 <body>
 <main>
@@ -13,6 +13,7 @@
   <img src="/logo/financial-navigator-emblem-dunkel.svg" alt="FinaGator">
   <div><span class="marke">FinaGator</span><h1>Impressum</h1></div>
 </header>
+<div id="imp">
 <section class="entwurf"><h2>Entwurf</h2><div class="inhalt"><p>Dieser Text ist ein Entwurf und noch nicht rechtlich geprüft.</p></div></section>
 <section><h2>Angaben gemäß § 5 DDG</h2><div class="inhalt"><p>LIQUELL GmbH<br>Burckhardtstraße 1, Suite 24<br>30163 Hannover</p>
   <p>Die Gesellschaft hat die Umbenennung in Proteus GmbH beschlossen. Die Eintragung im Handelsregister steht noch aus.</p>
@@ -22,13 +23,42 @@
 <section><h2>Inhaltlich verantwortlich</h2><div class="inhalt"><p>Jörg Braunsdorf, Anschrift wie oben</p></div></section>
 <section><h2>Keine Rechtsberatung</h2><div class="inhalt"><p data-t="Der Check rechnet mit allgemein veröffentlichten Speicherfristen aus {deinen|Ihren} Angaben. Er prüft keinen Einzelfall und ersetzt keine Rechtsberatung."></p></div></section>
 <section><h2>Verbraucherstreitbeilegung</h2><div class="inhalt"><p>Wir sind nicht bereit und nicht verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.</p></div></section>
+</div>
 <p class="fuss"><a href="/">Startseite</a><a href="/schufahelp/">SCHUFA-Check</a><a href="/impressum.html">Impressum</a><a href="/datenschutz.html">Datenschutz</a><a href="/hinweise.html">Rechtliche Hinweise</a></p>
 </main>
 <script>
 (function(){
   var a=null,v=null; try{a=localStorage.getItem('fn-anrede');v=localStorage.getItem('fn-ansicht');}catch(e){}
   if(v==='light'||v==='dark') document.documentElement.dataset.theme=v;
-  document.querySelectorAll('[data-t]').forEach(function(el){ el.textContent=el.dataset.t.replace(/\{([^|{}]*)\|([^|{}]*)\}/g,function(m,du,sie){return a==='du'?du:sie;}); });
+  var an=function(t){ return String(t==null?'':t).replace(/\{([^|{}]*)\|([^|{}]*)\}/g,function(m,du,sie){return a==='du'?du:sie;}); };
+  document.querySelectorAll('[data-t]').forEach(function(el){ el.textContent=an(el.dataset.t); });
+  // Die Angaben pflegt der Verwalter in der App. Der Text oben im HTML ist nur der Stand für den Fall, dass der Dienst nicht antwortet.
+  var imp=document.getElementById('imp'); if(!imp||!window.fetch) return;
+  var neu=function(tag,text){ var e=document.createElement(tag); if(text!=null) e.textContent=text; return e; };
+  var zeilen=function(p,text){ String(text).split('\n').forEach(function(z,i){ if(i) p.append(neu('br')); p.append(z); }); return p; };
+  var absatz=function(text){ return zeilen(neu('p'),an(text)); };
+  var abschnitt=function(titel,kinder,klasse){ var s=neu('section'),i=neu('div'); if(klasse) s.className=klasse; i.className='inhalt';
+    kinder.forEach(function(k){ if(k) i.append(k); }); s.append(neu('h2',titel),i); return s; };
+  var absaetze=function(text){ return an(text).split(/\n\s*\n/).map(function(t){ return zeilen(neu('p'),t.trim()); }); };
+  var baue=function(d){
+    var teile=[];
+    if(d.entwurf) teile.push(abschnitt('Entwurf',[neu('p','Dieser Text ist ein Entwurf und noch nicht rechtlich geprüft.')],'entwurf'));
+    teile.push(abschnitt('Angaben gemäß § 5 DDG',[zeilen(neu('p'),[d.firma,d.strasse,d.ort].join('\n'))].concat(d.zusatz?absaetze(d.zusatz):[],d.vertreten?[neu('p','Vertreten durch '+d.vertreten)]:[])));
+    var k=neu('p'),m=neu('a',d.email); m.href='mailto:'+d.email; k.append('E-Mail: ',m);
+    if(d.telefon){ var z=d.telefon.replace(/[^0-9+]/g,''); if(z.charAt(0)==='0') z='+49'+z.slice(1); var t=neu('a',d.telefon); t.href='tel:'+z; k.append(neu('br'),'Telefon: ',t); }
+    teile.push(abschnitt('Kontakt',[k]));
+    if(d.gericht||d.nummer) teile.push(abschnitt('Registereintrag',[zeilen(neu('p'),[d.gericht?'Registergericht: '+d.gericht:'',d.nummer?'Registernummer: '+d.nummer:''].filter(Boolean).join('\n'))]));
+    if(d.ustid) teile.push(abschnitt('Umsatzsteuer-Identifikationsnummer',[zeilen(neu('p'),'Umsatzsteuer-Identifikationsnummer nach § 27a Umsatzsteuergesetz:\n'+d.ustid)]));
+    if(d.verantwortlich) teile.push(abschnitt('Inhaltlich verantwortlich',absaetze(d.verantwortlich)));
+    if(d.rechtsberatung) teile.push(abschnitt('Keine Rechtsberatung',absaetze(d.rechtsberatung)));
+    if(d.streit) teile.push(abschnitt('Verbraucherstreitbeilegung',absaetze(d.streit)));
+    (d.abschnitte||[]).forEach(function(x){ teile.push(abschnitt(x.titel,absaetze(x.text))); });
+    imp.textContent=''; teile.forEach(function(x){ imp.append(x); });
+  };
+  imp.style.visibility='hidden';
+  var zeig=function(){ imp.style.visibility=''; }, wache=setTimeout(zeig,1500);
+  fetch('/konto/impressum',{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; })
+    .then(function(d){ if(d&&d.firma&&d.email) baue(d); }).catch(function(){}).then(function(){ clearTimeout(wache); zeig(); });
 })();
 </script>
 </body>

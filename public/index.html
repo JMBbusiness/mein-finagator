@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein FinaGator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=00fa9533db">
+<link rel="stylesheet" href="/seite.css?v=8eb37fa833">
 </head>
 <body>
 <main>
@@ -21,6 +21,7 @@
       <a href="#daten">Meine Daten</a>
       <a href="#verein">Verein<small id="ich-mg"></small></a>
       <a href="#kunden" class="nur-verwalter" hidden>Kunden verwalten</a>
+      <a href="#impressum" class="nur-verwalter" hidden>Impressum bearbeiten</a>
       <a href="/hinweise.html">Rechtliche Hinweise</a>
       <button type="button" id="k-ab">Abmelden</button>
     </nav>
@@ -234,6 +235,35 @@
     <div id="kunden-tabelle"></div>
   </section>
 </div>
+<div class="ansicht" id="v-impressum" hidden>
+  <section><h2 tabindex="-1">Impressum bearbeiten</h2>
+    <form id="i-form" novalidate>
+      <div class="inhalt">
+        <p class="klein" data-t="Hier {änderst du|ändern Sie} die Angaben im Impressum. Nach dem Speichern stehen sie sofort auf der Seite Impressum; die Datenschutzerklärung übernimmt Firma, Anschrift und E-Mail. Nur für Verwalter sichtbar."></p>
+        <div class="raster">
+          <div class="f breit"><label for="i-firma">Firma</label><input id="i-firma" type="text" maxlength="120" required></div>
+          <div class="f"><label for="i-strasse">Straße und Hausnummer</label><input id="i-strasse" type="text" maxlength="120" required></div>
+          <div class="f"><label for="i-ort">Postleitzahl und Ort</label><input id="i-ort" type="text" maxlength="120" required></div>
+          <div class="f breit"><label for="i-zusatz">Zusatz unter der Anschrift (freiwillig, zum Beispiel ein Hinweis zur Umbenennung)</label><textarea id="i-zusatz" rows="2" maxlength="600"></textarea></div>
+          <div class="f breit"><label for="i-vertreten">Vertreten durch</label><input id="i-vertreten" type="text" maxlength="200"></div>
+          <div class="f"><label for="i-email">E-Mail</label><input id="i-email" type="email" maxlength="200" required></div>
+          <div class="f"><label for="i-telefon">Telefon</label><input id="i-telefon" type="text" inputmode="tel" maxlength="40"></div>
+          <div class="f"><label for="i-gericht">Registergericht</label><input id="i-gericht" type="text" maxlength="120"></div>
+          <div class="f"><label for="i-nummer">Registernummer</label><input id="i-nummer" type="text" maxlength="60"></div>
+          <div class="f"><label for="i-ustid">Umsatzsteuer-Identifikationsnummer (freiwillig)</label><input id="i-ustid" type="text" maxlength="40"></div>
+          <div class="f"><label for="i-verantwortlich">Inhaltlich verantwortlich</label><input id="i-verantwortlich" type="text" maxlength="300"></div>
+          <div class="f breit"><label for="i-rechtsberatung">Abschnitt „Keine Rechtsberatung“</label><textarea id="i-rechtsberatung" rows="3" maxlength="1500"></textarea></div>
+          <div class="f breit"><label for="i-streit">Abschnitt „Verbraucherstreitbeilegung“</label><textarea id="i-streit" rows="3" maxlength="1500"></textarea></div>
+        </div>
+        <p class="klein">Ein leeres Feld lässt die Zeile oder den Abschnitt im Impressum weg. Für Texte mit Anrede: {du-Form|Sie-Form}, zum Beispiel „{deinen|Ihren} Angaben“.</p>
+        <div id="i-abschnitte"></div>
+        <div><button type="button" class="zweit" id="i-mehr">Weiteren Abschnitt hinzufügen</button></div>
+        <label class="haken"><input type="checkbox" id="i-entwurf"> Hinweis „Entwurf, noch nicht rechtlich geprüft“ oben im Impressum zeigen</label>
+      </div>
+      <div class="aktionen"><p class="status" id="i-status" role="status"></p><a class="knopf zweit" href="/impressum.html" target="_blank" rel="noopener">Impressum ansehen</a><button type="submit">Speichern</button></div>
+    </form>
+  </section>
+</div>
 <div class="ansicht" id="v-daten" hidden>
   <section id="betreuung" hidden><h2>Mitbetreuung</h2>
     <div class="inhalt"><p id="betreuung-text"></p></div>
@@ -313,7 +343,7 @@
 (function(){
   const $ = id => document.getElementById(id);
   const MANN = $('p-bild').innerHTML, SCHLOSS = $('akte-marke').querySelector('svg').outerHTML;
-  const ANSICHTEN = {uebersicht:['uebersicht'], schufa:['check','briefe'], inkasso:['inkasso'], akte:['akte'], wissen:['wissen'], verein:['verein'], daten:['daten'], support:['support'], kunden:['kunden']};
+  const ANSICHTEN = {uebersicht:['uebersicht'], schufa:['check','briefe'], inkasso:['inkasso'], akte:['akte'], wissen:['wissen'], verein:['verein'], daten:['daten'], support:['support'], kunden:['kunden'], impressum:['impressum']};
   const ALT = {check:'schufa', briefe:'schufa', mitglied:'verein'};
   const FARBEN = {rot:'Rot', gelb:'Gelb', gruen:'Grün', grau:'Grau'};
   const PREISE_STD = {briefpaket: 27, verwaltung: 47};
@@ -358,6 +388,7 @@
     $('kopf-marke').textContent = 'FinaGator'; try { localStorage.removeItem('fn-drin'); } catch(e){}
     $('admin-leiste').hidden = !ich.admin;
     document.querySelectorAll('.nur-verwalter').forEach(x => { x.hidden = !ich.admin; });
+    fuelleImpressum();
     $('vertretung').hidden = !ich.vertretung; $('vertretung-text').innerHTML = ''; $('vertretung-text').append(el('b', {text: 'Kundenkonto: ' + (ich.vorname + ' ' + ich.nachname).trim() + '.'}), ' Alles, was Sie hier eintragen, liegt im Konto dieses Kunden.');
     $('e-form').closest('section').hidden = !!ich.vertretung;
     $('betreuung').hidden = !(ich.betreut && !ich.vertretung); $('betreuung-text').textContent = an('Dieses Konto hat FinaGator für {dich|Sie} angelegt. Unser Verwalter kann {deine|Ihre} Akte weiter einsehen und bearbeiten, um {dir|Ihnen} zu helfen. {Du kannst|Sie können} das jederzeit beenden. Danach {hast nur noch du|haben nur noch Sie} Zugriff.');
@@ -1998,9 +2029,42 @@
         el('td', {'data-t': 'Stufe'}, [k.verwaltung ? 'Paket mit Verwaltung' : k.briefpaket ? 'Briefpaket' : 'ohne Kauf', k.mitglied ? 'Mitglied' + (k.mitglied_nr ? ' ' + k.mitglied_nr : '') : ''].filter(Boolean).join(' · ')), el('td', {'data-t': 'Ihr Zugriff'}, k.eigen ? 'von Ihnen angelegt' : k.freigabe_bis ? 'freigeschaltet' : 'kein Zugriff', !k.eigen && k.freigabe_bis ? el('small', {text: 'bis ' + tag(k.freigabe_bis)}) : null), el('td', {}, kn)), zeileE); });
     tab.append(t);
   }
+  // Impressum (nur Verwalter)
+  const I_FELDER = ['firma', 'strasse', 'ort', 'zusatz', 'vertreten', 'email', 'telefon', 'gericht', 'nummer', 'ustid', 'verantwortlich', 'rechtsberatung', 'streit'];
+  let impressum = null, iNr = 0;
+  function iAbschnitt(a){
+    const nr = ++iNr, box = el('div', {klasse: 'raster i-abschnitt'}), weg = el('button', {type: 'button', klasse: 'zweit', text: 'Abschnitt entfernen'});
+    const titel = el('input', {type: 'text', id: 'i-at-' + nr, maxlength: '120'}), text = el('textarea', {id: 'i-ax-' + nr, rows: '3', maxlength: '3000'});
+    titel.value = a ? a.titel : ''; text.value = a ? a.text : '';
+    weg.addEventListener('click', () => { box.remove(); iMehr(); });
+    box.append(el('div', {klasse: 'f breit'}, el('label', {for: 'i-at-' + nr, text: 'Überschrift des weiteren Abschnitts'}), titel),
+      el('div', {klasse: 'f breit'}, el('label', {for: 'i-ax-' + nr, text: 'Text'}), text), el('div', {klasse: 'breit'}, weg));
+    $('i-abschnitte').append(box); return titel;
+  }
+  function iMehr(){ $('i-mehr').hidden = $('i-abschnitte').children.length >= 8; }
+  function fuelleImpressum(){
+    if (!impressum) return;
+    I_FELDER.forEach(n => { $('i-' + n).value = impressum[n] || ''; });
+    $('i-entwurf').checked = !!impressum.entwurf; $('i-abschnitte').textContent = ''; (impressum.abschnitte || []).forEach(iAbschnitt); iMehr();
+    $('i-status').textContent = impressum.stand ? 'Zuletzt gespeichert am ' + tag(impressum.stand) + '.' : 'Noch nicht in der App geändert.';
+  }
+  $('i-mehr').addEventListener('click', () => { iAbschnitt(null).focus(); iMehr(); });
+  $('i-form').addEventListener('submit', async ev => {
+    ev.preventDefault(); const m = $('i-status'), daten = {entwurf: $('i-entwurf').checked, abschnitte: []};
+    I_FELDER.forEach(n => { daten[n] = $('i-' + n).value.trim(); });
+    if (!daten.firma || !daten.strasse || !daten.ort) return void (m.textContent = an('{Trag|Tragen Sie} bitte Firma, Straße und Ort ein.'));
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(daten.email)) return void (m.textContent = an(FEHLER.email));
+    let halb = false;
+    $('i-abschnitte').querySelectorAll('.i-abschnitt').forEach(b => { const t = b.querySelector('input').value.trim(), x = b.querySelector('textarea').value.trim(); if (t && x) daten.abschnitte.push({titel: t, text: x}); else if (t || x) halb = true; });
+    if (halb) return void (m.textContent = an('Ein weiterer Abschnitt braucht Überschrift und Text. {Füll|Füllen Sie} bitte beides aus oder {entferne|entfernen Sie} den Abschnitt.'));
+    const knopf = ev.target.querySelector('button[type=submit]'); knopf.disabled = true; m.textContent = 'Einen Moment …';
+    const a = await ruf('impressum', daten); knopf.disabled = false;
+    if (!a.ok) return void (m.textContent = a.d.fehler === 'pflicht' ? an('{Trag|Tragen Sie} bitte Firma, Straße und Ort ein.') : a.d.fehler === 'verwalter' ? 'Das Impressum ändern können nur Verwalter im eigenen Konto.' : fehler(a));
+    impressum = a.d.impressum; fuelleImpressum(); m.textContent = 'Gespeichert. Das Impressum zeigt die neuen Angaben.';
+  });
   function ansicht(fokus){
     if (!ich) return;
-    let a = location.hash.slice(1); a = ALT[a] || a; if (!ANSICHTEN[a] || (a === 'kunden' && !ich.admin)) a = 'uebersicht';
+    let a = location.hash.slice(1); a = ALT[a] || a; if (!ANSICHTEN[a] || ((a === 'kunden' || a === 'impressum') && !ich.admin)) a = 'uebersicht';
     Object.keys(ANSICHTEN).forEach(x => ANSICHTEN[x].forEach(v => { $('v-' + v).hidden = x !== a; }));
     document.querySelectorAll('.reiter a, .ich-menue a').forEach(l => { if (l.getAttribute('href') === '#' + a) l.setAttribute('aria-current', 'page'); else l.removeAttribute('aria-current'); });
     menue(false);
@@ -2022,7 +2086,7 @@
     if (ich.verwaltung){ const ak = await ruf('akte'); akte = ak.ok ? ak.d.faelle : []; if (akte.length === 1 && !fallOffen) fallOffen = akte[0].id; } else akte = [];
     try { const m = Number(sessionStorage.getItem('fn-fall')), br = sessionStorage.getItem('fn-brief'); sessionStorage.removeItem('fn-fall'); sessionStorage.removeItem('fn-brief');
       if (m && akte.some(g => g.id === m)){ fallOffen = m; fallAuf = ''; fallForm = false; akteFilter = 'alle'; akteBereich = ''; fallBrief = br ? 0 : -1; } } catch(e){}
-    if (ich.admin){ const ku = await ruf('kunden', {aktion: 'liste'}); kunden = ku.ok ? ku.d.kunden : []; anfragen = ku.ok ? ku.d.tickets : []; wirkung = ku.ok ? (ku.d.wirkung || []) : []; interessenten = ku.ok ? (ku.d.interessenten || []) : []; } else { kunden = []; anfragen = []; wirkung = []; }
+    if (ich.admin){ const ku = await ruf('kunden', {aktion: 'liste'}); kunden = ku.ok ? ku.d.kunden : []; anfragen = ku.ok ? ku.d.tickets : []; wirkung = ku.ok ? (ku.d.wirkung || []) : []; interessenten = ku.ok ? (ku.d.interessenten || []) : []; const im = await ruf('impressum'); impressum = im.ok ? im.d : null; } else { kunden = []; anfragen = []; wirkung = []; impressum = null; }
     if (!ich.vertretung){ const su = await ruf('support', {aktion: 'liste'}); meineTickets = su.ok ? su.d.tickets : []; if (su.ok) ich.freigabe_bis = su.d.freigabe_bis; } else meineTickets = [];
     fuelle(); ansicht(false);
   }

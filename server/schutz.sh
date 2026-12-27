@@ -11,7 +11,7 @@ python3 - "$NAME" "$HASH" <<'EOF'
 import sys
 name, hash_ = sys.argv[1], sys.argv[2]
 p = '/etc/caddy/Caddyfile'; s = open(p).read()
-block = ('encode gzip\n  @privat not path /impressum.html /datenschutz.html /seite.css /fonts/* /logo/* /favicon.svg\n'
+block = ('encode gzip\n  @privat not path /impressum.html /konto/impressum /datenschutz.html /seite.css /fonts/* /logo/* /favicon.svg\n'
          '  basicauth @privat {\n    %s %s\n  }' % (name, hash_))
 assert s.count('encode gzip') == 1
 open(p, 'w').write(s.replace('encode gzip', block))
