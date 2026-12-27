@@ -133,6 +133,10 @@ ul.posten .pz{font-variant-numeric:tabular-nums;color:var(--head);font-weight:60
 .zufall button{margin-left:auto;font-size:12px;padding:4px 10px}
 .zufall{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;margin:0;font-size:13px;border-left:3px solid var(--gold);background:var(--gelb-bg);padding:8px 12px;border-radius:4px}
 .punkte .posten{margin:6px 0}
+.zahlen label.fehlt input{background:#fff6c9;border-color:#b58900}
+.zahlen label.fehlt::after{content:'nicht gefunden, bitte ergänzen';display:block;font-size:.85rem;font-weight:400;color:#6b5200}
+#ang-hinweis p{margin:0}#ang-hinweis ul{margin:.4rem 0 0;padding-left:1.2rem}
+#zufall .lesehinweis{display:block;margin-top:.5rem}
 </style>
 </head>
 <body>
@@ -184,7 +188,7 @@ ul.posten .pz{font-variant-numeric:tabular-nums;color:var(--head);font-weight:60
   <h2 id="h-ang">Die Angaben aus dem Schreiben</h2>
   <form id="formular" novalidate>
     <div class="inhalt">
-      <p class="klein" id="ang-hinweis" hidden></p>
+      <div class="klein" id="ang-hinweis" hidden></div>
       <div class="zahlen">
         <label class="nk" for="f-inkasso">Wer schreibt? (Inkassobüro oder Kanzlei)
           <input id="f-inkasso" type="text" autocomplete="off" placeholder="z. B. Muster Inkasso GmbH"></label>
@@ -312,7 +316,7 @@ if (typeof document !== 'undefined'){
     if (fokus && !$(name).hidden){ $(name).scrollIntoView({behavior:'smooth', block: name==='hochladen' ? 'nearest' : 'start'}); $(name).focus({preventScroll:true}); }
   }
   // Ein neuer Check beginnt leer, auch wenn vorher ein gespeicherter geöffnet war
-  function leeren(){ if (!fallId && !letzte) return; fallId = 0; letzte = null; beleg = null; $('formular').reset(); Object.keys(antworten).forEach(n => delete antworten[n]); einstellen(); $('zufall').hidden = true; $('ergebnis').hidden = true; $('ang-hinweis').hidden = true; $('angaben').hidden = true; T.weg(); seite.classList.remove('r-tor'); nurKosten = false; document.body.classList.remove('nur-kosten'); weg(''); buehne(); $('neu-titel').hidden = $('vorhanden').hidden; }
+  function leeren(){ if (!fallId && !letzte) return; fallId = 0; letzte = null; beleg = null; neuGelesen = null; $('formular').reset(); markiere(false); Object.keys(antworten).forEach(n => delete antworten[n]); einstellen(); $('zufall').hidden = true; $('ergebnis').hidden = true; $('ang-hinweis').hidden = true; $('angaben').hidden = true; T.weg(); seite.classList.remove('r-tor'); nurKosten = false; document.body.classList.remove('nur-kosten'); weg(''); buehne(); $('neu-titel').hidden = $('vorhanden').hidden; }
   document.querySelectorAll('button[data-weg]').forEach(b => b.addEventListener('click', () => { leeren(); weg(b.dataset.weg, true); }));
 
   // Hochladen
@@ -330,6 +334,20 @@ if (typeof document !== 'undefined'){
   $('f-datei').addEventListener('change', () => { for (const d of $('f-datei').files){ if (!gewaehlt.some(x => x.name===d.name && x.size===d.size)) gewaehlt.push(d); } $('f-datei').value = ''; $('lese-status').textContent = ''; zeigeDateien(); if (gewaehlt.length){ $('angaben').hidden = true; weg('hochladen', true); } });
   const iso = d => d ? d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0') : '';
   const feld = c => c == null ? '' : (c/100).toLocaleString('de-DE', {minimumFractionDigits:2, maximumFractionDigits:2, useGrouping:false});
+  // Alles, was gelesen wurde, kommt in die Maske. Was fehlt, wird gekennzeichnet statt geraten.
+  const PFLICHT = [['f-inkasso','Absender'],['f-glaeubiger','Gläubiger'],['f-az','Aktenzeichen'],['f-datum','Datum des Schreibens'],['f-gesamt','Gesamtbetrag'],['f-haupt','Hauptforderung'],['f-gebuehr','Inkassogebühr'],['f-auslagen','Auslagenpauschale'],['f-frist','Zahlungsfrist'],['f-jahr','Jahr der Rechnung']];
+  const satz = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' und ' + l[l.length - 1];
+  function markiere(an_){ PFLICHT.forEach(([id]) => { $(id).closest('label').classList.toggle('fehlt', !!an_ && !$(id).value.trim()); }); }
+  PFLICHT.forEach(([id]) => $(id).addEventListener('input', () => { if ($(id).value.trim()) $(id).closest('label').classList.remove('fehlt'); }));
+  function uebernimm(b){
+    const g = b.angaben || {}, eigenes = (b.aktenzeichen || []).find(x => x && x.nr) || {}, gl = /Forderung\s+(?:der|des|von)\s+(?:Firma\s+)?(.+?)(?:\s+(?:zur|über|vom|gegen)\b|$)/i.exec(b.betreff || '') || /^(.+?)\s+\.\/\.\s/.exec(b.betreff || '');
+    const f = Object.assign({inkasso: b.absender, glaeubiger: b.glaeubiger || (gl ? gl[1].trim() : ''), az: eigenes.nr, datum: b.datum, frist: b.frist, gesamt: b.betrag, haupt: b.hauptforderung, jahr: b.bezug_datum && /rechnung|vertrag/i.test(b.bezug || '') ? Number(b.bezug_datum.slice(0,4)) : ''}, g);
+    if (b.art==='gericht') antworten.titel = /vollstreckungsbescheid|urteil/i.test(b.betreff || '') ? 'vb' : /mahnbescheid/i.test(b.betreff || '') ? 'mb' : antworten.titel;
+    insFormular({f, a: Object.assign({}, antworten), nur: nurKosten}); markiere(true);
+    const leer = PFLICHT.filter(([id]) => !$(id).value.trim()).map(x => x[1]), h = $('ang-hinweis'), ul = neu('ul'); h.textContent = '';
+    h.append(neu('p', '', an('Das hat der Check aus dem Schreiben gelesen. {Vergleich|Vergleichen Sie} die Angaben bitte kurz.' + (leer.length ? ' Nicht gefunden und gelb markiert: ' + satz(leer) + '.' : '') + (b.unsicher && b.notiz ? ' Unklar war: ' + b.notiz + '.' : ''))));
+    (g.hinweise || []).forEach(t => ul.append(neu('li', '', t))); if (ul.children.length) h.append(ul); h.hidden = false;
+  }
   $('b-lesen').addEventListener('click', async () => {
     const status = t => { $('lese-status').textContent = an(t); }, wahl = gewaehlt.slice();
     if (!wahl.length) return status('{Wähl|Wählen Sie} bitte zuerst eine Datei oder Fotos aus.');
@@ -345,17 +363,13 @@ if (typeof document !== 'undefined'){
         else if (d.type.startsWith('image/')) dateien.push({art:'image/jpeg', daten: await verkleinern(d), name:d.name});
         else throw new Error('{Wähl|Wählen Sie} bitte Fotos oder ein PDF aus.');
       }
-      const antwort = await fetch('/api/beleg', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({dateien, name: konto ? (konto.vorname + ' ' + konto.nachname).trim() : ''})});
+      const antwort = await fetch('/api/beleg', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({dateien, name: konto ? (konto.vorname + ' ' + konto.nachname).trim() : '', genau: true})});
       const erg = await antwort.json().catch(() => ({}));
       if (!antwort.ok) throw new Error(erg.fehler || 'Das Auslesen hat nicht funktioniert. {Versuch|Versuchen Sie} es bitte noch einmal oder {tipp|tippen Sie} die Angaben ein.');
-      const b = (erg.belege || []).find(x => x.art==='schreiben' || x.art==='gericht') || (erg.belege || [])[0];
+      const b = (erg.belege || []).find(x => x.angaben) || (erg.belege || []).find(x => x.art==='schreiben' || x.art==='gericht') || (erg.belege || [])[0];
       if (!b) throw new Error('Darin war kein Schreiben zu erkennen. {Versuch|Versuchen Sie} bitte ein anderes Foto oder {tipp|tippen Sie} die Angaben ein.');
-      const eigenes = (b.aktenzeichen || []).find(x => x && x.nr) || {}, gl = /Forderung\s+(?:der|des|von)\s+(?:Firma\s+)?(.+?)(?:\s+(?:zur|über|vom|gegen)\b|$)/i.exec(b.betreff || '');
-      $('f-inkasso').value = b.absender || ''; $('f-glaeubiger').value = gl ? gl[1].trim() : ''; $('f-az').value = eigenes.nr || ''; $('f-datum').value = b.datum || ''; $('f-frist').value = b.frist || '';
-      $('f-gesamt').value = feld(b.betrag); $('f-haupt').value = feld(b.hauptforderung); $('f-jahr').value = b.bezug_datum ? b.bezug_datum.slice(0,4) : '';
+      uebernimm(b);
       beleg = wahl.length===1 && wahl[0].type==='application/pdf' ? {name:wahl[0].name, typ:'application/pdf', daten:dateien[0].daten} : null;
-      if (b.art==='gericht'){ antworten.titel = /vollstreckungsbescheid|urteil/i.test(b.betreff || '') ? 'vb' : /mahnbescheid/i.test(b.betreff || '') ? 'mb' : antworten.titel; einstellen(); }
-      $('ang-hinweis').textContent = an('Das hat der Check aus dem Schreiben gelesen. {Vergleich|Vergleichen Sie} die Angaben bitte kurz und {ergänze|ergänzen Sie}, was fehlt.' + (b.unsicher && b.notiz ? ' Unklar war: ' + b.notiz + '.' : '')); $('ang-hinweis').hidden = false;
       gewaehlt = []; zeigeDateien(); $('hochladen').hidden = true; fertig = true;
     } catch (f) { status(f.message || 'Das Auslesen hat nicht funktioniert.'); }
     uhren.forEach(clearTimeout); sanduhrAus(); $('b-lesen').disabled = false;
@@ -443,7 +457,11 @@ if (typeof document !== 'undefined'){
     const c = letzte, f = c.f, st = t => { $('akte-status').textContent = an(t); }; knopf.disabled = true; st('');
     const merken = id => { try { sessionStorage.setItem('fn-fall', String(id)); if (zumBrief) sessionStorage.setItem('fn-brief', '1'); else sessionStorage.removeItem('fn-brief'); } catch(e){} location.href = '/#akte'; };
     const da = faelle.find(g => g.id === fallId) || faelle.find(g => g.bereich === 'inkasso' && !g.abgeschlossen && azGleich(g, f.az));
-    if (da){ const a = await post('akte', {aktion:'aendern', fall:da.id, check:c, forderung: f.gesamt || f.haupt});
+    if (da){ const mehr = {}; if (f.glaeubiger && !da.beteiligte.some(b => b.rolle === 'Gläubiger')) mehr.beteiligte = da.beteiligte.concat({rolle:'Gläubiger', name:f.glaeubiger, az:''});
+      // Neu gelesenes Schreiben: auch der Schritt in der Akte bekommt die berichtigten Angaben
+      const s = neuGelesen && neuGelesen.fall === da.id && da.eintraege.find(e => e.id === neuGelesen.eintrag);
+      if (s) await post('akte', {aktion:'eintrag_aendern', eintrag:s.id, felder: Object.assign({}, s, {datum: f.datum || s.datum, von: f.inkasso || s.von, betrag: f.gesamt || s.betrag, haupt: f.haupt || null, frist: f.frist || s.frist, angaben: f})});
+      const a = await post('akte', Object.assign({aktion:'aendern', fall:da.id, check:c, forderung: f.gesamt || f.haupt}, mehr));
       if (!a.ok){ knopf.disabled = false; return st('Das Ergebnis ließ sich nicht speichern. {Versuch|Versuchen Sie} es bitte noch einmal.'); }
       return merken(da.id); }
     const kanzlei = /anw[aä]lt|kanzlei|rechts/i.test(f.inkasso || ''), bet = []; if (f.inkasso) bet.push({rolle: kanzlei ? 'Kanzlei' : 'Inkassobüro', name:f.inkasso, az:f.az || ''}); if (f.glaeubiger) bet.push({rolle:'Gläubiger', name:f.glaeubiger, az:''});
@@ -453,6 +471,19 @@ if (typeof document !== 'undefined'){
     if (!e.ok){ try { sessionStorage.setItem('fn-fall', String(a.d.fall)); } catch(x){} knopf.disabled = false; fallId = a.d.fall; return st('Der Fall ist angelegt, das Schreiben ließ sich aber nicht ablegen. {Lade|Laden Sie} es bitte in der Akte hoch.'); }
     merken(a.d.fall);
   }
+  // Das abgelegte Schreiben eines Falls noch einmal genau lesen
+  let neuGelesen = null;
+  const schreibenIn = g => { const e = g.eintraege.filter(x => x.art === 'eingang' && x.beleg).sort((a, b) => a.datum.localeCompare(b.datum) || a.id - b.id).pop(), d = e && g.dateien.find(x => x.id === e.beleg); return d && /pdf|jpe?g|png|webp/.test(d.typ) ? {e, d} : null; };
+  async function liesNeu(g, knopf, meld){
+    const {e, d} = schreibenIn(g); knopf.disabled = true; meld.textContent = ''; T.weg(); $('ergebnis').hidden = true; $('angaben').hidden = true;
+    sanduhr('Schreiben lesen', 'Das dauert meist ein bis zwei Minuten.'); let ok = false;
+    try { const r = await fetch('/konto/akte-datei?id=' + d.id, {credentials:'same-origin', cache:'no-store'}); if (!r.ok) throw 0;
+      const daten = await alsBase64(await r.blob()), antw = await fetch('/api/beleg', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({dateien:[{art:d.typ, daten, name:d.name}], name:(konto.vorname + ' ' + konto.nachname).trim(), genau:true})}), j = await antw.json(), l = (j.belege || []).filter(x => x.art==='schreiben' || x.art==='gericht'), b = l.find(x => x.angaben) || l[0];
+      if (!antw.ok || !b) throw 0; uebernimm(b); neuGelesen = {fall: g.id, eintrag: e.id}; letzte = null; ok = true; } catch(x){}
+    sanduhrAus(); knopf.disabled = false;
+    if (ok){ buehne(); schritt('Schreiben gelesen'); $('r-text').textContent = an('{Vergleich|Vergleichen Sie} unten kurz die Angaben, dann folgt die Ampel.'); weg('angaben', true); }
+    else { if (letzte) zeichne(); else $('angaben').hidden = false; meld.textContent = an('Das Schreiben ließ sich gerade nicht lesen. {Versuch|Versuchen Sie} es bitte gleich noch einmal.'); }
+  }
   // Vorhandene Checks: Ergebnis ansehen statt neu eingeben
   function oeffne(g){
     fallId = g.id; const z = $('zufall'); z.hidden = false; z.textContent = ''; $('neu-titel').hidden = true; $('hochladen').hidden = true; $('angaben').hidden = true;
@@ -461,12 +492,13 @@ if (typeof document !== 'undefined'){
       zeichne(); $('buehne').scrollIntoView({block:'start'}); }
     else { // Fall ohne Check: Angaben aus der Akte übernehmen, offen sind nur die vier Fragen
       const ein = g.eintraege.filter(e => e.art === 'eingang').sort((a, b) => a.datum.localeCompare(b.datum)).pop() || {}, ink = g.beteiligte.find(b => b.rolle === 'Inkassobüro' || b.rolle === 'Kanzlei') || {}, gl = g.beteiligte.find(b => b.rolle === 'Gläubiger') || {};
-      insFormular({f:{inkasso: ink.name || ein.von || g.gegenueber, glaeubiger: gl.name || '', az: String(ink.az || ein.az || '').split(/[,;]/)[0].trim(), datum: ein.datum || '', frist: ein.frist || '', gesamt: ein.betrag || g.forderung || undefined, haupt: ein.haupt || undefined}, a:{}});
+      const gn = ein.angaben || {}; insFormular({f:Object.assign({}, gn, {inkasso: ink.name || ein.von || g.gegenueber, glaeubiger: gl.name || gn.glaeubiger || '', az: String(ink.az || ein.az || '').split(/[,;]/)[0].trim(), datum: ein.datum || '', frist: ein.frist || '', gesamt: ein.betrag || g.forderung || undefined, haupt: ein.haupt || undefined}), a:{}}); markiere(true);
       letzte = null; $('ergebnis').hidden = true; zeichne(); buehne();
       z.append(an('Die Angaben stammen aus Fall ' + g.nr + ': ' + g.titel + '. {Beantworte|Beantworten Sie} nur noch die vier Fragen. '));
       $('ang-hinweis').hidden = true; weg('angaben', true); }
     const l = neu('a', '', 'Zum Fall in „Meine Akte“'); l.href = '/#akte'; l.addEventListener('click', () => { try { sessionStorage.setItem('fn-fall', String(g.id)); sessionStorage.removeItem('fn-brief'); } catch(e){} }); z.append(l);
     const nb = neu('button', 'zweit', 'Neuen Check starten'); nb.type = 'button'; nb.addEventListener('click', () => { leeren(); zurBuehne(); }); z.append(' ', nb);
+    if (schreibenIn(g)){ const lb = neu('button', 'zweit', 'Schreiben neu auslesen'), m = neu('span', 'status'); lb.type = 'button'; lb.id = 'b-neulesen'; m.setAttribute('role', 'status'); lb.addEventListener('click', () => liesNeu(g, lb, m)); z.append(' ', lb, neu('small', 'lesehinweis', 'Dazu geht die abgelegte Datei an unseren Server und von dort an den KI-Dienst der Hetzner Online GmbH in Deutschland. Dort wird sie nur ausgelesen und nicht gespeichert.'), m); }
   }
   function zeigeVorhandene(){
     const mit = faelle.filter(g => g.bereich === 'inkasso' && g.check), ul = $('vorh-liste'); ul.textContent = '';

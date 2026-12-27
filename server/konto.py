@@ -159,7 +159,7 @@ def einrichten():
           zweck TEXT NOT NULL DEFAULT '', erledigt INTEGER NOT NULL DEFAULT 0, erinnert INTEGER NOT NULL DEFAULT 0, angelegt INTEGER NOT NULL)''')
         es = {z['name'] for z in v.execute('PRAGMA table_info(ereignis)')}
         # zahlart: bei Zahlungen 'rate' (Ratenzahlung) oder 'teil' (Teilzahlung), sonst leer
-        for name, art in (('rechnung', "TEXT NOT NULL DEFAULT ''"), ('haupt', 'INTEGER'), ('bezug', "TEXT NOT NULL DEFAULT ''"), ('bezug_datum', "TEXT NOT NULL DEFAULT ''"), ('zahlart', "TEXT NOT NULL DEFAULT ''")):
+        for name, art in (('rechnung', "TEXT NOT NULL DEFAULT ''"), ('haupt', 'INTEGER'), ('bezug', "TEXT NOT NULL DEFAULT ''"), ('bezug_datum', "TEXT NOT NULL DEFAULT ''"), ('zahlart', "TEXT NOT NULL DEFAULT ''"), ('angaben', "TEXT NOT NULL DEFAULT ''")):   # angaben: die einzelnen Posten eines gelesenen Inkasso-Schreibens als JSON
             if name not in es: v.execute('ALTER TABLE ereignis ADD COLUMN %s %s' % (name, art))
         # Einlieferungsbeleg am Brief: der Nachweis merkt sich seinen Brief, der Brief seine Frist vor der Verschiebung auf den Tag der Einlieferung.
         if 'zu_brief' not in es: v.execute('ALTER TABLE ereignis ADD COLUMN zu_brief INTEGER NOT NULL DEFAULT 0')
@@ -1145,8 +1145,8 @@ class Dienst(BaseHTTPRequestHandler):
             briefe.setdefault(z['fall_id'], []).append(dict(z))
         for z in v.execute('SELECT id, fall_id, akte_id, ereignis_id, name, typ, length(daten) AS groesse FROM akte_datei WHERE konto_id=? ORDER BY id', (k['id'],)):
             dateien.setdefault(z['fall_id'], []).append({'id': z['id'], 'name': z['name'], 'typ': z['typ'], 'groesse': z['groesse'], 'brief': z['akte_id'], 'eintrag': z['ereignis_id']})
-        for z in v.execute('SELECT id, fall_id, art, datum, titel, von, an, betrag, az, frist, konto, zweck, erledigt, rechnung, haupt, bezug, bezug_datum, beleg, zu_brief, zahlart FROM ereignis WHERE konto_id=? ORDER BY datum, id', (k['id'],)):
-            ereignisse.setdefault(z['fall_id'], []).append(dict(z, erledigt=bool(z['erledigt'])))
+        for z in v.execute('SELECT id, fall_id, art, datum, titel, von, an, betrag, az, frist, konto, zweck, erledigt, rechnung, haupt, bezug, bezug_datum, beleg, zu_brief, zahlart, angaben FROM ereignis WHERE konto_id=? ORDER BY datum, id', (k['id'],)):
+            ereignisse.setdefault(z['fall_id'], []).append(dict(z, erledigt=bool(z['erledigt']), angaben=json.loads(z['angaben']) if z['angaben'] else None))
         aus = []
         for z in map(dict, v.execute('SELECT id, nr, titel, bereich, gegenueber, notiz, abgeschlossen, beteiligte, forderung, stufe, entwurf, schufa_stand, angelegt, pruefung, rate_json FROM fall WHERE konto_id=? ORDER BY nr, id', (k['id'],))):
             try:
@@ -1191,20 +1191,32 @@ class Dienst(BaseHTTPRequestHandler):
         return json.dumps({'betrag': betrag, 'ab': ab})
 
     @staticmethod
+    def pruef_angaben(f):
+        """Die Angaben aus einem Inkasso-Schreiben: nur bekannte Felder in gültiger Form."""
+        aus = {}
+        tag = lambda w: w if isinstance(w, str) and ISO_RE.match(w) else ''
+        for n in ('inkasso', 'glaeubiger', 'az'):
+            if isinstance(f.get(n), str) and f[n].strip(): aus[n] = f[n].strip()[:200]
+        for n in ('datum', 'frist'):
+            if tag(f.get(n)): aus[n] = f[n]
+        for n in ('gesamt', 'haupt', 'gebuehr', 'auslagen', 'ust', 'mahn', 'konto', 'auskunft', 'einigung', 'anwalt', 'zinsen'):
+            if Dienst.cent(f.get(n)) is not None: aus[n] = f[n]
+        for n, von, bis in (('jahr', 1900, 2100), ('mahnAnz', 1, 20)):
+            if isinstance(f.get(n), int) and not isinstance(f.get(n), bool) and von <= f[n] <= bis: aus[n] = f[n]
+        if f.get('erst') is True: aus['erst'] = True
+        return aus
+
+    @staticmethod
+    def posten_text(f):
+        aus = Dienst.pruef_angaben(f) if isinstance(f, dict) else {}
+        return json.dumps(aus, ensure_ascii=False) if aus else ''
+
+    @staticmethod
     def pruefung(roh):
         """Angaben eines INKASSO-Checks auf das Erlaubte kürzen: kurze Texte, Beträge in Cent, Daten, Antworten. Leer, wenn nichts Brauchbares kommt."""
         if not isinstance(roh, dict) or not isinstance(roh.get('f'), dict) or not isinstance(roh.get('a'), dict): return ''
-        f, a, aus = roh['f'], roh['a'], {'f': {}, 'a': {}}
+        a, aus = roh['a'], {'f': Dienst.pruef_angaben(roh['f']), 'a': {}}
         tag = lambda w: w if isinstance(w, str) and ISO_RE.match(w) else ''
-        for n in ('inkasso', 'glaeubiger', 'az'):
-            if isinstance(f.get(n), str) and f[n].strip(): aus['f'][n] = f[n].strip()[:200]
-        for n in ('datum', 'frist'):
-            if tag(f.get(n)): aus['f'][n] = f[n]
-        for n in ('gesamt', 'haupt', 'gebuehr', 'auslagen', 'ust', 'mahn', 'konto', 'auskunft', 'einigung', 'anwalt', 'zinsen'):
-            if Dienst.cent(f.get(n)) is not None: aus['f'][n] = f[n]
-        for n, von, bis in (('jahr', 1900, 2100), ('mahnAnz', 1, 20)):
-            if isinstance(f.get(n), int) and not isinstance(f.get(n), bool) and von <= f[n] <= bis: aus['f'][n] = f[n]
-        if f.get('erst') is True: aus['f']['erst'] = True
         for n, erlaubt in (('kennen', ('ja', 'hoehe', 'nein', 'bezahlt')), ('titel', ('nein', 'mb', 'vb')), ('mahnung', ('ja', 'nein', 'unklar')), ('erstes', ('ja', 'nein'))):
             if a.get(n) not in erlaubt: return ''
             aus['a'][n] = a[n]
@@ -1322,6 +1334,7 @@ class Dienst(BaseHTTPRequestHandler):
                     v.execute('UPDATE ereignis SET art=?, datum=?, titel=?, von=?, an=?, betrag=?, az=?, frist=?, konto=?, zweck=?, rechnung=?, haupt=?, bezug=?, bezug_datum=?, zahlart=? WHERE id=?',
                               (art, datum, t('titel', 200), t('von', 160), t('an', 160), self.cent(f.get('betrag')), t('az', 200), tag(f.get('frist')), t('konto', 80), t('zweck', 300),
                                t('rechnung', 80), self.cent(f.get('haupt')), t('bezug', 80), tag(f.get('bezug_datum')), f.get('zahlart') if art == 'zahlung' and f.get('zahlart') in ('rate', 'teil') else '', e['id']))
+                    if 'angaben' in f: v.execute('UPDATE ereignis SET angaben=? WHERE id=?', (self.posten_text(f['angaben']) if art in ('eingang', 'gericht') else '', e['id']))
                     v.execute("UPDATE fall SET rate_erinnert='' WHERE id=?", (e['fall_id'],))
                 ziel = None
                 if d.get('neuer_fall'):
@@ -1458,10 +1471,11 @@ class Dienst(BaseHTTPRequestHandler):
         t = lambda n, grenze: str(d.get(n, '')).strip()[:grenze]
         # kommt neue Post vom Gericht, gilt die Angabe „Vollstreckung beendet“ nicht mehr ungefragt
         if art == 'gericht': v.execute("UPDATE fall SET stufe='' WHERE id=? AND stufe='beendet'", (fall['id'],))
-        eid = v.execute('INSERT INTO ereignis(konto_id, fall_id, art, datum, titel, von, an, betrag, az, frist, konto, zweck, rechnung, haupt, bezug, bezug_datum, zahlart, angelegt) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+        eid = v.execute('INSERT INTO ereignis(konto_id, fall_id, art, datum, titel, von, an, betrag, az, frist, konto, zweck, rechnung, haupt, bezug, bezug_datum, zahlart, angaben, angelegt) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
                         (k['id'], fall['id'], art, datum, t('titel', 200), t('von', 160), t('an', 160), self.cent(d.get('betrag')), t('az', 200), tag(d.get('frist')),
                          t('konto', 80), t('zweck', 300), t('rechnung', 80), self.cent(d.get('haupt')), t('bezug', 80), tag(d.get('bezug_datum')),
-                         d.get('zahlart') if art == 'zahlung' and d.get('zahlart') in ('rate', 'teil') else '', int(time.time()))).lastrowid
+                         d.get('zahlart') if art == 'zahlung' and d.get('zahlart') in ('rate', 'teil') else '',
+                         self.posten_text(d.get('angaben')) if art in ('eingang', 'gericht') else '', int(time.time()))).lastrowid
         if art == 'zahlung': v.execute("UPDATE fall SET rate_erinnert='' WHERE id=?", (fall['id'],))
         if datei:
             vorhanden = v.execute('INSERT INTO akte_datei(fall_id, konto_id, ereignis_id, name, typ, daten, angelegt) VALUES(?,?,?,?,?,?,?)', (fall['id'], k['id'], eid) + datei + (int(time.time()),)).lastrowid
