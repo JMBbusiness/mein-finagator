@@ -192,6 +192,8 @@ ul.posten .pz{font-variant-numeric:tabular-nums;color:var(--head);font-weight:60
       <div class="zahlen">
         <label class="nk" for="f-inkasso">Wer schreibt? (Inkassobüro oder Kanzlei)
           <input id="f-inkasso" type="text" autocomplete="off" placeholder="z. B. Muster Inkasso GmbH"></label>
+        <label class="nk" for="f-anschrift">Anschrift des Absenders (für den Antwortbrief)
+          <input id="f-anschrift" type="text" autocomplete="off" placeholder="z. B. Musterstraße 1, 12345 Musterstadt"></label>
         <label class="nk" for="f-glaeubiger">Für wen? (Gläubiger)
           <input id="f-glaeubiger" type="text" autocomplete="off" placeholder="z. B. Name des Händlers"></label>
         <label class="nk" for="f-az">Aktenzeichen
@@ -335,7 +337,7 @@ if (typeof document !== 'undefined'){
   const iso = d => d ? d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0') : '';
   const feld = c => c == null ? '' : (c/100).toLocaleString('de-DE', {minimumFractionDigits:2, maximumFractionDigits:2, useGrouping:false});
   // Alles, was gelesen wurde, kommt in die Maske. Was fehlt, wird gekennzeichnet statt geraten.
-  const PFLICHT = [['f-inkasso','Absender'],['f-glaeubiger','Gläubiger'],['f-az','Aktenzeichen'],['f-datum','Datum des Schreibens'],['f-gesamt','Gesamtbetrag'],['f-haupt','Hauptforderung'],['f-gebuehr','Inkassogebühr'],['f-auslagen','Auslagenpauschale'],['f-frist','Zahlungsfrist'],['f-jahr','Jahr der Rechnung']];
+  const PFLICHT = [['f-inkasso','Absender'],['f-anschrift','Anschrift des Absenders'],['f-glaeubiger','Gläubiger'],['f-az','Aktenzeichen'],['f-datum','Datum des Schreibens'],['f-gesamt','Gesamtbetrag'],['f-haupt','Hauptforderung'],['f-gebuehr','Inkassogebühr'],['f-auslagen','Auslagenpauschale'],['f-frist','Zahlungsfrist'],['f-jahr','Jahr der Rechnung']];
   const satz = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' und ' + l[l.length - 1];
   function markiere(an_){ PFLICHT.forEach(([id]) => { $(id).closest('label').classList.toggle('fehlt', !!an_ && !$(id).value.trim()); }); }
   PFLICHT.forEach(([id]) => $(id).addEventListener('input', () => { if ($(id).value.trim()) $(id).closest('label').classList.remove('fehlt'); }));
@@ -382,12 +384,14 @@ if (typeof document !== 'undefined'){
   $('formular').addEventListener('submit', async ev => {
     ev.preventDefault(); if (rechnet) return; const fehler = t => { $('f-fehler').textContent = an(t); };
     const zahl = id => { const v = $(id).value.trim(); return v ? cent(v) : undefined; };
-    const f = {inkasso:$('f-inkasso').value.trim(), glaeubiger:$('f-glaeubiger').value.trim(), az:$('f-az').value.trim(), datum:$('f-datum').value, frist:$('f-frist').value,
+    const f = {inkasso:$('f-inkasso').value.trim(), anschrift:$('f-anschrift').value.trim(), glaeubiger:$('f-glaeubiger').value.trim(), az:$('f-az').value.trim(), datum:$('f-datum').value, frist:$('f-frist').value,
       gesamt:zahl('f-gesamt'), haupt:zahl('f-haupt'), gebuehr:zahl('f-gebuehr'), auslagen:zahl('f-auslagen'), ust:zahl('f-ust'), mahn:zahl('f-mahn'), konto:zahl('f-kontof'), auskunft:zahl('f-auskunft'), einigung:zahl('f-einigung'), anwalt:zahl('f-anwalt'), zinsen:zahl('f-zinsen')};
     for (const [id, name] of [['gesamt','Gesamtbetrag'],['haupt','Hauptforderung'],['gebuehr','Gebühr'],['auslagen','Auslagenpauschale'],['ust','Umsatzsteuer'],['mahn','Mahnkosten'],['konto','Kontoführungsgebühr'],['auskunft','Auskünfte'],['einigung','Gebühr für Ratenzahlung'],['anwalt','Anwaltskosten'],['zinsen','Zinsen']]) if (f[id] === null) return fehler('Den Betrag bei „' + name + '“ kann der Check nicht lesen. {Trag|Tragen Sie} ihn bitte so ein: 196,83');
     if (nurKosten && !f.haupt) return fehler('{Trag|Tragen Sie} bitte die Hauptforderung ein. Aus ihr berechnet der Kostenprüfer die Obergrenze.');
     if (f.mahn){ const n = parseInt($('f-mahnanz').value, 10); if (n > 1) f.mahnAnz = Math.min(20, n); }
     if ($('f-erst').checked) f.erst = true;
+    if (!f.datum && (!nurKosten || konto)) return fehler('{Trag|Tragen Sie} bitte das Datum des Schreibens ein. Es steht meist oben rechts und kommt so in {deinen|Ihren} Antwortbrief.');
+    if (f.datum > isoHeute()) return fehler('Das Datum des Schreibens liegt in der Zukunft. {Prüfe|Prüfen Sie} es bitte.');
     if (!f.gesamt && !f.haupt) return fehler('{Trag|Tragen Sie} bitte den verlangten Gesamtbetrag oder die Hauptforderung ein.');
     if (f.gesamt && f.haupt && f.haupt > f.gesamt) return fehler('Die Hauptforderung ist höher als der Gesamtbetrag. {Prüfe|Prüfen Sie} bitte die beiden Beträge.');
     const j = $('f-jahr').value.trim(); if (j){ if (!/^(19|20)\d\d$/.test(j) || Number(j) > heute.getFullYear()) return fehler('{Trag|Tragen Sie} das Jahr bitte vierstellig ein, zum Beispiel 2026.'); f.jahr = Number(j); }
@@ -399,7 +403,7 @@ if (typeof document !== 'undefined'){
   });
   // Gespeicherte Angaben zurück ins Formular: nichts wird ein zweites Mal abgefragt
   function insFormular(c){
-    const f = c.f || {}; $('f-inkasso').value = f.inkasso || ''; $('f-glaeubiger').value = f.glaeubiger || ''; $('f-az').value = f.az || ''; $('f-datum').value = f.datum || ''; $('f-frist').value = f.frist || '';
+    const f = c.f || {}; $('f-inkasso').value = f.inkasso || ''; $('f-anschrift').value = f.anschrift || ''; $('f-glaeubiger').value = f.glaeubiger || ''; $('f-az').value = f.az || ''; $('f-datum').value = f.datum || ''; $('f-frist').value = f.frist || '';
     $('f-gesamt').value = feld(f.gesamt); $('f-haupt').value = feld(f.haupt); $('f-gebuehr').value = feld(f.gebuehr); $('f-auslagen').value = feld(f.auslagen); $('f-jahr').value = f.jahr || '';
     for (const [id, n] of [['f-ust','ust'],['f-mahn','mahn'],['f-kontof','konto'],['f-auskunft','auskunft'],['f-einigung','einigung'],['f-anwalt','anwalt'],['f-zinsen','zinsen']]) $(id).value = feld(f[n]);
     $('f-mahnanz').value = f.mahnAnz || ''; $('f-erst').checked = !!f.erst; nurKosten = !!c.nur; document.body.classList.toggle('nur-kosten', nurKosten);
@@ -453,21 +457,25 @@ if (typeof document !== 'undefined'){
   // Check am Fall speichern und dorthin wechseln. Gibt es den Fall schon, wird er nur aktualisiert.
   const post = (pfad, d) => fetch('/konto/' + pfad, {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify(d)}).then(async r => ({ok:r.ok, d: await r.json().catch(() => ({}))})).catch(() => ({ok:false, d:{}}));
   const azGleich = (g, az) => { const n = t => String(t || '').replace(/[^0-9a-z]/gi, '').toLowerCase(), z = n(az); return z.length >= 4 && [(g.check && g.check.f && g.check.f.az) || '', ...g.beteiligte.map(b => b.az), ...g.eintraege.map(e => e.az)].some(x => n(x).includes(z)); };
+  const neuerSchritt = (fall, f) => Object.assign({fall, art:'eingang', datum:f.datum, titel:'Zahlungsaufforderung', von:f.inkasso || '', betrag:f.gesamt || f.haupt, az:f.az || '', frist:f.frist || '', haupt:f.haupt || null, angaben:f}, beleg || {});
+  // Welcher Schritt des Falls ist dieses Schreiben? Neu gelesen, gleiches Datum, gleiche Frist oder, wenn der Fall selbst geöffnet ist, das jüngste Schreiben
+  function schrittZu(g, f){ const l = g.eintraege.filter(e => e.art === 'eingang').sort((a, b) => a.datum.localeCompare(b.datum) || a.id - b.id);
+    return (neuGelesen && neuGelesen.fall === g.id && l.find(e => e.id === neuGelesen.eintrag)) || l.filter(e => f.datum && e.datum === f.datum).pop() || l.filter(e => f.frist && e.frist === f.frist).pop() || (fallId === g.id ? l[l.length - 1] : null) || null; }
   async function inDieAkte(knopf, zumBrief){
     const c = letzte, f = c.f, st = t => { $('akte-status').textContent = an(t); }; knopf.disabled = true; st('');
     const merken = id => { try { sessionStorage.setItem('fn-fall', String(id)); if (zumBrief) sessionStorage.setItem('fn-brief', '1'); else sessionStorage.removeItem('fn-brief'); } catch(e){} location.href = '/#akte'; };
     const da = faelle.find(g => g.id === fallId) || faelle.find(g => g.bereich === 'inkasso' && !g.abgeschlossen && azGleich(g, f.az));
     if (da){ const mehr = {}; if (f.glaeubiger && !da.beteiligte.some(b => b.rolle === 'Gläubiger')) mehr.beteiligte = da.beteiligte.concat({rolle:'Gläubiger', name:f.glaeubiger, az:''});
-      // Neu gelesenes Schreiben: auch der Schritt in der Akte bekommt die berichtigten Angaben
-      const s = neuGelesen && neuGelesen.fall === da.id && da.eintraege.find(e => e.id === neuGelesen.eintrag);
-      if (s) await post('akte', {aktion:'eintrag_aendern', eintrag:s.id, felder: Object.assign({}, s, {datum: f.datum || s.datum, von: f.inkasso || s.von, betrag: f.gesamt || s.betrag, haupt: f.haupt || null, frist: f.frist || s.frist, angaben: f})});
-      const a = await post('akte', Object.assign({aktion:'aendern', fall:da.id, check:c, forderung: f.gesamt || f.haupt}, mehr));
+      // Der Schritt in der Akte bekommt dieselben Angaben wie der Check: Aus ihm nimmt der Brief Datum und Betrag
+      const s = schrittZu(da, f);
+      const a = await post('akte', Object.assign({aktion:'aendern', fall:da.id, check:c, forderung: f.gesamt || f.haupt}, s ? {schritt: s.id} : {}, mehr));
       if (!a.ok){ knopf.disabled = false; return st('Das Ergebnis ließ sich nicht speichern. {Versuch|Versuchen Sie} es bitte noch einmal.'); }
+      if (!s && f.datum){ const n = await post('akte-eintrag', neuerSchritt(da.id, f)); if (!n.ok){ knopf.disabled = false; return st('Das Ergebnis ist gespeichert, das Schreiben ließ sich aber nicht ablegen. {Lade|Laden Sie} es bitte in der Akte hoch.'); } }
       return merken(da.id); }
     const kanzlei = /anw[aä]lt|kanzlei|rechts/i.test(f.inkasso || ''), bet = []; if (f.inkasso) bet.push({rolle: kanzlei ? 'Kanzlei' : 'Inkassobüro', name:f.inkasso, az:f.az || ''}); if (f.glaeubiger) bet.push({rolle:'Gläubiger', name:f.glaeubiger, az:''});
     const a = await post('akte', {aktion:'fall_neu', titel: f.glaeubiger || f.inkasso || 'INKASSO-Fall', bereich:'inkasso', gegenueber: f.inkasso || f.glaeubiger || '', beteiligte: bet, forderung: f.gesamt || f.haupt, check:c});
     if (!a.ok || !a.d.fall){ knopf.disabled = false; return st('Der Fall ließ sich nicht anlegen. {Versuch|Versuchen Sie} es bitte noch einmal.'); }
-    const e = await post('akte-eintrag', Object.assign({fall:a.d.fall, art:'eingang', datum: f.datum || isoHeute(), titel:'Zahlungsaufforderung', von:f.inkasso || '', betrag:f.gesamt || f.haupt, az:f.az || '', frist: f.frist || '', haupt:f.haupt || null}, beleg || {}));
+    const e = await post('akte-eintrag', neuerSchritt(a.d.fall, f));
     if (!e.ok){ try { sessionStorage.setItem('fn-fall', String(a.d.fall)); } catch(x){} knopf.disabled = false; fallId = a.d.fall; return st('Der Fall ist angelegt, das Schreiben ließ sich aber nicht ablegen. {Lade|Laden Sie} es bitte in der Akte hoch.'); }
     merken(a.d.fall);
   }

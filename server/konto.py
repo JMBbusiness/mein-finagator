@@ -94,6 +94,28 @@ def db():
     return v
 
 
+def schritt_angleichen(v, s, f):
+    """Überträgt die Angaben eines Checks auf den Eintrag desselben Schreibens."""
+    v.execute('UPDATE ereignis SET datum=?, von=?, betrag=?, haupt=?, frist=?, angaben=? WHERE id=?',
+              (f.get('datum') or s['datum'], f.get('inkasso') or s['von'], f.get('gesamt') or f.get('haupt') or s['betrag'], f.get('haupt') or s['haupt'], f.get('frist') or s['frist'], json.dumps(f, ensure_ascii=False), s['id']))
+
+def checks_nachtragen(v):
+    """Bis 27.12.2026 stand beim Schreiben der Tag des Hochladens, wenn das Datum nicht gelesen wurde. Hat der Check inzwischen das richtige Datum, wird der Eintrag berichtigt.
+    Nur bei gleicher Frist oder gleichem Zeichen und nur, wenn der Eintrag das Datum seiner Anlage trägt."""
+    if 'pruefung' not in {z['name'] for z in v.execute('PRAGMA table_info(fall)')}: return
+    zeichen = lambda t: re.sub(r'[^0-9a-z]', '', str(t or '').lower())
+    for z in v.execute("SELECT id, pruefung FROM fall WHERE bereich='inkasso' AND pruefung IS NOT NULL AND pruefung<>''").fetchall():
+        try: f = json.loads(z['pruefung'])['f']
+        except Exception: continue
+        if not f.get('datum'): continue
+        alle = v.execute("SELECT * FROM ereignis WHERE fall_id=? AND art='eingang' ORDER BY datum, id", (z['id'],)).fetchall()
+        if any(e['datum'] == f['datum'] for e in alle): continue
+        for e in reversed(alle):
+            tage = {time.strftime('%Y-%m-%d', time.localtime(e['angelegt'] + n * 3600)) for n in (0, 2)}
+            nr = zeichen(f.get('az'))
+            if e['datum'] in tage and f['datum'] < e['datum'] and ((f.get('frist') and f['frist'] == e['frist']) or (len(nr) >= 4 and nr in zeichen(e['az']))):
+                schritt_angleichen(v, e, f); break
+
 def einrichten():
     os.makedirs(DATEN, exist_ok=True)
     with db() as v:
@@ -187,6 +209,7 @@ def einrichten():
           von TEXT NOT NULL, text TEXT NOT NULL, zeit INTEGER NOT NULL)''')
         v.execute('''CREATE TABLE IF NOT EXISTS ticket_datei(id INTEGER PRIMARY KEY, ticket_id INTEGER NOT NULL REFERENCES ticket(id) ON DELETE CASCADE,
           text_id INTEGER NOT NULL, name TEXT NOT NULL, typ TEXT NOT NULL, daten BLOB NOT NULL, angelegt INTEGER NOT NULL)''')
+        checks_nachtragen(v)
         if belege_nachtragen: v.execute('UPDATE ereignis SET beleg = COALESCE((SELECT MIN(id) FROM akte_datei WHERE ereignis_id = ereignis.id), 0)')
         vorhanden = {z['name'] for z in v.execute('PRAGMA table_info(konten)')}
         for name, art in (('bild', 'BLOB'), ('bild_stand', 'INTEGER NOT NULL DEFAULT 0'), ('check_json', 'TEXT'), ('check_stand', 'INTEGER NOT NULL DEFAULT 0'),
@@ -1195,7 +1218,7 @@ class Dienst(BaseHTTPRequestHandler):
         """Die Angaben aus einem Inkasso-Schreiben: nur bekannte Felder in gültiger Form."""
         aus = {}
         tag = lambda w: w if isinstance(w, str) and ISO_RE.match(w) else ''
-        for n in ('inkasso', 'glaeubiger', 'az'):
+        for n in ('inkasso', 'anschrift', 'glaeubiger', 'az'):
             if isinstance(f.get(n), str) and f[n].strip(): aus[n] = f[n].strip()[:200]
         for n in ('datum', 'frist'):
             if tag(f.get(n)): aus[n] = f[n]
@@ -1398,7 +1421,11 @@ class Dienst(BaseHTTPRequestHandler):
                 if 'gegenueber' in d: v.execute('UPDATE fall SET gegenueber=? WHERE id=?', (str(d['gegenueber']).strip()[:200], fall['id']))
                 if 'beteiligte' in d: v.execute('UPDATE fall SET beteiligte=? WHERE id=?', (json.dumps(self.beteiligte(d['beteiligte']), ensure_ascii=False), fall['id']))
                 if 'forderung' in d: v.execute('UPDATE fall SET forderung=? WHERE id=?', (self.cent(d['forderung']), fall['id']))
-                if 'check' in d: v.execute('UPDATE fall SET pruefung=? WHERE id=?', (self.pruefung(d['check']), fall['id']))
+                if 'check' in d:
+                    neu_check = self.pruefung(d['check']); v.execute('UPDATE fall SET pruefung=? WHERE id=?', (neu_check, fall['id']))
+                    # Der Schritt, zu dem der Check gehört, bekommt dieselben Angaben. Aus ihm nehmen Briefe, Fristen und Zahlungsübersicht Datum und Betrag.
+                    s = v.execute("SELECT * FROM ereignis WHERE id=? AND konto_id=? AND fall_id=? AND art='eingang'", (ganz(d.get('schritt')), k['id'], fall['id'])).fetchone()
+                    if s and neu_check: schritt_angleichen(v, s, json.loads(neu_check)['f'])
                 if 'rate' in d: v.execute("UPDATE fall SET rate_json=?, rate_erinnert='' WHERE id=?", (self.rate(d['rate']), fall['id']))
                 if 'stufe' in d: v.execute('UPDATE fall SET stufe=? WHERE id=?', (d['stufe'] if d['stufe'] in ('gericht', 'beendet') else '', fall['id']))
                 # Antwort, Frist und Versanddatum gehören zum jüngsten Brief des Falls.

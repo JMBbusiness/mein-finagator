@@ -175,12 +175,13 @@ def pdf_zu_bildern(daten, dpi=110):
 # ---- Genaues Lesen eines Inkasso-Schreibens: Gläubiger, Datum und jeder Posten der Forderungsaufstellung
 AUFTRAG_POSTEN = """Du liest ein Inkasso-Schreiben und seine Forderungsaufstellung aus. Die Bilder sind Seiten einer Datei, möglicherweise nur ein Teil davon. Eine Datei kann mehrere Schreiben aus verschiedenen Monaten enthalten.
 Gib ausschließlich JSON zurück, ohne Erklärung, in dieser Form:
-{"schreiben": [{"datum": "JJJJ-MM-TT oder null", "absender": "", "glaeubiger": "", "aktenzeichen": "", "gesamt": "0,00 oder null", "gesamt_angekuendigt": "0,00 oder null", "frist": "JJJJ-MM-TT oder null", "rechnung_datum": "JJJJ-MM-TT oder null"}],
+{"schreiben": [{"datum": "JJJJ-MM-TT oder null", "absender": "", "anschrift": "", "glaeubiger": "", "aktenzeichen": "", "gesamt": "0,00 oder null", "gesamt_angekuendigt": "0,00 oder null", "frist": "JJJJ-MM-TT oder null", "rechnung_datum": "JJJJ-MM-TT oder null"}],
  "aufstellungen": [{"datum": "JJJJ-MM-TT oder null", "aktenzeichen": "", "rechnung_datum": "JJJJ-MM-TT oder null", "summe": "0,00 oder null", "rest_haupt": "0,00 oder null", "posten": [{"art": "...", "text": "", "betrag": "0,00"}]}]}
 
 Regeln für "schreiben" (ein Eintrag je Anschreiben mit eigenem Briefkopf, kein Eintrag für Rückseiten und Hinweisblätter):
 - "datum": das Datum des Briefes, oft rechts oben oder neben dem Aktenzeichen, nicht das Datum der Rechnung und nicht die Zahlungsfrist.
 - "absender": wer schreibt (Inkassobüro oder Kanzlei), der vollständige Firmenname, höchstens 80 Zeichen.
+- "anschrift": die Postanschrift des Absenders in der Form "Straße Hausnummer, Postleitzahl Ort", aus Briefkopf oder Fußzeile. Nicht die Anschrift des Empfängers im Adressfeld und nicht die des Gläubigers. Steht keine da: leer.
 - "glaeubiger": für wen das Geld verlangt wird. Oft steht der Name in der Betreffzeile vor "./." oder "gegen", dahinter steht der Schuldner. Nicht das Inkassobüro.
 - "aktenzeichen": das Zeichen des Absenders.
 - "gesamt": der Betrag, der jetzt zu zahlen ist.
@@ -277,7 +278,7 @@ def posten_auswerten(antworten):
     gleich = lambda x: not nr or not nur_zeichen(x.get("aktenzeichen")) or nr in nur_zeichen(x["aktenzeichen"]) or nur_zeichen(x["aktenzeichen"]) in nr
     aeltere = sorted((b for b in briefe if b is not neu and gleich(b)), key=lambda b: tag(b, "datum"), reverse=True)
     text = lambda n, g: next((ohne_iban(str(b.get(n) or "").strip())[:g] for b in [neu] + aeltere if str(b.get(n) or "").strip()), "")
-    f = {"inkasso": text("absender", 80), "glaeubiger": text("glaeubiger", 80), "az": text("aktenzeichen", 60), "datum": tag(neu, "datum"), "frist": tag(neu, "frist")}
+    f = {"inkasso": text("absender", 80), "anschrift": text("anschrift", 160), "glaeubiger": text("glaeubiger", 80), "az": text("aktenzeichen", 60), "datum": tag(neu, "datum"), "frist": tag(neu, "frist")}
     hinweise = []; gesamt, spaeter = geld(neu.get("gesamt")), geld(neu.get("gesamt_angekuendigt"))
     if spaeter and gesamt and spaeter < gesamt: gesamt, spaeter = spaeter, gesamt
     if gesamt: f["gesamt"] = gesamt
