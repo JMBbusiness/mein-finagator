@@ -816,3 +816,6 @@ fieldset.bausteine.verein{border-color:var(--gold)}
 .anl-mehr{margin-top:4px}.anl-mehr summary{cursor:pointer;font:600 13px var(--body);color:var(--head);padding:6px 0}
 .anl-mehr ol,.anl-mehr ul{margin:4px 0 10px;padding-left:22px}.anl-mehr li{margin:4px 0}
 .umschalter{width:fit-content;max-width:100%}
+/* Antwort zu einem Brief */
+.antwort-form .breit-f{max-width:none}.antwort-form select{max-width:100%}.antwort-form{border:1px solid var(--gold);border-radius:12px;padding:14px 16px;margin:10px 0}
+.gesucht{outline:2px solid var(--gold);outline-offset:4px;border-radius:8px}

@@ -8,7 +8,7 @@ window.aktePdf = async function (d) {
   const de = iso => { if (!iso) return ''; const [j, m, t] = iso.split('-'); return t + '.' + m + '.' + j; };
   const euro = c => (c / 100).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' EUR';
   const ART = { nachweis: 'Nachweis', rechnung: 'Rechnung', eingang: 'Eingang', gericht: 'Eingang (Gericht / GV)', zahlung: 'Zahlung', erstattung: 'Erstattung erhalten', ausgang: 'Ausgang' };
-  const ERG = { erledigt: 'erledigt wie verlangt', teilweise: 'teilweise erledigt', abgelehnt: 'abgelehnt', rueckfrage: 'Rückfrage der Gegenseite' };
+  const ERG = { erledigt: 'erledigt wie verlangt', teilweise: 'teilweise erledigt', abgelehnt: 'abgelehnt', rueckfrage: 'Rückfrage der Gegenseite', bestaetigt: 'Eingang bestätigt, Entscheidung steht aus' };
   const fort = t => { if (d.fortschritt) d.fortschritt(t); };
 
   // --- Anlagen einsammeln (zeitlich je Fall, Belege zu Einträgen mit deren Datum) und einmal laden
