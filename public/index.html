@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein FinaGator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=f400a1195d">
+<link rel="stylesheet" href="/seite.css?v=ad170d153f">
 </head>
 <body>
 <main>
@@ -760,7 +760,7 @@
       zusatz: nah ? 'Frist oder Termin: ' + de(nah.frist) : '', tipp: an('An diesem Fall ist ein Gericht oder ein Gerichtsvollzieher beteiligt. Dort laufen kurze gesetzliche Fristen, und es kommt auf den Einzelfall an. Den können und dürfen wir nicht prüfen. Bitte {wende dich|wenden Sie sich} jetzt an eine Anwältin, einen Anwalt oder eine Schuldnerberatungsstelle. Die ganze Akte {kannst du|können Sie} dafür als PDF mitgeben.')};
     { const E = checkErg(f);
       if (E && E.brief && !f.briefe.length && !f.eintraege.some(e => e.art === 'ausgang')){ const rest = nah ? tage(heute, nah.frist) : null;
-        return {gruppe:'handeln', farbe: E.farbe, kurz:'Check: ' + E.name, brief:true, check:true, ueber: rest !== null && rest < 0, schritt:'Brief senden', zusatz: nah ? (rest < 0 ? 'Frist war am ' : 'am besten vor dem ') + de(nah.frist) : '',
+        return {gruppe:'handeln', farbe: E.farbe, kurz: {rot:'Jetzt handeln', gelb:'Noch zu klären', gruen:'In Ordnung'}[E.farbe], brief:true, check:true, ueber: rest !== null && rest < 0, schritt:'Brief senden', zusatz: nah ? (rest < 0 ? 'Frist war am ' : 'am besten vor dem ') + de(nah.frist) : '',
           tipp: an('{Schick|Schicken Sie} jetzt den Brief „' + E.brief.titel + '“. Er ist mit {deinen|Ihren} Angaben aus dem Check ausgefüllt.') + (nah ? ' Im Schreiben vom ' + de(nah.datum) + ' ist der ' + de(nah.frist) + ' als Frist genannt' + (rest < 0 ? ', dieser Tag ist vorbei.' : '.') : '') + an(' Nach dem Versand {legst du|legen Sie} den Brief zum Fall, dann läuft die Frist für die Antwort.')}; } }
     if (nah){ const rest = tage(heute, nah.frist), wo = 'Im Schreiben vom ' + de(nah.datum) + (nah.von ? ' (' + nah.von + ')' : '') + ' ist der ' + de(nah.frist) + ' als Frist oder Termin genannt.';
       if (rest < 0) return {gruppe:'handeln', farbe:'rot', kurz:'Frist abgelaufen', ueber:true, schritt:'Schreiben prüfen', zusatz:'Frist war am ' + de(nah.frist), tipp: wo + an(' Dieser Tag ist vorbei. Ist die Sache erledigt, {markiere|markieren Sie} den Eintrag im Verlauf als erledigt.')};
@@ -1717,8 +1717,7 @@
           el('p', {text: an(E.titel + '.' + (E.warum ? ' ' + E.warum : ''))}),
           s.check ? el('ul', {}, ...E.karten.map(x => el('li', {}, el('b', {text: x.thema + ': '}), an(x.z)))) : null,
           el('a', {klasse: 'leise', href: zumCheck, text: E.nur ? 'Kostenprüfung ansehen oder Angaben ändern' : 'Check ansehen oder Angaben ändern'})))); }
-      else if (f.bereich === 'inkasso' && !f.abgeschlossen && !s.anwalt && !s.wege && !f.briefe.length && f.eintraege.some(e => e.art === 'eingang'))
-        inh.append(el('p', {klasse: 'klein check-fehlt', id: 'check-fehlt'}, an('Zu diesem Fall gibt es noch keinen Check. Die Angaben aus dem Fall werden übernommen, {du beantwortest|Sie beantworten} nur noch vier Fragen. '), el('a', {href: zumCheck, text: 'INKASSO-Check zu diesem Fall machen'}))); }
+      }
     inh.append(el('div', {klasse: 'naechster wasjetzt ' + s.farbe}, el('b', {text: 'Was jetzt?'}), el('p', {text: s.tipp}), kn));
     let vhFrist = null;   // höchstens ein Hinweis je Ansicht: zeigt der offene Brief gesperrte Vereinsbausteine, weicht dieser Hinweis
     if (s.ueber && !f.abgeschlossen){ const us = urteileZu(WISSEN_ZU[f.bereich] || []);
