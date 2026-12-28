@@ -194,6 +194,7 @@ def einrichten():
         # Einlieferungsbeleg am Brief: der Nachweis merkt sich seinen Brief, der Brief seine Frist vor der Verschiebung auf den Tag der Einlieferung.
         if 'zu_brief' not in es: v.execute('ALTER TABLE ereignis ADD COLUMN zu_brief INTEGER NOT NULL DEFAULT 0')
         # wieder: Termin zum Nachfragen, wenn bisher nur der Eingang bestätigt ist
+        if 'verrechnet' not in {z['name'] for z in v.execute('PRAGMA table_info(ereignis)')}: v.execute("ALTER TABLE ereignis ADD COLUMN verrechnet TEXT NOT NULL DEFAULT ''")   # Zahlung im späteren Schreiben schon abgezogen? ja, nein oder leer
         if 'wieder' not in {z['name'] for z in v.execute('PRAGMA table_info(akte)')}: v.execute("ALTER TABLE akte ADD COLUMN wieder TEXT NOT NULL DEFAULT ''")
         if 'frist_vor' not in {z['name'] for z in v.execute('PRAGMA table_info(akte)')}: v.execute("ALTER TABLE akte ADD COLUMN frist_vor TEXT NOT NULL DEFAULT ''")
         # Ein Beleg kann zu mehreren Einträgen gehören (Rechnung und Zahlung in einer Datei): der Eintrag merkt sich seine Datei.
@@ -1192,6 +1193,12 @@ class Dienst(BaseHTTPRequestHandler):
             if s.get('rhythmus') in ('monat', '4w'): e['rhythmus'] = s['rhythmus']
             if e: aus['faelle'][n] = e
         a = dic(roh.get('angebot')); monate = a.get('monate')
+        # Haushaltsrechner: Einnahmen und Ausgaben, nur wenn der Nutzer sie einträgt
+        hh = dic(roh.get('haushalt')); aus['haushalt'] = {'ein': [], 'aus': []}
+        for n in ('ein', 'aus'):
+            for s in (hh.get(n) if isinstance(hh.get(n), list) else [])[:30]:
+                if isinstance(s, dict) and str(s.get('name') or '').strip() and geld(s.get('betrag')):
+                    aus['haushalt'][n].append({'name': str(s['name']).strip()[:60], 'betrag': geld(s['betrag']), 'r': s.get('r') if s.get('r') in ('monat', '4w', 'quartal', 'halbjahr', 'jahr') else 'monat'})
         aus['angebot'] = {'art': 'raten' if a.get('art') == 'raten' else 'einmal', 'summe': geld(a.get('summe')), 'rate': geld(a.get('rate')), 'monate': monate if isinstance(monate, int) and not isinstance(monate, bool) and 0 <= monate <= 120 else 0,
                           'beginn': tag(a.get('beginn')), 'zahlen': a.get('zahlen') is not False, 'alle': a.get('alle') is True}
         for n, s in list(dic(roh.get('antworten')).items())[:MAX_FAELLE * 2]:
@@ -1210,7 +1217,7 @@ class Dienst(BaseHTTPRequestHandler):
             briefe.setdefault(z['fall_id'], []).append(dict(z))
         for z in v.execute('SELECT id, fall_id, akte_id, ereignis_id, name, typ, length(daten) AS groesse FROM akte_datei WHERE konto_id=? ORDER BY id', (k['id'],)):
             dateien.setdefault(z['fall_id'], []).append({'id': z['id'], 'name': z['name'], 'typ': z['typ'], 'groesse': z['groesse'], 'brief': z['akte_id'], 'eintrag': z['ereignis_id']})
-        for z in v.execute('SELECT id, fall_id, art, datum, titel, von, an, betrag, az, frist, konto, zweck, erledigt, rechnung, haupt, bezug, bezug_datum, beleg, zu_brief, zahlart, angaben FROM ereignis WHERE konto_id=? ORDER BY datum, id', (k['id'],)):
+        for z in v.execute('SELECT id, fall_id, art, datum, titel, von, an, betrag, az, frist, konto, zweck, erledigt, rechnung, haupt, bezug, bezug_datum, beleg, zu_brief, zahlart, angaben, verrechnet FROM ereignis WHERE konto_id=? ORDER BY datum, id', (k['id'],)):
             ereignisse.setdefault(z['fall_id'], []).append(dict(z, erledigt=bool(z['erledigt']), angaben=json.loads(z['angaben']) if z['angaben'] else None))
         aus = []
         for z in map(dict, v.execute('SELECT id, nr, titel, bereich, gegenueber, notiz, abgeschlossen, beteiligte, forderung, stufe, entwurf, schufa_stand, angelegt, pruefung, rate_json FROM fall WHERE konto_id=? ORDER BY nr, id', (k['id'],))):
@@ -1393,6 +1400,7 @@ class Dienst(BaseHTTPRequestHandler):
                 v.execute('DELETE FROM akte_datei WHERE konto_id=? AND (id=? OR ereignis_id=?) AND NOT EXISTS (SELECT 1 FROM ereignis WHERE beleg=akte_datei.id)', (k['id'], e['beleg'], e['id']))
             else:
                 if 'erledigt' in d: v.execute('UPDATE ereignis SET erledigt=? WHERE id=?', (int(bool(d['erledigt'])), e['id']))
+                if 'verrechnet' in d and e['art'] == 'zahlung': v.execute('UPDATE ereignis SET verrechnet=? WHERE id=?', (d['verrechnet'] if d['verrechnet'] in ('ja', 'nein') else '', e['id']))
                 if 'zahlart' in d and e['art'] == 'zahlung':   # nur die Art der Zahlung umstellen: Zahlung, Ratenzahlung, Teilzahlung
                     v.execute('UPDATE ereignis SET zahlart=? WHERE id=?', (d['zahlart'] if d['zahlart'] in ('rate', 'teil') else '', e['id']))
                     v.execute("UPDATE fall SET rate_erinnert='' WHERE id=?", (e['fall_id'],))

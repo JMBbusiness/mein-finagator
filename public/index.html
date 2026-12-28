@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein FinaGator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=faf0122842">
+<link rel="stylesheet" href="/seite.css?v=e4cac75b84">
 </head>
 <body>
 <main>
@@ -334,7 +334,7 @@
 <script src="/kosten.js?v=1"></script>
 <script src="/inkasso-check.js?v=3"></script>
 <script src="/rund.js?v=1"></script>
-<script src="/schulden.js?v=1"></script>
+<script src="/schulden.js?v=2"></script>
 <script>
 (function(){
   var a=null,v=null; try{a=localStorage.getItem('fn-anrede');v=localStorage.getItem('fn-ansicht');}catch(e){}
@@ -734,10 +734,15 @@
   const rateTermin = (plan, zahlungen) => { plan = plan || {}; if (plan.aus) return ''; const letzte = zahlungen.filter(e => e.zahlart === 'rate').map(e => e.datum).sort().pop() || '';
     if (plan.ab && (!letzte || tage(letzte, plan.ab) > 20)) return plan.ab; if (!letzte) return ''; const [j, m, t] = letzte.split('-').map(Number), d = new Date(j, m - 1, t + 28, 12);
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-  // Zahlungen eines Falls: Ausgangspunkt ist der zuletzt verlangte Betrag, davon gehen die Zahlungen nach diesem Schreiben ab
-  const zahlStand = f => { const liste = f.eintraege.filter(e => e.art === 'zahlung').sort((a, b) => a.datum.localeCompare(b.datum)), gef = f.eintraege.filter(e => (e.art === 'eingang' || e.art === 'gericht') && e.betrag).sort((a, b) => a.datum.localeCompare(b.datum)).slice(-1)[0];
-    const basis = gef ? gef.betrag : (f.forderung || 0), danach = liste.filter(e => !gef || e.datum > gef.datum), seitdem = danach.reduce((x, e) => x + (e.betrag || 0), 0), rest = basis ? Math.max(0, basis - seitdem) : null;
-    return {liste, gef, basis, danach, seitdem, rest, summe: liste.reduce((x, e) => x + (e.betrag || 0), 0), termin: rest !== 0 ? rateTermin(f.rate, liste) : '', rate: (f.rate && f.rate.betrag) || (liste.filter(e => e.zahlart === 'rate').slice(-1)[0] || {}).betrag || 0, letzteRate: liste.filter(e => e.zahlart === 'rate').slice(-1)[0] || null}; };
+  /* Zahlungen eines Falls: Ausgangspunkt ist der zuletzt verlangte Betrag. Spätere Zahlungen gehen immer davon ab.
+     Bei Zahlungen vor diesem Schreiben steht nicht fest, ob die Gegenseite sie schon abgezogen hat. Die Angabe des Nutzers gilt zuerst (verrechnet: ja/nein). Fehlt sie, gelten sie als nicht abgezogen,
+     wenn das Schreiben weiter die volle Hauptforderung nennt oder schon mehr gezahlt ist, als je verlangt wurde. Sonst bleibt es offen und wird so gezeigt. */
+  const zahlStand = f => { const post = f.eintraege.filter(e => (e.art === 'eingang' || e.art === 'gericht') && e.betrag).sort((a, b) => a.datum.localeCompare(b.datum)), liste = f.eintraege.filter(e => e.art === 'zahlung').sort((a, b) => a.datum.localeCompare(b.datum)), gef = post.slice(-1)[0], sum = l => l.reduce((x, e) => x + (e.betrag || 0), 0);
+    const haupt = f.forderung || (f.eintraege.find(e => e.haupt) || {}).haupt || 0, zurueck = f.eintraege.filter(e => e.art === 'erstattung'), basis = gef ? gef.betrag : (f.forderung || 0), hoechst = Math.max(0, basis, ...post.map(e => e.betrag)), summe = sum(liste), netto = summe - sum(zurueck);
+    const danach = liste.filter(e => !gef || e.datum > gef.datum), vor = liste.filter(e => gef && e.datum <= gef.datum), nichtAbgezogen = netto > hoechst || !!(gef && gef.haupt && haupt && gef.haupt >= haupt);
+    const lage = new Map(vor.map(e => [e, e.verrechnet === 'ja' || e.verrechnet === 'nein' ? e.verrechnet : nichtAbgezogen ? 'nein' : 'unklar'])), zaehlt = liste.filter(e => danach.includes(e) || lage.get(e) === 'nein'), unklar = sum(vor.filter(e => lage.get(e) === 'unklar'));
+    const angerechnet = sum(zaehlt) - sum(zurueck.filter(e => zaehlt.length && (!gef || e.datum > gef.datum || zaehlt.some(z => z.datum <= e.datum)))), rest = basis ? Math.max(0, basis - angerechnet) : null, zuviel = basis ? Math.max(0, angerechnet - basis) : 0, raten = liste.filter(e => e.zahlart === 'rate');
+    return {liste, gef, basis, haupt, danach, lage, zaehlt, unklar, angerechnet, seitdem: sum(danach), rest, zuviel, netto, summe, zurueck: sum(zurueck), termin: rest !== 0 ? rateTermin(f.rate, liste) : '', rate: (f.rate && f.rate.betrag) || (raten.slice(-1)[0] || {}).betrag || 0, letzteRate: raten.slice(-1)[0] || null}; };
   function stand(f){
     const v = f.briefe.filter(b => f.bereich !== 'inkasso' || !istStelle(b.empfaenger)).slice(-1)[0], heute = isoHeute();
     if (f.abgeschlossen || (v && v.ergebnis === 'erledigt')) return {gruppe:'erledigt', farbe:'gruen', kurz:'Erledigt', schritt:'Nichts mehr zu tun', zusatz: f.bereich === 'schufa' ? 'in der nächsten Datenkopie prüfen' : '', tipp: f.bereich === 'schufa' ? an('Der Fall ist abgeschlossen. {Prüfe|Prüfen Sie} in der nächsten Datenkopie, ob wirklich alles geändert oder gelöscht ist.') : 'Der Fall ist abgeschlossen. Die Unterlagen bleiben in der Akte.'};
@@ -1047,7 +1052,8 @@
   }
   const angabenZu = f => [f.check && f.check.f, ...f.eintraege.filter(e => e.angaben).map(e => e.angaben).reverse()].filter(Boolean);
   function anschriftZu(f){ const g = f.beteiligte.find(b => b.rolle === 'Inkassobüro') || f.beteiligte.find(b => b.rolle === 'Kanzlei') || f.beteiligte.find(b => b.rolle === 'Gläubiger') || {}, w = wort1(g.name || f.gegenueber || ''); return (angabenZu(f).find(q => q.anschrift && w && wort1(q.inkasso || '') === w) || {}).anschrift || ''; }
-  function folgebriefe(f){
+  function folgebriefe(f){ const l = folgebriefeAlle(f); return f.bereich === 'inkasso' && l.length > 1 && zahlStand(f).rest === 0 ? l.filter(b => !/^Vergleich/.test(b.kurz)) : l; }
+  function folgebriefeAlle(f){
     if (f.bereich === 'inkasso') return f.abgeschlossen ? [] : inkassoBriefe(f);
     const v = f.briefe[f.briefe.length - 1], erster = f.briefe[0];
     if (!v || f.abgeschlossen || v.ergebnis === 'erledigt' || erster.titel.startsWith('S6')) return [];
@@ -1507,7 +1513,7 @@
     legeZumFall: async (f, t) => { const a = await ruf('akte', {aktion: 'neu', fall: f.id, titel: 'Vergleichsvorschlag an alle Gläubiger', kurz: 'Vergleichsvorschlag', empfaenger: t[1].split('\n')[0], text: t.join('\n\n'), verschickt: isoHeute(), art: 'Brief', frist: plusTage(isoHeute(), 28)}); if (a.ok){ akte = a.d.faelle; zeichneAkte(); } return a.ok; }});
   function zeichneSchulden(){ $('schulden').hidden = !ich.verwaltung; if (!ich.verwaltung) return; SD.zeichne(); const Z = SD.zeilen(), z = Z.alle.filter(x => !x.zwilling), b = el('button', {type: 'button', klasse: schuldenAuf ? 'zweit' : '', id: 'schulden-knopf', 'aria-expanded': String(schuldenAuf), text: schuldenAuf ? 'Schuldenübersicht schließen' : 'Schuldenübersicht öffnen'});
     b.addEventListener('click', () => { schuldenAuf = !schuldenAuf; zeichneSchulden(); }); $('schulden-box').hidden = !schuldenAuf;
-    $('schulden-kurz').replaceChildren(el('div', {klasse: 'sd-kurz'}, schuldenAuf ? null : el('p', {}, z.length ? el('b', {text: euro(z.reduce((x, y) => x + y.offen, 0)) + ' bei ' + z.length + (z.length === 1 ? ' Forderung' : ' Forderungen')}) : el('b', {text: 'Alle Schulden auf einem Blatt'}), el('span', {text: z.length ? 'Raten im Monat: ' + euro(z.reduce((x, y) => x + y.monat, 0)) : an('Schulden zusammentragen, Raten zusammenrechnen und einen Vergleich mit allen Gläubigern vorbereiten.')})), b)); }
+    $('schulden-kurz').replaceChildren(el('div', {klasse: 'sd-kurz'}, schuldenAuf ? null : el('p', {}, z.length ? el('b', {text: euro(z.reduce((x, y) => x + y.offen, 0)) + ' bei ' + z.length + (z.length === 1 ? ' Forderung' : ' Forderungen')}) : el('b', {text: 'Alle Schulden auf einem Blatt'}), el('span', {text: z.length ? 'Vereinbarte Raten: ' + euro(z.reduce((x, y) => x + y.rate, 0)) + (z.some(y => y.rate && y.rate !== y.monat) ? ', im Schnitt ' + euro(z.reduce((x, y) => x + y.monat, 0)) + ' im Monat' : ' im Monat') : an('Schulden zusammentragen, Raten zusammenrechnen und einen Vergleich mit allen Gläubigern vorbereiten.')})), b)); }
   // Aus „Meine Fristen“ direkt an die Stelle im Fall: zum Brief, um den es geht, oder gleich zum Eintragen der Antwort
   function zumBrief(f, brief, eintragen){ fallOffen = f.id; fallForm = eintragen ? brief : false; fallBrief = -1; fallAuf = ''; akteFilter = 'alle'; akteBereich = ''; zeichneAkte();
     const z = (eintragen && $('antwort-form')) || (brief && $('schritt-b' + brief)) || $('fall'); for (let d = z.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.setAttribute('open', '');
@@ -1718,15 +1724,19 @@
     // Zahlungen und Raten: was verlangt wurde, was seitdem gezahlt ist, was nach den Belegen offen bleibt, und wann die nächste Rate ansteht
     if (f.bereich === 'inkasso' && !f.abgeschlossen || f.rate){ const zs = zahlStand(f), aus = !!(f.rate && f.rate.aus);
       if (zs.liste.length || (f.rate && !aus) || rateAuf === f.id || zahlAuf === f.id || (zs.basis && !f.abgeschlossen)){ if (zahlEdit && !zs.liste.some(e => e.id === zahlEdit)) zahlEdit = 0; const leer = !zs.liste.length && !(f.rate && !aus), box = el('section', {klasse: 'zahl-box', id: 'zahl-box'}, el('span', {klasse: 'etikett', text: 'Zahlungen und Raten'})), zz = (wert, text) => el('div', {klasse: 'zahl'}, el('b', {text: wert}), el('span', {text}));
-        if (!leer) box.append(el('div', {klasse: 'zahlen drei'}, zz(zs.basis ? euro(zs.basis) : '–', zs.gef ? 'verlangt laut Schreiben vom ' + de(zs.gef.datum) : 'Forderung'), zz(euro(zs.gef ? zs.seitdem : zs.summe), zs.gef ? 'seitdem gezahlt' : 'gezahlt'), zz(zs.rest === null ? '–' : euro(zs.rest), an('offen nach {deinen|Ihren} Belegen'))));
+        if (!leer) box.append(el('div', {klasse: 'zahlen drei'}, zz(zs.basis ? euro(zs.basis) : '–', zs.gef ? 'verlangt laut Schreiben vom ' + de(zs.gef.datum) : 'Forderung'), zz(euro(zs.summe), 'insgesamt gezahlt' + (zs.zurueck ? ', davon ' + euro(zs.zurueck) + ' zurückerhalten' : '')), zs.zuviel ? zz(euro(zs.zuviel), 'mehr gezahlt als verlangt, offen ist nichts') : zz(zs.rest === null ? '–' : euro(zs.rest), an('offen nach {deinen|Ihren} Belegen'))));
+        if (!leer && zs.zuviel && zs.haupt && zs.netto > zs.haupt && zs.haupt < zs.basis) box.append(el('p', {klasse: 'klein', text: 'Gemessen an der Hauptforderung von ' + euro(zs.haupt) + ' sind es ' + euro(zs.netto - zs.haupt) + ' mehr. Ob Zinsen und Kosten geschuldet waren, können und dürfen wir nicht beurteilen.'}));
+        if (!leer && zs.unklar) box.append(el('p', {klasse: 'achtung', id: 'zahl-unklar', text: euro(zs.unklar) + ' sind vor dem Schreiben vom ' + de(zs.gef.datum) + ' gezahlt. Ob die Gegenseite das schon abgezogen hat, steht nicht fest. ' + an('{Sieh|Sehen Sie} in der Aufstellung nach und {wähle|wählen Sie} unten „abgezogen“ oder „nicht abgezogen“.')}));
         if (zs.liste.length){ let offen = zs.basis; const tab = el('table', {klasse: 'zahl-tab'}, el('tr', {}, el('th', {scope: 'col', text: 'Gezahlt am'}), el('th', {scope: 'col', text: 'Betrag'}), el('th', {scope: 'col', text: 'Art'}), el('th', {scope: 'col', text: 'An wen'}), el('th', {scope: 'col', text: 'Danach offen'}), el('th', {scope: 'col'}, el('span', {klasse: 'nur-leser', text: 'Ändern'}))));
-          zs.liste.forEach(e => { const zaehlt = zs.danach.includes(e); if (zaehlt) offen = Math.max(0, offen - (e.betrag || 0));
+          zs.liste.forEach(e => { const zaehlt = zs.zaehlt.includes(e), davor = zs.lage.has(e); if (zaehlt) offen -= e.betrag || 0;
+            const danachText = zaehlt && zs.basis ? (offen < 0 ? euro(0) + ', ' + euro(-offen) + ' zu viel' : euro(offen)) : '', wV = davor ? el('select', {'aria-label': 'Zahlung vom ' + de(e.datum) + ': im Schreiben vom ' + de(zs.gef.datum) + ' abgezogen?'}, ...[['unklar', 'noch unklar'], ['ja', 'abgezogen'], ['nein', 'nicht abgezogen']].map(([w, t]) => el('option', {value: w, text: t}))) : null;
+            if (wV){ wV.value = zs.lage.get(e); wV.addEventListener('change', () => aendern({aktion: 'eintrag_aendern', eintrag: e.id, verrechnet: wV.value === 'unklar' ? '' : wV.value}, 'Die Zahlung vom ' + de(e.datum) + ' ist neu angerechnet.')); }
             const wahl = el('select', {'aria-label': 'Art der Zahlung vom ' + de(e.datum)}, ...['', 'rate', 'teil'].map(w => el('option', {value: w, text: ARTNAME[w || 'zahlung']}))); wahl.value = ZAHLART.includes(e.zahlart) ? e.zahlart : '';
             wahl.addEventListener('change', () => aendern({aktion: 'eintrag_aendern', eintrag: e.id, zahlart: wahl.value}, wahl.value === 'rate' ? 'Als Ratenzahlung eingetragen. Die nächste Rate steht vier Wochen später unter „Meine Fristen“.' : 'Die Art der Zahlung ist geändert.'));
             const bAe = el('button', {type: 'button', klasse: 'leise', text: zahlEdit === e.id ? 'Schließen' : 'Ändern', 'aria-label': 'Zahlung vom ' + de(e.datum) + ' ändern'}), bWeg = el('button', {type: 'button', klasse: 'leise', text: 'Entfernen', 'aria-label': 'Zahlung vom ' + de(e.datum) + ' entfernen'}); let sicherZ = false;
             bAe.addEventListener('click', () => { zahlEdit = zahlEdit === e.id ? 0 : e.id; zahlAuf = 0; rateAuf = 0; tippt = false; zeichneAkte(); });
             bWeg.addEventListener('click', () => { if (!sicherZ){ sicherZ = true; bWeg.textContent = 'Wirklich entfernen'; return; } zahlEdit = 0; aendern({aktion: 'eintrag_loeschen', eintrag: e.id}, 'Die Zahlung vom ' + de(e.datum) + ' ist entfernt.'); });
-            tab.append(el('tr', {klasse: zahlEdit === e.id ? 'in-arbeit' : ''}, el('td', {text: de(e.datum)}), el('td', {text: euro(e.betrag || 0)}), el('td', {}, wahl), el('td', {text: e.an || '–'}), el('td', {text: zaehlt && zs.basis ? euro(offen) : 'im Schreiben schon berücksichtigt'}), el('td', {klasse: 'zt-kn'}, bAe, bWeg))); });
+            tab.append(el('tr', {klasse: zahlEdit === e.id ? 'in-arbeit' : ''}, el('td', {text: de(e.datum)}), el('td', {text: euro(e.betrag || 0)}), el('td', {}, wahl), el('td', {text: e.an || '–'}), el('td', {}, danachText || (davor ? null : '–'), wV ? el('small', {text: 'Im Schreiben vom ' + de(zs.gef.datum) + ':'}) : null, wV), el('td', {klasse: 'zt-kn'}, bAe, bWeg))); });
           box.append(tab); }
         const heuteR = isoHeute(), rz = el('div', {klasse: 'rate-zeile'}), bR = el('button', {type: 'button', klasse: 'leise', text: zs.termin ? 'Termin oder Rate ändern' : 'Nächste Rate eintragen', 'aria-expanded': String(rateAuf === f.id)});
         if (zs.rest === 0 && (zs.letzteRate || (f.rate && !aus))) rz.append(el('b', {text: an('Nach {deinen|Ihren} Belegen ist alles bezahlt.')}));
