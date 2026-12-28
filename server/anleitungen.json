@@ -1,6 +1,6 @@
 {
  "stand": "2026-12-28",
- "hinweis": "Entwürfe. Eine Anleitung erscheint erst mit \"freigegeben\": true.",
+ "hinweis": "Freigegeben vom Vorstand am 28.12.2026. Eine Anleitung erscheint nur mit \"freigegeben\": true.",
  "stufen": [
   {
    "nr": 1,
@@ -45,7 +45,7 @@
    ],
    "hinweis": "Drei Monate zeigen mehr als einer, weil nicht jede Ausgabe jeden Monat kommt.",
    "stand": "2026-12-28",
-   "freigegeben": false
+   "freigegeben": true
   },
   {
    "id": "a12",
@@ -67,7 +67,7 @@
    ],
    "hinweis": "Ein Wochenbetrag ist leichter einzuhalten als ein Monatsbetrag.",
    "stand": "2026-12-28",
-   "freigegeben": false
+   "freigegeben": true
   },
   {
    "id": "a13",
@@ -89,7 +89,7 @@
    ],
    "hinweis": "",
    "stand": "2026-12-28",
-   "freigegeben": false
+   "freigegeben": true
   },
   {
    "id": "a14",
@@ -113,7 +113,7 @@
    ],
    "hinweis": "Bei Post vom Gericht laufen kurze Fristen, oft nur zwei Wochen. Diese Briefe kommen zuerst.",
    "stand": "2026-12-28",
-   "freigegeben": false,
+   "freigegeben": true,
    "app": {
     "text": "Akte & Fristen öffnen",
     "ziel": "#akte"
@@ -141,7 +141,7 @@
    ],
    "hinweis": "In „Meine Schulden“ erscheinen offene INKASSO-Fälle von selbst. Weitere Schulden {trägst du|tragen Sie} von Hand ein.",
    "stand": "2026-12-28",
-   "freigegeben": false,
+   "freigegeben": true,
    "app": {
     "text": "Meine Schulden öffnen",
     "ziel": "#akte"
@@ -169,7 +169,7 @@
    ],
    "hinweis": "Schuldnerberatungen nennen die ersten Gruppen „Primärschulden“, weil sie die Existenz betreffen.",
    "stand": "2026-12-28",
-   "freigegeben": false,
+   "freigegeben": true,
    "app": {
     "text": "Meine Schulden öffnen",
     "ziel": "#akte"
@@ -200,7 +200,7 @@
    ],
    "hinweis": "Der INKASSO-Check liest das Schreiben aus, der Kostenprüfer rechnet die Inkassokosten nach.",
    "stand": "2026-12-28",
-   "freigegeben": false,
+   "freigegeben": true,
    "app": {
     "text": "INKASSO-Check öffnen",
     "ziel": "#inkasso"
@@ -227,7 +227,7 @@
    ],
    "hinweis": "Die Akte erinnert an die nächste Rate und zeigt, was schon gezahlt ist.",
    "stand": "2026-12-28",
-   "freigegeben": false,
+   "freigegeben": true,
    "app": {
     "text": "Akte & Fristen öffnen",
     "ziel": "#akte"
@@ -254,7 +254,7 @@
    ],
    "hinweis": "Bestrittene Forderungen gehören nicht von selbst in einen Vergleich.",
    "stand": "2026-12-28",
-   "freigegeben": false,
+   "freigegeben": true,
    "app": {
     "text": "Meine Schulden öffnen",
     "ziel": "#akte"
@@ -281,7 +281,7 @@
    ],
    "hinweis": "Vorsicht bei Anbietern, die für eine „Schuldenregulierung“ Geld im Voraus verlangen.",
    "stand": "2026-12-28",
-   "freigegeben": false,
+   "freigegeben": true,
    "pruefen": "Dauer bis zur Restschuldbefreiung, Einigungsversuch, kostenlose Beratung",
    "quelle": "BayernPortal, Verbraucherinsolvenz und Restschuldbefreiung; Stiftung Warentest, Überschuldung; Landesportal Schleswig-Holstein, Insolvenzrecht"
   },
@@ -305,7 +305,7 @@
    ],
    "hinweis": "Der SCHUFA-Check erstellt auch den Brief, mit dem {du|Sie} die Datenkopie {anforderst|anfordern}.",
    "stand": "2026-12-28",
-   "freigegeben": false,
+   "freigegeben": true,
    "app": {
     "text": "SCHUFA-Check öffnen",
     "ziel": "#schufa"
@@ -333,7 +333,7 @@
    ],
    "hinweis": "Die Briefe liegen im Bereich „SCHUFA & Co.“ fertig ausgefüllt bereit.",
    "stand": "2026-12-28",
-   "freigegeben": false,
+   "freigegeben": true,
    "app": {
     "text": "Briefe öffnen",
     "ziel": "#schufa"
@@ -359,7 +359,7 @@
    ],
    "hinweis": "Einkommen, Beruf und Familienstand fließen nicht in den Score ein.",
    "stand": "2026-12-28",
-   "freigegeben": false,
+   "freigegeben": true,
    "pruefen": "Alle Aussagen zum neuen Score an den Angaben der SCHUFA selbst prüfen",
    "quelle": "Angaben der SCHUFA, wiedergegeben beim ADAC-Finanzratgeber, in der Stuttgarter Zeitung und bei kreditfrage.com"
   },
@@ -383,7 +383,7 @@
    ],
    "hinweis": "Viele Kriterien blicken auf zwölf Monate zurück. Änderungen zeigen sich also erst mit der Zeit.",
    "stand": "2026-12-28",
-   "freigegeben": false,
+   "freigegeben": true,
    "pruefen": "Alle Aussagen zum neuen Score an den Angaben der SCHUFA selbst prüfen",
    "quelle": "Angaben der SCHUFA, wiedergegeben beim ADAC-Finanzratgeber, in der Stuttgarter Zeitung und bei netkredit24.de"
   },
@@ -407,7 +407,7 @@
    ],
    "hinweis": "Die Anleitung zum Vollstreckungsportal steht im Bereich „SCHUFA & Co.“.",
    "stand": "2026-12-28",
-   "freigegeben": false,
+   "freigegeben": true,
    "app": {
     "text": "SCHUFA & Co. öffnen",
     "ziel": "#schufa"
@@ -433,7 +433,7 @@
    ],
    "hinweis": "Wichtiger als die Höhe ist die Regelmäßigkeit.",
    "stand": "2026-12-28",
-   "freigegeben": false
+   "freigegeben": true
   },
   {
    "id": "a42",
@@ -455,7 +455,7 @@
    ],
    "hinweis": "Bei einer Kontopfändung ist nur der geschützte Betrag sicher. Dazu Anleitung 4.3.",
    "stand": "2026-12-28",
-   "freigegeben": false,
+   "freigegeben": true,
    "app": {
     "text": "Meine Schulden öffnen",
     "ziel": "#akte"
@@ -481,7 +481,7 @@
    ],
    "hinweis": "Der Betrag ändert sich jedes Jahr. Diese Anleitung wird zum 1. Juli geprüft.",
    "stand": "2026-12-28",
-   "freigegeben": false,
+   "freigegeben": true,
    "pruefen": "Freibetrag 1.590 Euro, Übertragung über drei Monate, ein P-Konto je Person",
    "quelle": "§ 899 ZPO; Pfändungsfreigrenzenbekanntmachung 2026; Ratgeber bankdaten.de und p-konto.de"
   },
@@ -505,7 +505,7 @@
    ],
    "hinweis": "Ein neuer Vertrag kann eine Anfrage bei der SCHUFA auslösen. Dazu Anleitung 3.3.",
    "stand": "2026-12-28",
-   "freigegeben": false
+   "freigegeben": true
   },
   {
    "id": "a51",
@@ -527,7 +527,7 @@
    ],
    "hinweis": "",
    "stand": "2026-12-28",
-   "freigegeben": false,
+   "freigegeben": true,
    "app": {
     "text": "Akte & Fristen öffnen",
     "ziel": "#akte"
@@ -553,7 +553,7 @@
    ],
    "hinweis": "„Meine Fristen“ zeigt Antwortfristen, Termine und Löschdaten auf einen Blick.",
    "stand": "2026-12-28",
-   "freigegeben": false,
+   "freigegeben": true,
    "app": {
     "text": "Akte & Fristen öffnen",
     "ziel": "#akte"
@@ -580,7 +580,7 @@
    ],
    "hinweis": "",
    "stand": "2026-12-28",
-   "freigegeben": false,
+   "freigegeben": true,
    "app": {
     "text": "SCHUFA-Check öffnen",
     "ziel": "#schufa"
@@ -605,7 +605,7 @@
    ],
    "hinweis": "",
    "stand": "2026-12-28",
-   "freigegeben": false
+   "freigegeben": true
   },
   {
    "id": "a55",
@@ -628,7 +628,7 @@
    ],
    "hinweis": "",
    "stand": "2026-12-28",
-   "freigegeben": false,
+   "freigegeben": true,
    "app": {
     "text": "Akte & Fristen öffnen",
     "ziel": "#akte"
