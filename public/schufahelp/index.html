@@ -47,7 +47,8 @@ details.mehr summary{cursor:pointer;font-size:13px;color:var(--muted)}
 details.mehr[open] summary{margin-bottom:8px}
 details.mehr{display:flex;flex-direction:column;gap:8px}
 /* Datenkopie anfordern */
-.blatt{white-space:pre-wrap;font:400 13px/1.5 var(--body);border:1px solid var(--line);border-radius:6px;padding:12px 14px;background:var(--feld);margin:0;overflow-wrap:anywhere}
+/* Brief wie ein Blatt Papier: weiß mit dunkler Schrift, auch in der dunklen Ansicht */
+.blatt{display:block;white-space:pre-wrap;font:400 13px/1.5 var(--body);border:1px solid var(--line);border-radius:6px;padding:14px 16px;background:#fff;color:#222;margin:0;overflow-wrap:anywhere;max-height:420px;overflow-y:auto}
 /* Fristenkalender */
 #gruss{font-weight:600;color:var(--head)}
 .alt{background:var(--gelb-bg);color:var(--gelb);border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);border-radius:8px;padding:9px 12px;font-size:12.5px;margin:0}
