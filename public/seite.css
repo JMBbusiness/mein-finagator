@@ -830,3 +830,6 @@ details.hh[open]{display:block}details.hh>*+*{margin-top:12px!important}
 .sd-passt{font-weight:700;font-size:14px}.sd-passt.ja{color:var(--gruen)}.sd-passt.nein{color:var(--rot)}.hh-erg .sd-passt{margin-top:8px!important}
 .sd-bezahlt{list-style:none;margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--gruen-bg,var(--fuss));font-size:13px}.sd-bezahlt li+li{margin-top:6px}
 .zahl-tab td small{display:block;font-size:11.5px;color:var(--muted)}
+/* Was beim Fall schon geprüft ist */
+.gemacht{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:4px}.gemacht>span{font:700 10.5px var(--body);color:var(--gruen);background:var(--gruen-bg);border-radius:4px;padding:2px 6px;white-space:nowrap}
+.gemacht-liste{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-wrap:wrap;gap:4px 20px;font-size:13.5px}.gemacht-liste li{display:flex;gap:6px;margin:0}.gemacht-liste .ja{color:var(--gruen);font-weight:700}.gemacht-liste .nein{color:var(--muted)}

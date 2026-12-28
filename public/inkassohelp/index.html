@@ -6,7 +6,7 @@
 <title>INKASSO-Check: Ist die Forderung berechtigt, stimmen die Kosten? · InkassoHelp</title>
 <meta name="description" content="Kostenloser INKASSO-Check: Inkasso-Schreiben hochladen oder Angaben eintippen. Der Check zeigt, was zu tun ist, bis wann, und ob die Kosten im üblichen Rahmen liegen.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=e4cac75b84">
+<link rel="stylesheet" href="/seite.css?v=f400a1195d">
 <style>
 body:not([data-frei]) .gruppe-anrede{display:none}
 .check{display:flex;flex-direction:column;gap:16px}
@@ -462,11 +462,13 @@ if (typeof document !== 'undefined'){
   function schrittZu(g, f){ const l = g.eintraege.filter(e => e.art === 'eingang').sort((a, b) => a.datum.localeCompare(b.datum) || a.id - b.id);
     return (neuGelesen && neuGelesen.fall === g.id && l.find(e => e.id === neuGelesen.eintrag)) || l.filter(e => f.datum && e.datum === f.datum).pop() || l.filter(e => f.frist && e.frist === f.frist).pop() || (fallId === g.id ? l[l.length - 1] : null) || null; }
   async function inDieAkte(knopf, zumBrief){
-    const c = letzte, f = c.f, st = t => { $('akte-status').textContent = an(t); }; knopf.disabled = true; st('');
+    let c = letzte; const f = c.f, st = t => { $('akte-status').textContent = an(t); }; knopf.disabled = true; st('');
     const merken = id => { try { sessionStorage.setItem('fn-fall', String(id)); if (zumBrief) sessionStorage.setItem('fn-brief', '1'); else sessionStorage.removeItem('fn-brief'); } catch(e){} location.href = '/#akte'; };
     const da = faelle.find(g => g.id === fallId) || faelle.find(g => g.bereich === 'inkasso' && !g.abgeschlossen && azGleich(g, f.az));
     if (da){ const mehr = {}; if (f.glaeubiger && !da.beteiligte.some(b => b.rolle === 'Gläubiger')) mehr.beteiligte = da.beteiligte.concat({rolle:'Gläubiger', name:f.glaeubiger, az:''});
       // Der Schritt in der Akte bekommt dieselben Angaben wie der Check: Aus ihm nimmt der Brief Datum und Betrag
+      // Eine reine Kostenprüfung ersetzt einen vollständigen Check nicht: Die vier Antworten bleiben
+      if (c.nur && da.check && !da.check.nur) c = {f: c.f, a: da.check.a, am: c.am};
       const s = schrittZu(da, f);
       const a = await post('akte', Object.assign({aktion:'aendern', fall:da.id, check:c, forderung: f.gesamt || f.haupt}, s ? {schritt: s.id} : {}, mehr));
       if (!a.ok){ knopf.disabled = false; return st('Das Ergebnis ließ sich nicht speichern. {Versuch|Versuchen Sie} es bitte noch einmal.'); }
@@ -493,10 +495,11 @@ if (typeof document !== 'undefined'){
     else { if (letzte) zeichne(); else $('angaben').hidden = false; meld.textContent = an('Das Schreiben ließ sich gerade nicht lesen. {Versuch|Versuchen Sie} es bitte gleich noch einmal.'); }
   }
   // Vorhandene Checks: Ergebnis ansehen statt neu eingeben
-  function oeffne(g){
+  function oeffne(g, voll){
     fallId = g.id; const z = $('zufall'); z.hidden = false; z.textContent = ''; $('neu-titel').hidden = true; $('hochladen').hidden = true; $('angaben').hidden = true;
-    if (g.check){ insFormular(g.check); letzte = {f: Object.assign({}, g.check.f), a: Object.assign({}, g.check.a), am: g.check.am || isoHeute()};
-      z.append(an('Das ist {dein|Ihr} Check zu Fall ' + g.nr + ': ' + g.titel + (g.check.am ? ', gemacht am ' + zeig(datum(g.check.am)) : '') + '. '));
+    if (g.check && g.check.nur && voll){ insFormular({f: g.check.f, a: {}}); letzte = null; $('ergebnis').hidden = true; zeichne(); buehne(); z.append(an('Die Kosten zu Fall ' + g.nr + ': ' + g.titel + ' sind schon geprüft. {Beantworte|Beantworten Sie} jetzt die vier Fragen, dann ist der INKASSO-Check vollständig. ')); $('ang-hinweis').hidden = true; weg('angaben', true); }
+    else if (g.check){ insFormular(g.check); letzte = {f: Object.assign({}, g.check.f), a: Object.assign({}, g.check.a), am: g.check.am || isoHeute()}; if (g.check.nur) letzte.nur = true;
+      z.append(an((g.check.nur ? 'Das ist {deine|Ihre} Kostenprüfung zu Fall ' : 'Das ist {dein|Ihr} Check zu Fall ') + g.nr + ': ' + g.titel + (g.check.am ? ', gemacht am ' + zeig(datum(g.check.am)) : '') + '. '));
       zeichne(); $('buehne').scrollIntoView({block:'start'}); }
     else { // Fall ohne Check: Angaben aus der Akte übernehmen, offen sind nur die vier Fragen
       const ein = g.eintraege.filter(e => e.art === 'eingang').sort((a, b) => a.datum.localeCompare(b.datum)).pop() || {}, ink = g.beteiligte.find(b => b.rolle === 'Inkassobüro' || b.rolle === 'Kanzlei') || {}, gl = g.beteiligte.find(b => b.rolle === 'Gläubiger') || {};
@@ -509,7 +512,7 @@ if (typeof document !== 'undefined'){
     if (schreibenIn(g)){ const lb = neu('button', 'zweit', 'Schreiben neu auslesen'), m = neu('span', 'status'); lb.type = 'button'; lb.id = 'b-neulesen'; m.setAttribute('role', 'status'); lb.addEventListener('click', () => liesNeu(g, lb, m)); z.append(' ', lb, neu('small', 'lesehinweis', 'Dazu geht die abgelegte Datei an unseren Server und von dort an den KI-Dienst der Hetzner Online GmbH in Deutschland. Dort wird sie nur ausgelesen und nicht gespeichert.'), m); }
   }
   function zeigeVorhandene(){
-    const mit = faelle.filter(g => g.bereich === 'inkasso' && g.check), ul = $('vorh-liste'); ul.textContent = '';
+    const mit = [], ul = $('vorh-liste'); ul.textContent = '';
     $('vorhanden').hidden = !mit.length; $('neu-titel').hidden = !mit.length;
     mit.forEach(g => { const E = IC.ergebnis(g.check, heute), li = neu('li'), wer = neu('div', 'wer'), kn = neu('div', 'kn'); if (!E) return;
       const bild = neu('span'); bild.innerHTML = ampel(E.farbe, 44);
@@ -521,7 +524,7 @@ if (typeof document !== 'undefined'){
   fetch('/konto/ich', {cache:'no-store', credentials:'same-origin'}).then(r => r.ok ? r.json() : null).catch(() => null).then(async k => {
     if (!k || !k.angemeldet) return; konto = k; anrede = k.anrede; $('konto-wer').textContent = 'Angemeldet: ' + k.email; $('konto-leiste').hidden = false; einstellen(); window.fnKopf(k, 'inkasso');
     if (k.verwaltung){ const a = await fetch('/konto/akte', {cache:'no-store', credentials:'same-origin'}).then(r => r.ok ? r.json() : null).catch(() => null); faelle = a && Array.isArray(a.faelle) ? a.faelle : [];
-      zeigeVorhandene(); const m = /[?&]fall=(\d+)/.exec(location.search), g = m ? faelle.find(x => x.id === Number(m[1]) && x.bereich === 'inkasso') : null; if (g) return oeffne(g); }
+      zeigeVorhandene(); const m = /[?&]fall=(\d+)/.exec(location.search), g = m ? faelle.find(x => x.id === Number(m[1]) && x.bereich === 'inkasso') : null; if (g) return oeffne(g, /[?&]voll=1/.test(location.search)); }
     zeichne(); buehne();
   });
   einstellen(); buehne();

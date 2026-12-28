@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein FinaGator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=e4cac75b84">
+<link rel="stylesheet" href="/seite.css?v=f400a1195d">
 </head>
 <body>
 <main>
@@ -444,15 +444,11 @@
         $('bv-hinweis').textContent = 'Der Kauf wird gerade angebunden. Bis dahin schaltet FinaGator das Paket nach Absprache frei.';
       } }
     $('i-text').textContent = an('{Du lädst|Sie laden} das Inkasso-Schreiben hoch oder {tippst|tippen} die Angaben ein und {beantwortest|beantworten} vier Fragen. Der Check zeigt, was jetzt zu tun ist, bis wann, und ob die Kosten im üblichen Rahmen liegen.');
-    { const n = akte.filter(g => g.bereich === 'inkasso').length, alt = $('i-faelle'); if (alt) alt.remove();
+    { let gemachteChecks = 0; const n = akte.filter(g => g.bereich === 'inkasso').length, alt = $('i-faelle'); if (alt) alt.remove();
       { ['i-checks', 'i-checks-titel'].forEach(id => { const x = $(id); if (x) x.remove(); }); const mit = ich.verwaltung ? akte.filter(g => checkErg(g)) : [];
-        if (mit.length){ const ul = el('ul', {klasse: 'i-checks', id: 'i-checks'}, ...mit.map(g => { const E = checkErg(g), bild = el('span', {klasse: 'bild'}); bild.innerHTML = window.InkassoCheck.ampelBild(E.farbe, 44);
-            const zu = el('button', {type: 'button', klasse: 'zweit', text: 'Zum Fall'}); zu.addEventListener('click', () => { fallOffen = g.id; fallAuf = ''; fallBrief = -1; location.hash = '#akte'; });
-            return el('li', {}, bild, el('div', {klasse: 'wer'}, el('b', {text: 'Fall ' + g.nr + ': ' + g.titel}), el('small', {text: E.titel + (g.check.am ? ' · Check vom ' + de(g.check.am) : '')})),
-              el('div', {klasse: 'kn'}, el('a', {klasse: 'knopf', href: '/inkassohelp/?fall=' + g.id, text: 'Ergebnis ansehen'}), zu)); }));
-          $('i-text').before(el('p', {klasse: 'klein', id: 'i-checks-titel', text: an('Diese Checks {hast du|haben Sie} schon gemacht. Das Ergebnis liegt beim Fall, {du musst|Sie müssen} nichts neu eingeben.')}), ul); }
-        $('i-start').textContent = mit.length ? 'Neuen Check starten' : 'INKASSO-Check starten'; $('i-start').className = mit.length ? 'knopf zweit' : 'knopf'; }
-      if (ich.verwaltung){ const p = el('p', {id: 'i-faelle'}, n ? (n === 1 ? 'Ein INKASSO-Fall liegt' : n + ' INKASSO-Fälle liegen') + ' in der Akte. ' : an('INKASSO-Fälle {führst du|führen Sie} schon jetzt in der Akte: Belege hochladen, Schritte ansehen, Briefe schreiben. '), el('a', {href: '#akte', text: 'Zu „Meine Akte“'})); $('i-text').after(p); } }
+        $('i-start').textContent = mit.length ? 'Neuen Check starten' : 'INKASSO-Check starten'; $('i-start').className = 'knopf';
+        gemachteChecks = mit.length; }
+      if (ich.verwaltung){ const p = el('p', {id: 'i-faelle'}, n ? (n === 1 ? 'Ein INKASSO-Fall liegt' : n + ' INKASSO-Fälle liegen') + ' in der Akte' + (gemachteChecks ? ', ' + (gemachteChecks === n ? (n === 1 ? 'schon geprüft' : 'alle schon geprüft') : gemachteChecks === 1 ? 'einer ist schon geprüft' : gemachteChecks + ' sind schon geprüft') : '') + '. ' : an('INKASSO-Fälle {führst du|führen Sie} schon jetzt in der Akte: Belege hochladen, Schritte ansehen, Briefe schreiben. '), el('a', {href: '#akte', text: 'Zu „Meine Akte“'})); $('i-text').after(p); } }
     $('i-zugang').textContent = ich.verwaltung ? an('Mit der Verwaltung {legst du|legen Sie} das Ergebnis des Checks als Fall in „Meine Akte“ und {schreibst|schreiben} die Briefe dort.')
       : an('Das „INKASSO-Briefpaket“ kostet ' + preisTxt('briefpaket') + '. Mit Verwaltung für ' + preisTxt('verwaltung') + ' {führst du|führen Sie} den Fall in der Akte weiter.');
     $('u-inkasso').textContent = 'In Vorbereitung.';
@@ -729,6 +725,9 @@
     l.frist = l.frist || plusTage(l.d, 14); l.antwort = l.fertig || f.eintraege.some(e => (e.art === 'eingang' || e.art === 'gericht') && e.datum > l.d && !istStelle(e.von) && !(e.zu_brief > 0 && l.id && e.zu_brief !== l.id)); l.seit = tage(l.d, isoHeute()); l.ueber = !l.antwort && l.frist < isoHeute(); return l;
   }
   // Ergebnis des INKASSO-Checks, der am Fall gespeichert ist: Ampel, Begründung und der eine passende Brief
+  // Was wurde bei diesem Fall gemacht? Der ganze INKASSO-Check, nur der Kostenprüfer oder noch nichts
+  const checkStand = f => { const c = f.bereich === 'inkasso' && f.check && f.check.f ? f.check : null; if (!c) return null; const am = c.am ? de(c.am) : '', kosten = ['gebuehr', 'auslagen', 'ust', 'mahn', 'konto', 'auskunft', 'einigung', 'anwalt', 'zinsen'].some(n => c.f[n]) && !!c.f.haupt;
+    return {am, nur: c.nur === true, voll: c.nur !== true, kosten: kosten || c.nur === true}; };
   const checkErg = f => f.bereich === 'inkasso' && f.check && window.InkassoCheck ? window.InkassoCheck.ergebnis(f.check) : null;
   // Nächster Termin für eine Rate: vier Wochen nach der letzten Ratenzahlung. Ein von Hand eingetragener Termin gilt, bis dafür eine Ratenzahlung eingetragen ist (in den 20 Tagen davor oder danach). Dieselbe Regel wie rate_termin in server/konto.py.
   const rateTermin = (plan, zahlungen) => { plan = plan || {}; if (plan.aus) return ''; const letzte = zahlungen.filter(e => e.zahlart === 'rate').map(e => e.datum).sort().pop() || '';
@@ -1598,7 +1597,8 @@
       sicht.forEach(f => { const s = st.get(f.id), offen = f.id === fallOffen, n = f.briefe.length + f.eintraege.length, start = beginn(f), az = azFall(f)[0];
         const knopf = el('button', {type: 'button', klasse: 'fallwahl', 'aria-expanded': String(offen)}, el('span', {klasse: 'fallnr', text: 'Fall ' + f.nr}), f.titel);
         const tr = el('tr', {klasse: 'k-' + s.farbe + (offen ? ' gewaehlt' : '')},
-          el('td', {}, knopf, el('small', {text: [f.gegenueber ? (f.bereich === 'inkasso' ? '' : 'an ') + f.gegenueber : '', az ? 'Az. ' + az : '', start ? 'seit ' + de(start) : '', n === 1 ? '1 Schritt' : n + ' Schritte'].filter(Boolean).join(' · ')})),
+          el('td', {}, knopf, el('small', {text: [f.gegenueber ? (f.bereich === 'inkasso' ? '' : 'an ') + f.gegenueber : '', az ? 'Az. ' + az : '', start ? 'seit ' + de(start) : '', n === 1 ? '1 Schritt' : n + ' Schritte'].filter(Boolean).join(' · ')}),
+            (c => c ? el('span', {klasse: 'gemacht'}, ...[c.voll ? 'INKASSO-Check gemacht' : '', c.kosten ? (c.nur ? 'Nur Kosten geprüft' : 'Kosten geprüft') : ''].filter(Boolean).map(t => el('span', {text: '✓ ' + t}))) : null)(checkStand(f))),
           el('td', {'data-t': 'Bereich'}, el('span', {klasse: 'bereich' + (f.bereich === 'inkasso' ? ' ink' : ''), text: BEREICH[f.bereich] || f.bereich}), schufaZu(f) ? (() => { const b = el('button', {type: 'button', klasse: 'bereich schufa-m', title: schufaZu(f) + '. Eintrag im SCHUFA-Check zeigen', text: '! SCHUFA-Eintrag'}); b.addEventListener('click', ev => { ev.stopPropagation(); zumSchufaEintrag(f); }); return b; })() : null),
           el('td', {'data-t': 'Stand'}, el('span', {klasse: 'pille ' + s.farbe, text: s.kurz}), (n2 => n2 ? el('small', {klasse: 'unst', text: n2 === 1 ? '1 Hinweis' : n2 + ' Hinweise'}) : null)(alleHinweise(f).length)),
           el('td', {'data-t': 'Nächster Schritt'}, s.schritt, s.zusatz ? el('small', s.frist ? {klasse: 'frist-rot', text: s.zusatz} : {text: s.zusatz}) : null));
@@ -1707,12 +1707,16 @@
     const folge = s.anwalt ? [] : s.wege ? inkassoBriefe(f, s) : folgebriefe(f), kn = el('div', {klasse: 'knoepfe'}), mehrKn = el('div', {klasse: 'knoepfe'}), folgeKn = [], schau = el('div', {klasse: 'folge', hidden: ''});
     const mehr = el('details', {klasse: 'mehr-briefe'}, el('summary', {text: f.bereich === 'inkasso' ? 'Brief an die Gegenseite schreiben' : 'Weitere Briefe'}), mehrKn), det = el('details', {klasse: 'einzel'}, el('summary', {text: 'Einzelheiten: Beteiligte, Nummern, Beträge, Belege'}));
     { const E = checkErg(f), zumCheck = '/inkassohelp/?fall=' + f.id;
+      if (f.bereich === 'inkasso'){ const c = checkStand(f), darf = !f.abgeschlossen && !s.anwalt && !s.wege, p = (ok, text, link, ziel) => el('li', {klasse: ok ? 'ja' : 'nein'}, el('span', {'aria-hidden': 'true', text: ok ? '✓' : '○'}), el('span', {}, text, link && darf ? ' ' : null, link && darf ? el('a', {klasse: 'leise', href: ziel, text: link}) : null));
+        inh.append(el('ul', {klasse: 'gemacht-liste', id: 'gemacht', 'aria-label': 'Was bei diesem Fall schon geprüft ist'},
+          c && c.voll ? p(true, 'INKASSO-Check gemacht' + (c.am ? ' am ' + c.am : '')) : p(false, 'INKASSO-Check noch nicht gemacht.', f.eintraege.some(e => e.art === 'eingang') || c ? 'Jetzt machen' : '', zumCheck + '&voll=1'),
+          c && c.kosten ? p(true, (c.nur ? 'Nur die Kosten geprüft' : 'Kosten geprüft') + (c.am ? ' am ' + c.am : '')) : p(false, 'Kosten noch nicht geprüft.', c ? 'Beträge ergänzen' : '', zumCheck))); }
       if (E){ const bild = el('span', {klasse: 'bild'}); bild.innerHTML = window.InkassoCheck.ampelBild(E.farbe, s.check ? 78 : 44);
-        const kopf = 'Ergebnis ' + an('{deines|Ihres}') + ' Checks' + (f.check.am ? ' vom ' + de(f.check.am) : '');
+        const kopf = (E.nur ? 'Ergebnis der Kostenprüfung' : 'Ergebnis ' + an('{deines|Ihres}') + ' INKASSO-Checks') + (f.check.am ? ' vom ' + de(f.check.am) : '');
         inh.append(el('div', {klasse: 'check-erg', id: 'check-erg'}, bild, el('div', {}, el('b', {text: kopf}),
           el('p', {text: an(E.titel + '.' + (E.warum ? ' ' + E.warum : ''))}),
           s.check ? el('ul', {}, ...E.karten.map(x => el('li', {}, el('b', {text: x.thema + ': '}), an(x.z)))) : null,
-          el('a', {klasse: 'leise', href: zumCheck, text: 'Check ansehen oder Angaben ändern'})))); }
+          el('a', {klasse: 'leise', href: zumCheck, text: E.nur ? 'Kostenprüfung ansehen oder Angaben ändern' : 'Check ansehen oder Angaben ändern'})))); }
       else if (f.bereich === 'inkasso' && !f.abgeschlossen && !s.anwalt && !s.wege && !f.briefe.length && f.eintraege.some(e => e.art === 'eingang'))
         inh.append(el('p', {klasse: 'klein check-fehlt', id: 'check-fehlt'}, an('Zu diesem Fall gibt es noch keinen Check. Die Angaben aus dem Fall werden übernommen, {du beantwortest|Sie beantworten} nur noch vier Fragen. '), el('a', {href: zumCheck, text: 'INKASSO-Check zu diesem Fall machen'}))); }
     inh.append(el('div', {klasse: 'naechster wasjetzt ' + s.farbe}, el('b', {text: 'Was jetzt?'}), el('p', {text: s.tipp}), kn));
