@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein FinaGator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=8eb37fa833">
+<link rel="stylesheet" href="/seite.css?v=fa6da5503b">
 </head>
 <body>
 <main>
@@ -129,6 +129,7 @@
 <div class="ansicht" id="v-akte" hidden>
   <div class="zahlen" id="akte-zahlen" hidden></div>
   <section id="fristen" hidden><h2>Meine Fristen</h2><div class="inhalt"><p class="klein" id="fristen-text"></p><ul class="fristen" id="fristen-liste"></ul></div></section>
+  <section id="schulden" hidden><h2 tabindex="-1">Meine Schulden</h2><div class="inhalt"><div id="schulden-kurz"></div><div id="schulden-box" hidden></div></div></section>
   <section id="akte"><h2 tabindex="-1" id="akte-titel">Meine Akte <span class="marke-m" id="akte-marke"><svg viewBox="0 0 24 24" aria-hidden="true" width="13" height="13"><path d="M7 10V8a5 5 0 0 1 10 0v2h1.2c.4 0 .8.4.8.8v8.400000000000002c0 .4-.4.8-.8.8H5.8a.8.8 0 0 1-.8-.8v-8.400000000000002c0-.4.4-.8.8-.8zm2.200000000000002 0h5.6V8a2.800000000000002 2.800000000000002 0 0 0-5.6 0z" fill="currentColor"/></svg> Mit dem Paket mit Verwaltung</span></h2>
     <div id="akte-neu" hidden></div>
     <div class="inhalt"><p id="akte-text"></p>
@@ -332,6 +333,7 @@
 <script src="/kosten.js?v=1"></script>
 <script src="/inkasso-check.js?v=3"></script>
 <script src="/rund.js?v=1"></script>
+<script src="/schulden.js?v=1"></script>
 <script>
 (function(){
   var a=null,v=null; try{a=localStorage.getItem('fn-anrede');v=localStorage.getItem('fn-ansicht');}catch(e){}
@@ -659,7 +661,7 @@
   const tage = (von, bis) => Math.round((plusJahre(bis, 0) - plusJahre(von, 0)) / 86400000);
   const ERG = {erledigt:'Erledigt wie verlangt', teilweise:'Teilweise erledigt', abgelehnt:'Abgelehnt', rueckfrage:'Rückfrage der Gegenseite'};
   const euro = c => (c / 100).toLocaleString('de-DE', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' €';
-  const centAus = s => { const t = String(s || '').replace(/[^\d,.]/g, ''); if (!t) return null; const n = Number(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t); return isFinite(n) && n >= 0 ? Math.round(n * 100) : null; };
+  const centAus = s => { const t = String(s || '').replace(/[^\d,.]/g, ''); if (!t) return null; const n = Number(t.includes(',') || /^\d{1,3}(\.\d{3})+$/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t); return isFinite(n) && n >= 0 ? Math.round(n * 100) : null; };
   const centEin = c => c ? (c / 100).toFixed(2).replace('.', ',') : '';
   const azNorm = s => String(s).toUpperCase().replace(/[^A-Z0-9]/g, '');
   const azListe = s => String(s || '').split(/[;\n]/).map(x => x.trim()).filter(Boolean);
@@ -841,7 +843,7 @@
     const heute = new Date(); heute.setHours(12, 0, 0, 0); const dt = d => d.toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric'}), bis = dt(new Date(heute.getTime() + 14 * 86400000));
     const gegen = f.beteiligte.find(b => b.rolle === 'Inkassobüro') || f.beteiligte.find(b => b.rolle === 'Kanzlei') || f.beteiligte.find(b => b.rolle === 'Gläubiger') || f.beteiligte[0] || {name: f.gegenueber, az: ''};
     // Anschrift und Gläubiger aus dem gelesenen Schreiben, wenn es von derselben Stelle stammt
-    const quellen = [f.check && f.check.f, ...f.eintraege.filter(e => e.angaben).map(e => e.angaben).reverse()].filter(Boolean), gw1 = wort1(gegen.name || f.gegenueber || ''), anschr = (quellen.find(q => q.anschrift && gw1 && wort1(q.inkasso || '') === gw1) || {}).anschrift || '';
+    const quellen = angabenZu(f), anschr = anschriftZu(f);
     const glName = (f.beteiligte.find(b => b.rolle === 'Gläubiger') || {}).name || (quellen.find(q => q.glaeubiger) || {}).glaeubiger || '', fuer = glName && glName !== gegen.name ? ' für ' + glName : '';
     const empf = (gegen.name || f.gegenueber || '[Empfänger]') + '\n' + (anschr ? anschr.split(/\s*,\s*/).join('\n') : '[Anschrift]'), zeichen = gegen.az ? 'Ihr Zeichen ' + azListe(gegen.az)[0] + ': ' : '';
     const gef = f.eintraege.filter(e => (e.art === 'eingang' || e.art === 'gericht') && e.betrag).slice(-1)[0], betrag = gef ? gef.betrag : f.forderung;
@@ -1008,6 +1010,8 @@
           aus.splice(f.briefe.length ? Math.min(1, aus.length) : 0, 0, L); } } }
     return aus;
   }
+  const angabenZu = f => [f.check && f.check.f, ...f.eintraege.filter(e => e.angaben).map(e => e.angaben).reverse()].filter(Boolean);
+  function anschriftZu(f){ const g = f.beteiligte.find(b => b.rolle === 'Inkassobüro') || f.beteiligte.find(b => b.rolle === 'Kanzlei') || f.beteiligte.find(b => b.rolle === 'Gläubiger') || {}, w = wort1(g.name || f.gegenueber || ''); return (angabenZu(f).find(q => q.anschrift && w && wort1(q.inkasso || '') === w) || {}).anschrift || ''; }
   function folgebriefe(f){
     if (f.bereich === 'inkasso') return f.abgeschlossen ? [] : inkassoBriefe(f);
     const v = f.briefe[f.briefe.length - 1], erster = f.briefe[0];
@@ -1414,7 +1418,20 @@
     if (zu) rechts.append(el('p', {klasse: 'klein', text: sucht ? (zu === 1 ? 'Ein Treffer ist' : zu + ' Treffer sind') + ' für Mitglieder erklärt. Durchsucht werden bei gesperrten Urteilen nur Gericht, Aktenzeichen und Titel.' : (zu === 1 ? 'Ein weiteres Urteil' : zu + ' weitere Urteile') + ' zu diesem Thema ' + (zu === 1 ? 'ist' : 'sind') + ' für Mitglieder erklärt.'}));
     box.append(links, rechts);
   }
+  // Schuldenübersicht: eigener Baustein /schulden.js, hier nur die Anbindung an die Akte
+  let schuldenAuf = false;
+  const SD = window.fnSchulden.ansicht({box: $('schulden-box'), el, euro, centAus, centEin, de, an, feld, blattAus, ruf, skript, zahlStand, heute: () => isoHeute(), faelle: () => akte,
+    gegen: f => { const b = f.beteiligte.find(x => x.rolle === 'Inkassobüro') || f.beteiligte.find(x => x.rolle === 'Kanzlei') || f.beteiligte.find(x => x.rolle === 'Gläubiger') || {name: f.gegenueber}; return {name: b.name || f.gegenueber || '', az: azListe(b.az || '')[0] || ''}; },
+    anschrift: f => anschriftZu(f), gleicheRechnung: (f, g) => rgFall(f).some(x => rgFall(g).some(y => rgGleich(x, y))),
+    absender: () => { const bd = ich.briefdaten || {}, name = (ich.vorname + ' ' + ich.nachname).trim(), ort = bd.plz && bd.ort ? bd.plz + ' ' + bd.ort : ''; return {name, ort: bd.ort || '', anschrift: [bd.strasse, ort].filter(Boolean).join(', '), kopf: [name, bd.strasse || '[Straße und Hausnummer]', ort || '[Postleitzahl und Ort]'].join('\n')}; },
+    drucke: t => { $('druckblatt').innerHTML = blattAus(t).innerHTML; document.body.classList.add('druck'); window.print(); },
+    oeffne: f => { fallOffen = f.id; fallForm = false; fallBrief = -1; fallAuf = ''; akteFilter = 'alle'; akteBereich = ''; zeichneAkte(); $('fall').scrollIntoView({block: 'start', behavior: 'smooth'}); },
+    legeZumFall: async (f, t) => { const a = await ruf('akte', {aktion: 'neu', fall: f.id, titel: 'Vergleichsvorschlag an alle Gläubiger', kurz: 'Vergleichsvorschlag', empfaenger: t[1].split('\n')[0], text: t.join('\n\n'), verschickt: isoHeute(), art: 'Brief', frist: plusTage(isoHeute(), 28)}); if (a.ok){ akte = a.d.faelle; zeichneAkte(); } return a.ok; }});
+  function zeichneSchulden(){ $('schulden').hidden = !ich.verwaltung; if (!ich.verwaltung) return; SD.zeichne(); const Z = SD.zeilen(), z = Z.alle.filter(x => !x.zwilling), b = el('button', {type: 'button', klasse: schuldenAuf ? 'zweit' : '', id: 'schulden-knopf', 'aria-expanded': String(schuldenAuf), text: schuldenAuf ? 'Schuldenübersicht schließen' : 'Schuldenübersicht öffnen'});
+    b.addEventListener('click', () => { schuldenAuf = !schuldenAuf; zeichneSchulden(); }); $('schulden-box').hidden = !schuldenAuf;
+    $('schulden-kurz').replaceChildren(el('div', {klasse: 'sd-kurz'}, schuldenAuf ? null : el('p', {}, z.length ? el('b', {text: euro(z.reduce((x, y) => x + y.offen, 0)) + ' bei ' + z.length + (z.length === 1 ? ' Forderung' : ' Forderungen')}) : el('b', {text: 'Alle Schulden auf einem Blatt'}), el('span', {text: z.length ? 'Raten im Monat: ' + euro(z.reduce((x, y) => x + y.monat, 0)) : an('Schulden zusammentragen, Raten zusammenrechnen und einen Vergleich mit allen Gläubigern vorbereiten.')})), b)); }
   function zeichneAkte(){
+    zeichneSchulden();
     const an_ = ich.verwaltung && akte.length > 0;
     $('akte-zahlen').hidden = !an_; $('akte-filter').hidden = !an_; $('akte-tabelle').textContent = ''; $('fall').hidden = true; $('fall').textContent = ''; $('akte-neu').textContent = ''; $('akte-neu').hidden = !ich.mitglied;
     if (!ich.verwaltung) return;
@@ -2087,7 +2104,7 @@
     const c = await ruf('check'); check = c.ok && c.d.check ? c.d.check : null;
     { const w = await ruf('wissen'); wissen = w.ok && Array.isArray(w.d.themen) ? w.d.themen : []; }
     { const vb = await ruf('bausteine'); vbau = vb.ok && Array.isArray(vb.d.bausteine) ? vb.d.bausteine : []; }
-    if (ich.verwaltung){ const ak = await ruf('akte'); akte = ak.ok ? ak.d.faelle : []; if (akte.length === 1 && !fallOffen) fallOffen = akte[0].id; } else akte = [];
+    if (ich.verwaltung){ const ak = await ruf('akte'); akte = ak.ok ? ak.d.faelle : []; SD.setze(ak.ok ? ak.d.schulden : null); if (akte.length === 1 && !fallOffen) fallOffen = akte[0].id; } else akte = [];
     try { const m = Number(sessionStorage.getItem('fn-fall')), br = sessionStorage.getItem('fn-brief'); sessionStorage.removeItem('fn-fall'); sessionStorage.removeItem('fn-brief');
       if (m && akte.some(g => g.id === m)){ fallOffen = m; fallAuf = ''; fallForm = false; akteFilter = 'alle'; akteBereich = ''; fallBrief = br ? 0 : -1; } } catch(e){}
     if (ich.admin){ const ku = await ruf('kunden', {aktion: 'liste'}); kunden = ku.ok ? ku.d.kunden : []; anfragen = ku.ok ? ku.d.tickets : []; wirkung = ku.ok ? (ku.d.wirkung || []) : []; interessenten = ku.ok ? (ku.d.interessenten || []) : []; const im = await ruf('impressum'); impressum = im.ok ? im.d : null; } else { kunden = []; anfragen = []; wirkung = []; impressum = null; }

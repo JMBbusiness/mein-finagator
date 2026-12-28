@@ -213,7 +213,7 @@ def einrichten():
         if belege_nachtragen: v.execute('UPDATE ereignis SET beleg = COALESCE((SELECT MIN(id) FROM akte_datei WHERE ereignis_id = ereignis.id), 0)')
         vorhanden = {z['name'] for z in v.execute('PRAGMA table_info(konten)')}
         for name, art in (('bild', 'BLOB'), ('bild_stand', 'INTEGER NOT NULL DEFAULT 0'), ('check_json', 'TEXT'), ('check_stand', 'INTEGER NOT NULL DEFAULT 0'),
-                          ('neu_email', 'TEXT'), ('neu_code_hash', 'TEXT'), ('neu_ablauf', 'INTEGER NOT NULL DEFAULT 0'), ('neu_versuche', 'INTEGER NOT NULL DEFAULT 0'), ('brief_json', 'TEXT'), ('vormerkung', 'INTEGER NOT NULL DEFAULT 0'), ('admin', 'INTEGER NOT NULL DEFAULT 0'), ('mitglied_nr', 'INTEGER')):
+                          ('neu_email', 'TEXT'), ('neu_code_hash', 'TEXT'), ('neu_ablauf', 'INTEGER NOT NULL DEFAULT 0'), ('neu_versuche', 'INTEGER NOT NULL DEFAULT 0'), ('brief_json', 'TEXT'), ('schulden_json', 'TEXT'), ('vormerkung', 'INTEGER NOT NULL DEFAULT 0'), ('admin', 'INTEGER NOT NULL DEFAULT 0'), ('mitglied_nr', 'INTEGER')):
             if name not in vorhanden: v.execute('ALTER TABLE konten ADD COLUMN %s %s' % (name, art))
         # Beitritt zum Verein: Antrag mit Betrag, Kaufdatum des Briefpakets, Beginn der Mitgliedschaft.
         # verwaltung: Zugang zu Akte und Fristen. Er kommt mit dem aufgestockten Briefpaket, nicht mit der Mitgliedschaft.
@@ -752,7 +752,7 @@ class Dienst(BaseHTTPRequestHandler):
         if pfad in ('/konto/akte', '/konto/akte-datei'):
             if not k['verwaltung']: return self.antwort(403, {'fehler': 'verwaltung'})
             with db() as v:
-                if pfad == '/konto/akte': return self.antwort(200, {'faelle': self.faelle(v, k)})
+                if pfad == '/konto/akte': return self.antwort(200, {'faelle': self.faelle(v, k), 'schulden': json.loads(k['schulden_json']) if k['schulden_json'] else None})
                 m = re.search(r'[?&]id=(\d+)', self.path)
                 z = v.execute('SELECT * FROM akte_datei WHERE id=? AND konto_id=?', (int(m.group(1)) if m else 0, k['id'])).fetchone()
             if not z: return self.antwort(404, {'fehler': 'keins'})
@@ -788,7 +788,7 @@ class Dienst(BaseHTTPRequestHandler):
             if pfad == '/konto/ergebnis-lesen': return self.ergebnis_lesen(d)
             eigene = {'/konto/daten': self.daten, '/konto/email': self.email, '/konto/email-code': self.email_code,
                       '/konto/bild': self.bild, '/konto/check': self.check, '/konto/briefdaten': self.briefdaten, '/konto/vormerken': self.vormerken,
-                      '/konto/akte': self.akte, '/konto/akte-datei': self.akte_datei, '/konto/akte-eintrag': self.akte_eintrag, '/konto/ansicht': self.ansicht, '/konto/kunden': self.kunden, '/konto/betreuung': self.betreuung, '/konto/support': self.support, '/konto/beitritt': self.beitritt, '/konto/impressum': self.impressum_speichern}
+                      '/konto/akte': self.akte, '/konto/schulden': self.schulden, '/konto/akte-datei': self.akte_datei, '/konto/akte-eintrag': self.akte_eintrag, '/konto/ansicht': self.ansicht, '/konto/kunden': self.kunden, '/konto/betreuung': self.betreuung, '/konto/support': self.support, '/konto/beitritt': self.beitritt, '/konto/impressum': self.impressum_speichern}
             if pfad not in eigene: return self.antwort(404, {'fehler': 'unbekannt'})
             with db() as v:
                 k = self.konto(v)
@@ -1157,6 +1157,37 @@ class Dienst(BaseHTTPRequestHandler):
                   'tickets': v.execute('SELECT COUNT(*) FROM ticket WHERE konto_id=? AND offen=1', (z['id'],)).fetchone()[0]}
                  for z in v.execute('SELECT * FROM konten WHERE admin=0 ORDER BY nachname, vorname, id').fetchall()]
         self.antwort(200, {'kunden': liste, 'tickets': self.tickets(v, '1=1', ()), 'wirkung': self.wirkung(v), 'interessenten': interessenten})
+
+    def schulden(self, v, k, d):
+        """Schuldenübersicht speichern: Schulden ohne Fall, Auswahl je Fall, Angebot und Antworten der Gläubiger. Nur bekannte Felder in gültiger Form."""
+        if not k['verwaltung']: return self.antwort(403, {'fehler': 'verwaltung'})
+        roh = d.get('schulden')
+        if not isinstance(roh, dict): return self.antwort(400, {'fehler': 'angaben'})
+        dic = lambda w: w if isinstance(w, dict) else {}
+        tag = lambda w: w if isinstance(w, str) and ISO_RE.match(w) else ''
+        geld = lambda w: self.cent(w) or 0
+        rh = lambda w, sonst: w if w in ('monat', '4w') else sonst
+        aus = {'eigene': [], 'faelle': {}, 'angebot': {}, 'antworten': {}}
+        for s in (roh.get('eigene') if isinstance(roh.get('eigene'), list) else [])[:60]:
+            if not isinstance(s, dict) or not isinstance(s.get('id'), int) or isinstance(s.get('id'), bool) or not str(s.get('name') or '').strip(): continue
+            t = lambda n, g: str(s.get(n) or '').strip()[:g]
+            e = {'id': s['id'], 'name': t('name', 160), 'az': t('az', 80), 'anschrift': t('anschrift', 160), 'offen': geld(s.get('offen')), 'rate': geld(s.get('rate')), 'rhythmus': rh(s.get('rhythmus'), 'monat'), 'strittig': s.get('strittig') is True}
+            if isinstance(s.get('rein'), bool): e['rein'] = s['rein']
+            aus['eigene'].append(e)
+        for n, s in list(dic(roh.get('faelle')).items())[:MAX_FAELLE * 2]:
+            if not re.match(r'^\d{1,12}$', str(n)) or not isinstance(s, dict): continue
+            e = {}
+            if isinstance(s.get('rein'), bool): e['rein'] = s['rein']
+            if s.get('rhythmus') in ('monat', '4w'): e['rhythmus'] = s['rhythmus']
+            if e: aus['faelle'][n] = e
+        a = dic(roh.get('angebot')); monate = a.get('monate')
+        aus['angebot'] = {'art': 'raten' if a.get('art') == 'raten' else 'einmal', 'summe': geld(a.get('summe')), 'rate': geld(a.get('rate')), 'monate': monate if isinstance(monate, int) and not isinstance(monate, bool) and 0 <= monate <= 120 else 0,
+                          'beginn': tag(a.get('beginn')), 'zahlen': a.get('zahlen') is not False, 'alle': a.get('alle') is True}
+        for n, s in list(dic(roh.get('antworten')).items())[:MAX_FAELLE * 2]:
+            if re.match(r'^[ef]\d{1,12}$', str(n)) and isinstance(s, dict) and s.get('stand') in ('verschickt', 'zugestimmt', 'gegen', 'abgelehnt'):
+                aus['antworten'][n] = {'stand': s['stand'], 'datum': tag(s.get('datum')), 'betrag': geld(s.get('betrag')), 'zu': geld(s.get('zu'))}
+        v.execute('UPDATE konten SET schulden_json=? WHERE id=?', (json.dumps(aus, ensure_ascii=False), k['id']))
+        self.antwort(200, {'schulden': aus})
 
     def vormerken(self, v, k, d):
         v.execute('UPDATE konten SET vormerkung=? WHERE id=?', (int(time.time()) if d.get('ja') else 0, k['id']))

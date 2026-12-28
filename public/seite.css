@@ -778,3 +778,32 @@ fieldset.bausteine.verein{border-color:var(--gold)}
 .i-abschnitt{border-top:1px solid var(--line);padding-top:10px;margin-top:2px}
 #i-abschnitte{display:flex;flex-direction:column;gap:10px}
 #i-abschnitte:empty{display:none}
+/* Schuldenübersicht */
+.sd-kurz{display:flex;gap:10px 16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.sd-kurz p{margin:0;display:flex;flex-direction:column}.sd-kurz b{font-size:18px;color:var(--head)}.sd-kurz span{font-size:13px;color:var(--muted)}
+#schulden-box{margin-top:12px}#schulden-box:not([hidden]){display:flex;flex-direction:column;gap:14px}#schulden-box p{margin:0}
+.sd-tab{width:100%;border-collapse:collapse;font-size:13.5px}
+.sd-tab th{font:600 11.5px/1.3 var(--body);color:var(--muted);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+.sd-tab td{padding:10px 7px;border-bottom:1px solid var(--line);vertical-align:top}
+.sd-tab td small{display:block;font-size:12px;color:var(--muted)}
+.sd-tab th:nth-child(n+3):nth-child(-n+5),.sd-tab td:nth-child(n+3):nth-child(-n+5){text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sd-tab th:first-child{width:58px}.sd-tab input[type=checkbox]{width:18px;height:18px;margin:1px 0 0}
+.sd-tab .sd-wer b{display:block;color:var(--head)}
+.sd-tab .sd-kn{display:flex;gap:4px 12px;margin-top:3px}
+.sd-marke{display:inline-block;margin:3px 0 0;padding:1px 8px;border-radius:9px;background:var(--gelb-bg);color:var(--gelb);font-size:12px}
+.sd-aus td{color:var(--muted)}
+.sd-tab select,.sd-antw input{font:400 12.5px var(--body);height:28px;border:1px solid var(--feld-rand);border-radius:6px;background:var(--feld);color:var(--ink);max-width:168px}
+.sd-tab td:nth-child(4) select{display:block;margin:4px 0 0 auto;max-width:122px}.sd-tab td.sd-antw{width:150px}.sd-antw select{display:inline-block;width:124px}.sd-antw input{width:110px;margin-top:4px}.sd-antw .klein-knopf{margin-top:6px;display:block}
+.sd-punkt{display:inline-block;padding:0;vertical-align:middle;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--line)}.sd-punkt.verschickt{background:var(--accent)}.sd-punkt.zugestimmt{background:var(--gruen)}.sd-punkt.gegen{background:var(--gold)}.sd-punkt.abgelehnt{background:var(--rot)}
+.sd-summe td{font-weight:700;color:var(--head);border-bottom:0}
+.sd-brief>td{background:var(--fuss);text-align:left!important;white-space:normal!important}.sd-brief .blatt{margin:10px 0}
+.sd-form,.sd-rechner{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--fuss)}
+.sd-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 14px;align-items:end}.sd-form .sd-ft,.sd-form .haken,.sd-form .knoepfe{grid-column:1/-1}
+.sd-rechner{display:flex;flex-direction:column;gap:12px;align-items:stretch}.sd-rechner h3{margin:0}.sd-rechner .wahl{align-self:flex-start}
+.sd-felder{display:flex;gap:10px 14px;flex-wrap:wrap}.sd-felder .f{flex:1 1 200px;max-width:320px}.sd-haken{display:flex;flex-direction:column;gap:4px}
+.sd-erg{display:flex;flex-direction:column;gap:12px}
+.sd-quote{display:flex;gap:16px;align-items:center;border-top:1px solid var(--line);padding-top:12px}.sd-quote>b{font:700 34px/1 var(--body);color:var(--head);white-space:nowrap}.sd-quote>div{display:flex;flex-direction:column;font-size:13.5px}.sd-quote strong{color:var(--head)}
+.sd-stand{font-size:13.5px}.sd-stand.fertig{color:var(--gruen);font-weight:700}
+@media (max-width:700px){.sd-tab thead{display:none}.sd-tab,.sd-tab tbody{display:block}.sd-tab tr{display:grid;grid-template-columns:28px 1fr;padding:10px 0;border-bottom:1px solid var(--line)}.sd-tab td{border:0;padding:3px 0;grid-column:2}.sd-tab td.sd-h{grid-column:1;grid-row:1}
+.sd-tab td[data-t]{display:flex;justify-content:space-between;gap:4px 10px;flex-wrap:wrap;text-align:right!important}.sd-tab td[data-t]::before{content:attr(data-t);color:var(--muted);font-weight:400;margin-right:auto}.sd-tab td[data-t] small{flex-basis:100%}
+.sd-tab .sd-antw{align-items:center}.sd-antw .klein-knopf{margin:4px 0 0}.sd-summe td:first-child,.sd-summe td:last-child{display:none}.sd-tab .sd-brief{display:block}.sd-brief>td{display:block;padding:8px}.sd-quote{align-items:flex-start;flex-direction:column;gap:6px}}
