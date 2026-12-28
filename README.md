@@ -31,3 +31,11 @@ Web-App für mein.finagator.com.
 - `public/impressum.html` holt die Angaben über `/konto/impressum` (ohne Anmeldung lesbar). Der feste Text in der Datei ist nur der Stand für den Fall, dass der Dienst nicht antwortet; er entspricht `IMPRESSUM_STD` in `server/konto.py`.
 - Die Datenschutzerklärung übernimmt Firma, Anschrift und E-Mail des Verantwortlichen, sobald das Impressum einmal in der App gespeichert wurde.
 - In den Textfeldern gilt für die Anrede dieselbe Schreibweise wie überall: `{du-Form|Sie-Form}`.
+
+## Anleitungen zur finanziellen Bildung
+
+- Zweites Feld im Reiter „Wissen“, neben den Urteilen. Der Umschalter „Urteile / Anleitungen“ erscheint erst, wenn mindestens eine Anleitung freigegeben ist.
+- `anleitungen.json` (im Datenordner des Servers, sonst die Fassung in `server/`): `{"stufen": [{"nr": 1, "name": "…"}], "anleitungen": [{"id": "a11", "stufe": 1, "nr": "1.1", "titel": "…", "frei": true, "worum": "…", "brauchst": ["…"], "schritte": ["…"], "hinweis": "…", "app": {"text": "…", "ziel": "#akte"}, "stand": "2026-12-28", "freigegeben": true}]}`
+- Anrede in den Texten als `{du-Form|Sie-Form}`. Ohne `"freigegeben": true` erscheint eine Anleitung nicht. `"frei": true` macht sie für alle lesbar; von den übrigen bekommen Nichtmitglieder nur Nummer und Titel.
+- Die Felder `pruefen` und `quelle` sind Vermerke für die Freigabe und werden nicht ausgeliefert.
+- Allgemeine Anleitungen für alle Mitglieder gleich: keine Prüfung des Einzelfalls, keine Geldanlage, keine Anbieter- oder Partnerlinks.

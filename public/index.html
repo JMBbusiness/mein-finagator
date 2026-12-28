@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein FinaGator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=fa6da5503b">
+<link rel="stylesheet" href="/seite.css?v=1a53b3b46a">
 </head>
 <body>
 <main>
@@ -166,10 +166,11 @@
 <div class="ansicht" id="v-wissen" hidden>
   <section><h2 tabindex="-1">Wissensdatenbank <span class="marke-m" id="w-marke"></span></h2>
     <div class="inhalt"><p id="w-text"></p>
-      <div class="f w-suche" id="w-suche"><label for="w-such">Urteile durchsuchen</label><input id="w-such" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" placeholder="Stichwort, Gericht oder Aktenzeichen"></div>
+      <div class="umschalter" id="w-art" role="group" aria-label="Bereich der Wissensdatenbank" hidden><button type="button" id="w-art-u" aria-pressed="true">Urteile</button><button type="button" id="w-art-a" aria-pressed="false">Anleitungen</button></div>
+      <div class="f w-suche" id="w-suche"><label for="w-such" id="w-such-l">Urteile durchsuchen</label><input id="w-such" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" placeholder="Stichwort, Gericht oder Aktenzeichen"></div>
       <p class="status" id="w-treffer" role="status"></p>
       <div class="wissen" id="w-inhalt"></div>
-      <p class="klein">Die Zusammenfassungen sind allgemeine Informationen. Sie sind keine Rechtsberatung und keine Prüfung des Einzelfalls. <a href="/hinweise.html">Rechtliche Hinweise</a></p></div>
+      <p class="klein">Die Zusammenfassungen und Anleitungen sind allgemeine Informationen. Sie sind keine Rechtsberatung, keine Finanzberatung und keine Prüfung des Einzelfalls. <a href="/hinweise.html">Rechtliche Hinweise</a></p></div>
     <div class="aktionen" id="w-aktionen"><p class="status" id="w-preis"></p><a class="knopf" href="#verein">Verein ansehen</a></div>
   </section>
 </div>
@@ -356,7 +357,7 @@
     mail:'Der Versand ist noch nicht eingerichtet.', gleich:'Das ist schon die aktuelle Adresse.', angaben:'{Gib|Geben Sie} bitte Vorname und Anrede an, bei „Sie“ auch den Nachnamen.',
     bild:'Das Bild konnte nicht übernommen werden. {Versuch|Versuchen Sie} bitte ein anderes.', anmelden:'Die Anmeldung ist abgelaufen. {Melde dich|Melden Sie sich} bitte neu an.'};
   let handOffen = 0;
-  let ich = null, check = null, adresse = '', gewaehlt = 0, akte = [], fallOffen = 0, akteFilter = 'alle', akteBereich = '', fallForm = false, fallBrief = -1, fallAuf = '', fallMeld = '', akteNeu = false, wissen = [], vbau = [], wThema = '', wSuche = '';
+  let ich = null, check = null, adresse = '', gewaehlt = 0, akte = [], fallOffen = 0, akteFilter = 'alle', akteBereich = '', fallForm = false, fallBrief = -1, fallAuf = '', fallMeld = '', akteNeu = false, wissen = [], vbau = [], anl = {stufen: [], anleitungen: []}, wArt = 'urteile', aStufe = 0, wThema = '', wSuche = '';
   const offenV = new Set();
   const ruf = (pfad, daten) => fetch('/konto/' + pfad, daten === undefined ? {cache:'no-store', credentials:'same-origin'} :
     {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify(daten)})
@@ -1417,6 +1418,11 @@
     $('u-wissen').textContent = gesamt ? (gesamt === 1 ? 'Ein Urteil' : gesamt + ' Urteile') + ', einfach erklärt.' + (ich.mitglied ? '' : ' In der Mitgliedschaft enthalten.') : 'Urteile, einfach erklärt. Wird gerade aufgebaut.' + (ich.mitglied ? '' : ' In der Mitgliedschaft enthalten.');
     $('w-text').textContent = an('Urteile zu SCHUFA und INKASSO, nach Themen sortiert und kurz in einfacher Sprache erklärt.' + (ich.mitglied ? '' : an(' Zwei Urteile je Thema {liest du|lesen Sie} frei, alle weiteren gehören zur Mitgliedschaft.')));
     const box = $('w-inhalt'); box.textContent = '';
+    const hatAnl = anl.anleitungen.length > 0; if (!hatAnl) wArt = 'urteile';
+    $('w-art').hidden = !hatAnl; $('w-art-u').setAttribute('aria-pressed', String(wArt === 'urteile')); $('w-art-a').setAttribute('aria-pressed', String(wArt === 'anleitungen'));
+    if (hatAnl) $('u-wissen').textContent += ' Dazu ' + (anl.anleitungen.length === 1 ? 'eine Anleitung' : anl.anleitungen.length + ' Anleitungen') + ' zu Geld und Schulden.';
+    $('w-such-l').textContent = wArt === 'anleitungen' ? 'Anleitungen durchsuchen' : 'Urteile durchsuchen'; $('w-such').placeholder = wArt === 'anleitungen' ? 'Stichwort, zum Beispiel Raten' : 'Stichwort, Gericht oder Aktenzeichen';
+    if (wArt === 'anleitungen') return zeichneAnleitungen(box);
     if (!wissen.length){ $('w-suche').hidden = true; $('w-treffer').textContent = ''; box.append(el('p', {klasse: 'hinweis', text: 'Die Wissensdatenbank wird gerade aufgebaut. Die Urteile erscheinen hier, sobald sie geprüft sind.'})); return; }
     $('w-suche').hidden = false;
     if (!wissen.some(t => t.id === wThema)) wThema = wissen[0].id;
@@ -1438,7 +1444,45 @@
     }
     gezeigt.forEach(([u, wo]) => rechts.append(karte(u, wo)));
     const zu = gezeigt.filter(([u]) => !u.frei).length;
+    if (sucht){ const auch = anlTreffer(worte).length; if (auch) rechts.append(wechselKnopf((auch === 1 ? 'Auch ein Treffer' : 'Auch ' + auch + ' Treffer') + ' in den Anleitungen', 'anleitungen')); }
     if (zu) rechts.append(el('p', {klasse: 'klein', text: sucht ? (zu === 1 ? 'Ein Treffer ist' : zu + ' Treffer sind') + ' für Mitglieder erklärt. Durchsucht werden bei gesperrten Urteilen nur Gericht, Aktenzeichen und Titel.' : (zu === 1 ? 'Ein weiteres Urteil' : zu + ' weitere Urteile') + ' zu diesem Thema ' + (zu === 1 ? 'ist' : 'sind') + ' für Mitglieder erklärt.'}));
+    box.append(links, rechts);
+  }
+  // Anleitungen zur finanziellen Bildung: zweites Feld der Wissensdatenbank. Allgemeine Anleitungen in Stufen, für alle gleich.
+  const anlText = a => [a.nr, a.titel, a.worum, a.hinweis].concat(a.brauchst || [], a.schritte || []).filter(Boolean).map(an).join(' ').toLowerCase();
+  const anlTreffer = worte => anl.anleitungen.filter(a => { const t = anlText(a); return worte.every(w => t.includes(w)); });
+  const urteilTreffer = worte => wissen.reduce((z, t) => z.concat(t.urteile.filter(u => { const x = [t.name, u.gericht, de(u.datum), u.az, u.titel, u.kurz, u.passt].filter(Boolean).join(' ').toLowerCase(); return worte.every(w => x.includes(w)); })), []);
+  function wechselKnopf(text, art){ const k = el('button', {type: 'button', klasse: 'zweit', text}); k.addEventListener('click', () => { wArt = art; zeichneWissen(); }); return el('p', {}, k); }
+  function anleitungKarte(a, wo){
+    const kopf = el('div', {klasse: 'u-kopf'}, el('span', {text: [wo, 'Anleitung ' + a.nr].filter(Boolean).join(' · ')}), a.frei && !ich.mitglied ? el('span', {klasse: 'u-frei', text: 'Frei lesbar'}) : null);
+    const art = el('article', {klasse: 'urteil anleitung' + (a.frei ? '' : ' zu')}, kopf, el('h4', {text: an(a.titel)}));
+    if (!a.frei){ const z = el('p', {klasse: 'klein u-zu'}); z.innerHTML = SCHLOSS + ' '; z.append('Die Anleitung gehört zur Mitgliedschaft.'); art.append(z); return art; }
+    art.append(el('p', {text: an(a.worum || '')}));
+    const mehr = el('details', {klasse: 'anl-mehr'}, el('summary', {text: 'Anleitung öffnen'}));
+    if ((a.brauchst || []).length) mehr.append(el('p', {}, el('b', {text: an('Das {brauchst du|brauchen Sie}:')})), el('ul', {}, ...a.brauchst.map(b => el('li', {text: an(b)}))));
+    if ((a.schritte || []).length) mehr.append(el('p', {}, el('b', {text: 'Schritt für Schritt:'})), el('ol', {}, ...a.schritte.map(s => el('li', {text: an(s)}))));
+    if (a.hinweis) mehr.append(el('p', {klasse: 'hinweis', text: an(a.hinweis)}));
+    if (a.app) mehr.append(el('p', {}, el('a', {klasse: 'knopf zweit', href: a.app.ziel, text: a.app.text})));
+    if (a.stand) mehr.append(el('p', {klasse: 'klein', text: 'Stand: ' + de(a.stand)}));
+    art.append(mehr); return art;
+  }
+  function zeichneAnleitungen(box){
+    $('w-suche').hidden = false;
+    $('w-text').textContent = an('Anleitungen zu Geld und Schulden in ' + (anl.stufen.length === 1 ? 'einer Stufe' : anl.stufen.length + ' Stufen') + ', Schritt für Schritt und in einfacher Sprache.' + (ich.mitglied ? '' : ' Die mit „Frei lesbar“ markierten {liest du|lesen Sie} ganz, alle weiteren gehören zur Mitgliedschaft.'));
+    if (!anl.stufen.some(s => s.nr === aStufe)) aStufe = anl.stufen[0].nr;
+    const worte = wSuche.toLowerCase().split(/\s+/).filter(w => w.length > 1), sucht = worte.length > 0;
+    const stufe = anl.stufen.find(s => s.nr === aStufe), links = el('div', {klasse: 'w-themen', role: 'group', 'aria-label': 'Stufen'}), rechts = el('div', {klasse: 'w-liste'});
+    anl.stufen.forEach(s => { const n = anl.anleitungen.filter(a => a.stufe === s.nr).length;
+      const k = el('button', {type: 'button', 'aria-pressed': String(!sucht && s.nr === aStufe)}, el('span', {text: s.nr + ' ' + s.name}), el('span', {klasse: 'w-zahl', text: String(n)}));
+      k.addEventListener('click', () => { aStufe = s.nr; wSuche = ''; $('w-such').value = ''; zeichneWissen(); }); links.append(k); });
+    let gezeigt;
+    if (sucht){ gezeigt = anlTreffer(worte); rechts.append(el('h3', {klasse: 'vs-titel', text: 'Suche: ' + wSuche.trim()}));
+      $('w-treffer').textContent = !gezeigt.length ? an('Kein Treffer. {Probier|Probieren Sie} bitte ein anderes Stichwort.') : (gezeigt.length === 1 ? 'Ein Treffer' : gezeigt.length + ' Treffer') + ' in allen Stufen.';
+    } else { gezeigt = anl.anleitungen.filter(a => a.stufe === aStufe); $('w-treffer').textContent = ''; rechts.append(el('h3', {klasse: 'vs-titel', text: 'Stufe ' + stufe.nr + ': ' + stufe.name})); }
+    gezeigt.forEach(a => rechts.append(anleitungKarte(a, sucht ? 'Stufe ' + a.stufe : '')));
+    if (sucht){ const auch = urteilTreffer(worte).length; if (auch) rechts.append(wechselKnopf((auch === 1 ? 'Auch ein Treffer' : 'Auch ' + auch + ' Treffer') + ' in den Urteilen', 'urteile')); }
+    const zu = gezeigt.filter(a => !a.frei).length;
+    if (zu) rechts.append(el('p', {klasse: 'klein', text: sucht ? (zu === 1 ? 'Ein Treffer ist' : zu + ' Treffer sind') + ' für Mitglieder. Durchsucht werden bei gesperrten Anleitungen nur Nummer und Titel.' : (zu === 1 ? 'Eine weitere Anleitung' : zu + ' weitere Anleitungen') + ' dieser Stufe ' + (zu === 1 ? 'ist' : 'sind') + ' für Mitglieder.'}));
     box.append(links, rechts);
   }
   // Schuldenübersicht: eigener Baustein /schulden.js, hier nur die Anbindung an die Akte
@@ -2127,6 +2171,7 @@
     const c = await ruf('check'); check = c.ok && c.d.check ? c.d.check : null;
     { const w = await ruf('wissen'); wissen = w.ok && Array.isArray(w.d.themen) ? w.d.themen : []; }
     { const vb = await ruf('bausteine'); vbau = vb.ok && Array.isArray(vb.d.bausteine) ? vb.d.bausteine : []; }
+    { const al = await ruf('anleitungen'); anl = al.ok && Array.isArray(al.d.anleitungen) && Array.isArray(al.d.stufen) ? al.d : {stufen: [], anleitungen: []}; }
     if (ich.verwaltung){ const ak = await ruf('akte'); akte = ak.ok ? ak.d.faelle : []; SD.setze(ak.ok ? ak.d.schulden : null); if (akte.length === 1 && !fallOffen) fallOffen = akte[0].id; } else akte = [];
     try { const m = Number(sessionStorage.getItem('fn-fall')), br = sessionStorage.getItem('fn-brief'); sessionStorage.removeItem('fn-fall'); sessionStorage.removeItem('fn-brief');
       if (m && akte.some(g => g.id === m)){ fallOffen = m; fallAuf = ''; fallForm = false; akteFilter = 'alle'; akteBereich = ''; fallBrief = br ? 0 : -1; } } catch(e){}
@@ -2193,6 +2238,8 @@
     await lade();
   }));
   $('w-such').addEventListener('input', () => { wSuche = $('w-such').value; zeichneWissen(); });
+  $('w-art-u').addEventListener('click', () => { wArt = 'urteile'; wSuche = ''; $('w-such').value = ''; zeichneWissen(); });
+  $('w-art-a').addEventListener('click', () => { wArt = 'anleitungen'; wSuche = ''; $('w-such').value = ''; zeichneWissen(); });
   // Zum Angebot des Betreibers: der Kasten „Briefpaket mit Verwaltung“ steht unter „Akte & Fristen“
   function zurVerwaltung(){ location.hash = '#akte'; setTimeout(() => { const a = $('b-verwaltung'); if (!a.hidden){ a.scrollIntoView({block: 'start'}); const h = a.querySelector('h2'); if (h) h.focus({preventScroll: true}); } }, 80); }
   $('akte-knopf').addEventListener('click', () => { if (!ich.verwaltung) zurVerwaltung(); });

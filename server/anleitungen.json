@@ -1,0 +1,638 @@
+{
+ "stand": "2026-12-28",
+ "hinweis": "Entwürfe. Eine Anleitung erscheint erst mit \"freigegeben\": true.",
+ "stufen": [
+  {
+   "nr": 1,
+   "name": "Überblick schaffen"
+  },
+  {
+   "nr": 2,
+   "name": "Schulden ordnen"
+  },
+  {
+   "nr": 3,
+   "name": "Bonität aufbauen"
+  },
+  {
+   "nr": 4,
+   "name": "Rücklage bilden"
+  },
+  {
+   "nr": 5,
+   "name": "Dranbleiben"
+  }
+ ],
+ "anleitungen": [
+  {
+   "id": "a11",
+   "stufe": 1,
+   "nr": "1.1",
+   "titel": "Einnahmen und Ausgaben eines Monats aufschreiben",
+   "frei": true,
+   "worum": "Bevor {du|Sie} etwas {änderst|ändern}, {brauchst du|brauchen Sie} ein ehrliches Bild: Was kommt im Monat herein, und was geht hinaus?",
+   "brauchst": [
+    "die Kontoauszüge der letzten drei Monate",
+    "Lohnabrechnung, Rentenbescheid oder Leistungsbescheid",
+    "ein Blatt Papier oder eine Tabelle"
+   ],
+   "schritte": [
+    "{Schreib|Schreiben Sie} alle Einnahmen eines Monats auf: Lohn, Rente, Kindergeld, Leistungen, Nebenverdienst.",
+    "{Geh|Gehen Sie} die Kontoauszüge Zeile für Zeile durch und {trag|tragen Sie} jede Abbuchung ein.",
+    "{Schätz|Schätzen Sie} das Bargeld ehrlich: Einkauf, Tanken, Kiosk, Essen unterwegs.",
+    "{Verteil|Verteilen Sie} jährliche Kosten auf den Monat: Versicherungen, Kfz-Steuer, Rundfunkbeitrag.",
+    "{Zieh|Ziehen Sie} die Ausgaben von den Einnahmen ab. Diese Zahl ist {dein|Ihr} Ausgangspunkt."
+   ],
+   "hinweis": "Drei Monate zeigen mehr als einer, weil nicht jede Ausgabe jeden Monat kommt.",
+   "stand": "2026-12-28",
+   "freigegeben": false
+  },
+  {
+   "id": "a12",
+   "stufe": 1,
+   "nr": "1.2",
+   "titel": "Feste und bewegliche Ausgaben trennen",
+   "frei": false,
+   "worum": "Feste Ausgaben kommen jeden Monat in gleicher Höhe. Bewegliche Ausgaben {kannst du|können Sie} kurzfristig steuern. Erst die Trennung zeigt {deinen|Ihren} Spielraum.",
+   "brauchst": [
+    "die Monatsliste aus Anleitung 1.1",
+    "zwei Stifte in verschiedenen Farben"
+   ],
+   "schritte": [
+    "{Markier|Markieren Sie} alles Feste: Miete, Abschlag für Strom und Heizung, Versicherungen, Raten, Unterhalt, Handyvertrag.",
+    "{Markier|Markieren Sie} alles Bewegliche: Lebensmittel, Kleidung, Freizeit, Tanken.",
+    "{Bilde|Bilden Sie} für beide Gruppen die Summe.",
+    "{Zieh|Ziehen Sie} die festen Ausgaben von den Einnahmen ab. Der Rest ist der Betrag für das tägliche Leben.",
+    "{Teil|Teilen Sie} diesen Betrag durch vier. Das ist {dein|Ihr} Wochenbetrag."
+   ],
+   "hinweis": "Ein Wochenbetrag ist leichter einzuhalten als ein Monatsbetrag.",
+   "stand": "2026-12-28",
+   "freigegeben": false
+  },
+  {
+   "id": "a13",
+   "stufe": 1,
+   "nr": "1.3",
+   "titel": "Alle Konten, Verträge und Abos auf eine Liste",
+   "frei": false,
+   "worum": "Viele kleine Abbuchungen fallen einzeln nicht auf. Auf einer Liste zeigt sich, was läuft und was weg kann.",
+   "brauchst": [
+    "die Kontoauszüge der letzten zwölf Monate, wegen der jährlichen Abbuchungen",
+    "Zugang zum E-Mail-Postfach mit den Vertragsbestätigungen"
+   ],
+   "schritte": [
+    "{Notier|Notieren Sie} alle Konten, Karten und Bezahldienste.",
+    "{Schreib|Schreiben Sie} jede wiederkehrende Abbuchung auf: Vertragspartner, Betrag, Rhythmus.",
+    "{Ergänz|Ergänzen Sie} zu jedem Vertrag die Kündigungsfrist und das Ende der Laufzeit.",
+    "{Sortier|Sortieren Sie} in drei Spalten: brauche ich, prüfen, kündigen.",
+    "{Kündig|Kündigen Sie} schriftlich und {heb|heben Sie} die Bestätigung auf."
+   ],
+   "hinweis": "",
+   "stand": "2026-12-28",
+   "freigegeben": false
+  },
+  {
+   "id": "a14",
+   "stufe": 1,
+   "nr": "1.4",
+   "titel": "Die Post öffnen und sortieren: Was ist dringend?",
+   "frei": false,
+   "worum": "Ungeöffnete Post wird teurer, weil Fristen laufen und Kosten steigen. Mit drei Stapeln {bekommst du|bekommen Sie} sie in den Griff.",
+   "brauchst": [
+    "alle ungeöffneten Briefe",
+    "einen Stift",
+    "drei Ablagen oder Mappen"
+   ],
+   "schritte": [
+    "{Öffne|Öffnen Sie} jeden Brief und {schreib|schreiben Sie} das Datum des Eingangs darauf.",
+    "Stapel „sofort“: Post vom Gericht, vom Gerichtsvollzieher, Kündigungen von Wohnung oder Energie und alles mit einer Frist.",
+    "Stapel „diese Woche“: Mahnungen und Schreiben von Inkassounternehmen.",
+    "Stapel „ablegen“: Mitteilungen ohne Frist und Werbung.",
+    "{Trag|Tragen Sie} jede Frist sofort in den Kalender ein.",
+    "{Leg|Legen Sie} Schreiben zu Forderungen in der Akte ab, damit Datum und Betrag festgehalten sind."
+   ],
+   "hinweis": "Bei Post vom Gericht laufen kurze Fristen, oft nur zwei Wochen. Diese Briefe kommen zuerst.",
+   "stand": "2026-12-28",
+   "freigegeben": false,
+   "app": {
+    "text": "Akte & Fristen öffnen",
+    "ziel": "#akte"
+   },
+   "pruefen": "Frist „oft nur zwei Wochen“ bei Post vom Gericht"
+  },
+  {
+   "id": "a21",
+   "stufe": 2,
+   "nr": "2.1",
+   "titel": "Alle Forderungen auf ein Blatt",
+   "frei": true,
+   "worum": "{Du kannst|Sie können} nur ordnen, was {du kennst|Sie kennen}. Diese Liste ist die Grundlage für alle weiteren Schritte.",
+   "brauchst": [
+    "alle Schreiben von Gläubigern, Inkassounternehmen und Gerichten",
+    "die Datenkopie der SCHUFA, falls sie schon vorliegt"
+   ],
+   "schritte": [
+    "{Schreib|Schreiben Sie} zu jeder Forderung auf: ursprünglicher Gläubiger, wer heute fordert, Aktenzeichen.",
+    "{Trenn|Trennen Sie} die Beträge: Hauptforderung, Zinsen, Kosten.",
+    "{Notier|Notieren Sie} das Datum des letzten Schreibens und ob es einen Titel gibt, also einen Vollstreckungsbescheid oder ein Urteil.",
+    "{Trag|Tragen Sie} laufende Raten mit Betrag und Zahltag ein.",
+    "{Achte|Achten Sie} auf Doppelte: Dieselbe Forderung taucht oft beim Gläubiger und beim Inkassounternehmen auf.",
+    "{Bilde|Bilden Sie} die Summe."
+   ],
+   "hinweis": "In „Meine Schulden“ erscheinen offene INKASSO-Fälle von selbst. Weitere Schulden {trägst du|tragen Sie} von Hand ein.",
+   "stand": "2026-12-28",
+   "freigegeben": false,
+   "app": {
+    "text": "Meine Schulden öffnen",
+    "ziel": "#akte"
+   }
+  },
+  {
+   "id": "a22",
+   "stufe": 2,
+   "nr": "2.2",
+   "titel": "Welche Schuld zuerst?",
+   "frei": false,
+   "worum": "Nicht die lauteste Mahnung ist die wichtigste. Zuerst kommt, was Wohnung, Energie und Freiheit sichert.",
+   "brauchst": [
+    "die Schuldenliste aus Anleitung 2.1",
+    "die Monatsliste aus Anleitung 1.1"
+   ],
+   "schritte": [
+    "Zuerst die Miete, laufend und im Rückstand. Sonst droht die Kündigung der Wohnung.",
+    "Dann Strom, Gas und Heizung. Sonst droht eine Sperre.",
+    "Dann der Unterhalt.",
+    "Dann Geldstrafen und Bußgelder. Wer sie nicht zahlt, riskiert im äußersten Fall Haft.",
+    "Dann die Beiträge zur Krankenkasse.",
+    "Erst danach kommen Bankkredite, Versandhäuser, Handyverträge und Inkassoforderungen.",
+    "{Sprich|Sprechen Sie} mit den nachrangigen Gläubigern über eine Stundung oder kleine Raten, statt die Miete auszusetzen."
+   ],
+   "hinweis": "Schuldnerberatungen nennen die ersten Gruppen „Primärschulden“, weil sie die Existenz betreffen.",
+   "stand": "2026-12-28",
+   "freigegeben": false,
+   "app": {
+    "text": "Meine Schulden öffnen",
+    "ziel": "#akte"
+   },
+   "pruefen": "Reihenfolge der Primärschulden und Folge bei Geldstrafen",
+   "quelle": "Bundesarbeitsgemeinschaft Schuldnerberatung, wiedergegeben bei utopia.de; Ratgeber der Schuldnerberatungen in NRW"
+  },
+  {
+   "id": "a23",
+   "stufe": 2,
+   "nr": "2.3",
+   "titel": "Eine Forderung prüfen, bevor {du zahlst|Sie zahlen}",
+   "frei": false,
+   "worum": "Nicht jede Forderung stimmt in Höhe und Kosten. Eine Zahlung ohne Prüfung lässt sich nur schwer zurückholen.",
+   "brauchst": [
+    "das Schreiben mit der Forderung",
+    "den ursprünglichen Vertrag oder die Rechnung",
+    "{deine|Ihre} Zahlungsbelege"
+   ],
+   "schritte": [
+    "{Kennst du|Kennen Sie} den Gläubiger und den Vertrag, aus dem die Forderung stammt?",
+    "Stimmt die Hauptforderung mit der Rechnung überein?",
+    "{Hast du|Haben Sie} schon ganz oder teilweise gezahlt? {Such|Suchen Sie} den Beleg heraus.",
+    "Sind Zinsen und Kosten einzeln aufgeführt und nachvollziehbar?",
+    "Wie alt ist die Forderung? Sehr alte Forderungen können verjährt sein.",
+    "Bleibt etwas unklar, {verlang|verlangen Sie} schriftlich eine Forderungsaufstellung und Nachweise.",
+    "Erst danach: zahlen, eine Rate anbieten oder die Forderung bestreiten."
+   ],
+   "hinweis": "Der INKASSO-Check liest das Schreiben aus, der Kostenprüfer rechnet die Inkassokosten nach.",
+   "stand": "2026-12-28",
+   "freigegeben": false,
+   "app": {
+    "text": "INKASSO-Check öffnen",
+    "ziel": "#inkasso"
+   }
+  },
+  {
+   "id": "a24",
+   "stufe": 2,
+   "nr": "2.4",
+   "titel": "Raten vereinbaren, die {du halten kannst|Sie halten können}",
+   "frei": false,
+   "worum": "Eine zu hohe Rate platzt nach wenigen Monaten und kostet Geld und Vertrauen. Eine kleine, sichere Rate ist die bessere.",
+   "brauchst": [
+    "den Betrag für das tägliche Leben aus Anleitung 1.2",
+    "die Schuldenliste aus Anleitung 2.1"
+   ],
+   "schritte": [
+    "{Bestimm|Bestimmen Sie} den Betrag, der nach festen Ausgaben und Leben wirklich übrig bleibt.",
+    "{Lass|Lassen Sie} davon einen Puffer für Unerwartetes stehen.",
+    "{Biete|Bieten Sie} die Rate schriftlich an, mit Betrag und einem Zahltag kurz nach dem Geldeingang.",
+    "{Bitte|Bitten Sie} um eine schriftliche Bestätigung und {frag|fragen Sie}, ob die Vereinbarung etwas kostet.",
+    "{Lies|Lesen Sie} die Vereinbarung ganz. Enthält sie ein Schuldanerkenntnis oder neue Kosten, {frag|fragen Sie} vor der Unterschrift bei einer Schuldnerberatung nach.",
+    "{Richte|Richten Sie} einen Dauerauftrag ein und {trag|tragen Sie} jede Zahlung in der Akte ein."
+   ],
+   "hinweis": "Die Akte erinnert an die nächste Rate und zeigt, was schon gezahlt ist.",
+   "stand": "2026-12-28",
+   "freigegeben": false,
+   "app": {
+    "text": "Akte & Fristen öffnen",
+    "ziel": "#akte"
+   }
+  },
+  {
+   "id": "a25",
+   "stufe": 2,
+   "nr": "2.5",
+   "titel": "Einen Vergleich anbieten",
+   "frei": false,
+   "worum": "Bei einem Vergleich {zahlst du|zahlen Sie} einen Teil, und der Gläubiger verzichtet auf den Rest. Das gelingt eher, wenn das Angebot ehrlich ist und alle Gläubiger gleich behandelt.",
+   "brauchst": [
+    "die Schuldenliste aus Anleitung 2.1",
+    "den Betrag, den {du|Sie} einmalig oder monatlich aufbringen {kannst|können}"
+   ],
+   "schritte": [
+    "{Leg|Legen Sie} fest, wie viel Geld insgesamt zur Verfügung steht.",
+    "{Rechne|Rechnen Sie} für alle Gläubiger dieselbe Quote aus.",
+    "{Biete|Bieten Sie} den Vergleich schriftlich an und {setz|setzen Sie} eine Frist für die Antwort.",
+    "{Verlang|Verlangen Sie} im Angebot: Mit der Zahlung ist die Forderung erledigt, und Meldungen an Auskunfteien werden als erledigt nachgetragen.",
+    "{Zahl|Zahlen Sie} erst, wenn die Annahme schriftlich vorliegt.",
+    "{Halt|Halten Sie} jede Antwort fest."
+   ],
+   "hinweis": "Bestrittene Forderungen gehören nicht von selbst in einen Vergleich.",
+   "stand": "2026-12-28",
+   "freigegeben": false,
+   "app": {
+    "text": "Meine Schulden öffnen",
+    "ziel": "#akte"
+   }
+  },
+  {
+   "id": "a26",
+   "stufe": 2,
+   "nr": "2.6",
+   "titel": "Wann die Schuldnerberatung oder die Insolvenz der bessere Weg ist",
+   "frei": false,
+   "worum": "Reichen die Raten auch bei sparsamem Leben nicht für alle Gläubiger, hilft Ordnen allein nicht mehr. Dafür gibt es geregelte Wege.",
+   "brauchst": [
+    "die Schuldenliste aus Anleitung 2.1",
+    "die Monatsliste aus Anleitung 1.1"
+   ],
+   "schritte": [
+    "Warnzeichen: Miete oder Energie sind nicht mehr zahlbar, neue Schulden zahlen alte, Konto oder Lohn sind gepfändet.",
+    "{Vereinbar|Vereinbaren Sie} früh einen Termin bei einer anerkannten Schuldnerberatung. Die Stellen der Wohlfahrtsverbände, Kommunen und Landkreise beraten in der Regel kostenlos.",
+    "{Rechne|Rechnen Sie} mit Wartezeit: Sie kann mehrere Wochen bis Monate betragen.",
+    "{Bring|Bringen Sie} zum Termin beide Listen und alle Schreiben mit.",
+    "Vor einer Verbraucherinsolvenz ist ein außergerichtlicher Einigungsversuch mit den Gläubigern vorgeschrieben. Die Beratungsstelle wirkt daran mit.",
+    "In der Verbraucherinsolvenz ist die Restschuldbefreiung in der Regel nach drei Jahren möglich. Das gilt für Anträge seit dem 1. Oktober 2020."
+   ],
+   "hinweis": "Vorsicht bei Anbietern, die für eine „Schuldenregulierung“ Geld im Voraus verlangen.",
+   "stand": "2026-12-28",
+   "freigegeben": false,
+   "pruefen": "Dauer bis zur Restschuldbefreiung, Einigungsversuch, kostenlose Beratung",
+   "quelle": "BayernPortal, Verbraucherinsolvenz und Restschuldbefreiung; Stiftung Warentest, Überschuldung; Landesportal Schleswig-Holstein, Insolvenzrecht"
+  },
+  {
+   "id": "a31",
+   "stufe": 3,
+   "nr": "3.1",
+   "titel": "Die Datenkopie anfordern und lesen",
+   "frei": true,
+   "worum": "Die Datenkopie zeigt, was die SCHUFA über {dich|Sie} gespeichert hat. Nach Art. 15 DSGVO ist sie kostenlos.",
+   "brauchst": [
+    "{deinen|Ihren} Ausweis für die Angaben zur Person",
+    "etwas Geduld, bis die Datenkopie eintrifft"
+   ],
+   "schritte": [
+    "{Forder|Fordern Sie} die kostenlose Datenkopie an, nicht die kostenpflichtige Bonitätsauskunft.",
+    "{Prüf|Prüfen Sie} zuerst die Angaben zur Person: Name, Geburtsdatum, Anschriften.",
+    "{Geh|Gehen Sie} jeden Eintrag durch: Wer hat gemeldet, was, wann, und ist er erledigt?",
+    "{Markier|Markieren Sie} alles, was {du|Sie} nicht {kennst|kennen} oder was nicht stimmt.",
+    "{Lad|Laden Sie} die Datenkopie im SCHUFA-Check hoch. Er zeigt zu jedem Eintrag das Löschdatum."
+   ],
+   "hinweis": "Der SCHUFA-Check erstellt auch den Brief, mit dem {du|Sie} die Datenkopie {anforderst|anfordern}.",
+   "stand": "2026-12-28",
+   "freigegeben": false,
+   "app": {
+    "text": "SCHUFA-Check öffnen",
+    "ziel": "#schufa"
+   }
+  },
+  {
+   "id": "a32",
+   "stufe": 3,
+   "nr": "3.2",
+   "titel": "Fehler und veraltete Einträge löschen lassen",
+   "frei": false,
+   "worum": "Falsche, doppelte und abgelaufene Einträge müssen nicht stehen bleiben. Berichtigung oder Löschung {verlangst du|verlangen Sie} schriftlich.",
+   "brauchst": [
+    "die Datenkopie mit {deinen|Ihren} Markierungen",
+    "Nachweise in Kopie: Zahlungsbelege, Schreiben, Bestätigungen"
+   ],
+   "schritte": [
+    "{Sortier|Sortieren Sie} die Einträge: falsch, unbekannt, erledigt und nicht nachgetragen, Frist abgelaufen.",
+    "{Wähl|Wählen Sie} zu jedem Eintrag den passenden Brief.",
+    "{Leg|Legen Sie} Nachweise in Kopie bei, nie die Originale.",
+    "{Schick|Schicken Sie} den Brief per Einschreiben und {heb|heben Sie} den Beleg auf.",
+    "{Notier|Notieren Sie} die Antwortfrist von einem Monat.",
+    "Bleibt die Antwort aus, folgt die Erinnerung mit neuer Frist.",
+    "{Forder|Fordern Sie} nach der Löschung eine neue Datenkopie zur Kontrolle an."
+   ],
+   "hinweis": "Die Briefe liegen im Bereich „SCHUFA & Co.“ fertig ausgefüllt bereit.",
+   "stand": "2026-12-28",
+   "freigegeben": false,
+   "app": {
+    "text": "Briefe öffnen",
+    "ziel": "#schufa"
+   }
+  },
+  {
+   "id": "a33",
+   "stufe": 3,
+   "nr": "3.3",
+   "titel": "Was den Score belastet",
+   "frei": false,
+   "worum": "Seit dem 17. März 2026 rechnet die SCHUFA mit einem neuen Score von 100 bis 999 Punkten. Er beruht auf zwölf veröffentlichten Kriterien. Einige davon {kannst du|können Sie} beeinflussen.",
+   "brauchst": [
+    "{deinen|Ihren} aktuellen Score aus dem SCHUFA-Konto oder der Datenkopie"
+   ],
+   "schritte": [
+    "Zahlungsstörungen haben den stärksten Einfluss: überfällige Forderungen und Negativeinträge.",
+    "Viele Anfragen und Abschlüsse für Girokonten und Kreditkarten innerhalb von zwölf Monaten kosten Punkte.",
+    "Ebenso viele Anfragen außerhalb des Bankbereichs innerhalb von zwölf Monaten.",
+    "Ein neuer Ratenkredit in den letzten zwölf Monaten drückt den Wert.",
+    "Häufige Umzüge wirken sich aus, weil das Alter der aktuellen Anschrift zählt.",
+    "Bei Kreditvergleichen auf den Begriff „Konditionsanfrage“ achten: Sie belastet den Score nicht."
+   ],
+   "hinweis": "Einkommen, Beruf und Familienstand fließen nicht in den Score ein.",
+   "stand": "2026-12-28",
+   "freigegeben": false,
+   "pruefen": "Alle Aussagen zum neuen Score an den Angaben der SCHUFA selbst prüfen",
+   "quelle": "Angaben der SCHUFA, wiedergegeben beim ADAC-Finanzratgeber, in der Stuttgarter Zeitung und bei kreditfrage.com"
+  },
+  {
+   "id": "a34",
+   "stufe": 3,
+   "nr": "3.4",
+   "titel": "Was den Score stützt",
+   "frei": false,
+   "worum": "Der neue Score belohnt vor allem Zuverlässigkeit und stabile Verhältnisse über längere Zeit. Schnelle Tricks gibt es nicht.",
+   "brauchst": [
+    "die Liste der Konten und Verträge aus Anleitung 1.3"
+   ],
+   "schritte": [
+    "Rechnungen und Raten pünktlich zahlen. Das ist der wichtigste Punkt.",
+    "Eine lange bestehende Bankverbindung behalten: Das Alter des ältesten Bankvertrags zählt.",
+    "Eine alte Kreditkarte nicht ohne Grund kündigen: Auch ihr Alter zählt.",
+    "Neue Konten, Karten und Kredite nur abschließen, wenn sie nötig sind.",
+    "Erledigte Forderungen als erledigt nachtragen lassen.",
+    "Die Identität bei der SCHUFA bestätigen, zum Beispiel mit der Online-Funktion des Ausweises."
+   ],
+   "hinweis": "Viele Kriterien blicken auf zwölf Monate zurück. Änderungen zeigen sich also erst mit der Zeit.",
+   "stand": "2026-12-28",
+   "freigegeben": false,
+   "pruefen": "Alle Aussagen zum neuen Score an den Angaben der SCHUFA selbst prüfen",
+   "quelle": "Angaben der SCHUFA, wiedergegeben beim ADAC-Finanzratgeber, in der Stuttgarter Zeitung und bei netkredit24.de"
+  },
+  {
+   "id": "a35",
+   "stufe": 3,
+   "nr": "3.5",
+   "titel": "Die anderen Auskunfteien und das Vollstreckungsportal",
+   "frei": false,
+   "worum": "Neben der SCHUFA speichern weitere Auskunfteien Daten, zum Beispiel CRIF, Creditreform Boniversum und infoscore. Das Schuldnerverzeichnis steht im Vollstreckungsportal der Länder.",
+   "brauchst": [
+    "{deinen|Ihren} Ausweis für die Angaben zur Person",
+    "die Schreiben der Inkassounternehmen"
+   ],
+   "schritte": [
+    "{Forder|Fordern Sie} bei jeder Auskunftei die kostenlose Auskunft nach Art. 15 DSGVO an.",
+    "{Frag|Fragen Sie} im Brief an das Inkassounternehmen, an welche Auskunfteien es gemeldet hat.",
+    "{Vergleich|Vergleichen Sie} die Einträge der Auskunfteien miteinander.",
+    "{Verlang|Verlangen Sie} die Löschung bei jeder Auskunftei einzeln. Eine Löschung bei der SCHUFA gilt nicht für die anderen.",
+    "{Prüf|Prüfen Sie} im Vollstreckungsportal, ob {du|Sie} im Schuldnerverzeichnis {stehst|stehen}."
+   ],
+   "hinweis": "Die Anleitung zum Vollstreckungsportal steht im Bereich „SCHUFA & Co.“.",
+   "stand": "2026-12-28",
+   "freigegeben": false,
+   "app": {
+    "text": "SCHUFA & Co. öffnen",
+    "ziel": "#schufa"
+   }
+  },
+  {
+   "id": "a41",
+   "stufe": 4,
+   "nr": "4.1",
+   "titel": "Der erste Notgroschen: klein anfangen",
+   "frei": true,
+   "worum": "Eine kleine Rücklage verhindert, dass jede kaputte Waschmaschine neue Schulden bringt.",
+   "brauchst": [
+    "den Wochenbetrag aus Anleitung 1.2",
+    "ein Unterkonto, ein zweites Konto oder einen Umschlag"
+   ],
+   "schritte": [
+    "{Setz|Setzen Sie} ein kleines erstes Ziel: eine unerwartete Rechnung zahlen können.",
+    "{Leg|Legen Sie} einen festen Betrag fest, auch wenn er klein ist, zum Beispiel 10 oder 20 Euro im Monat.",
+    "{Überweis|Überweisen Sie} ihn per Dauerauftrag am Tag des Geldeingangs.",
+    "{Trenn|Trennen Sie} die Rücklage vom Alltagskonto.",
+    "{Nimm|Nehmen Sie} nur im Notfall etwas heraus und {füll|füllen Sie} danach wieder auf."
+   ],
+   "hinweis": "Wichtiger als die Höhe ist die Regelmäßigkeit.",
+   "stand": "2026-12-28",
+   "freigegeben": false
+  },
+  {
+   "id": "a42",
+   "stufe": 4,
+   "nr": "4.2",
+   "titel": "Rücklage oder Schulden: was zuerst?",
+   "frei": false,
+   "worum": "Beides zugleich geht, wenn die Reihenfolge stimmt.",
+   "brauchst": [
+    "die Reihenfolge aus Anleitung 2.2",
+    "die Liste der vereinbarten Raten"
+   ],
+   "schritte": [
+    "Zuerst Miete, Energie, Unterhalt und die anderen vorrangigen Schulden laufend sichern.",
+    "Vereinbarte Raten gehen vor: {Setz|Setzen Sie} sie nie für die Rücklage aus.",
+    "Daneben mit einem kleinen Betrag die Rücklage beginnen.",
+    "Ein dauerhaft genutzter Dispo kostet meist mehr, als eine Rücklage bringt. Er wird vor einer größeren Rücklage abgebaut.",
+    "Steht der Notgroschen, fließt der freie Betrag in die Tilgung."
+   ],
+   "hinweis": "Bei einer Kontopfändung ist nur der geschützte Betrag sicher. Dazu Anleitung 4.3.",
+   "stand": "2026-12-28",
+   "freigegeben": false,
+   "app": {
+    "text": "Meine Schulden öffnen",
+    "ziel": "#akte"
+   }
+  },
+  {
+   "id": "a43",
+   "stufe": 4,
+   "nr": "4.3",
+   "titel": "Das Pfändungsschutzkonto: was geschützt ist",
+   "frei": false,
+   "worum": "Wird {dein|Ihr} Konto gepfändet, schützt ein Pfändungsschutzkonto, kurz P-Konto, einen Grundbetrag für das Leben.",
+   "brauchst": [
+    "{dein|Ihr} Girokonto",
+    "bei Unterhaltspflichten oder Kindergeld: eine Bescheinigung, zum Beispiel von einer Schuldnerberatung"
+   ],
+   "schritte": [
+    "Geschützt sind seit dem 1. Juli 2026 automatisch 1.590 Euro je Kalendermonat. Der Betrag gilt bis zum 30. Juni 2027 und wird jedes Jahr zum 1. Juli angepasst.",
+    "{Verlang|Verlangen Sie} von {deiner|Ihrer} Bank schriftlich die Umwandlung des Girokontos in ein P-Konto. Jede Person darf nur ein P-Konto führen.",
+    "Mit Unterhaltspflichten, Kindergeld oder bestimmten Sozialleistungen ist mehr geschützt. Dafür braucht die Bank eine Bescheinigung.",
+    "Nicht verbrauchtes Guthaben lässt sich bis zu drei Folgemonate übertragen.",
+    "{Richte|Richten Sie} Daueraufträge für Miete und Energie ein, damit das geschützte Geld zuerst dorthin fließt."
+   ],
+   "hinweis": "Der Betrag ändert sich jedes Jahr. Diese Anleitung wird zum 1. Juli geprüft.",
+   "stand": "2026-12-28",
+   "freigegeben": false,
+   "pruefen": "Freibetrag 1.590 Euro, Übertragung über drei Monate, ein P-Konto je Person",
+   "quelle": "§ 899 ZPO; Pfändungsfreigrenzenbekanntmachung 2026; Ratgeber bankdaten.de und p-konto.de"
+  },
+  {
+   "id": "a44",
+   "stufe": 4,
+   "nr": "4.4",
+   "titel": "Feste Kosten senken: Verträge, Versicherungen, Energie",
+   "frei": false,
+   "worum": "Feste Kosten laufen jeden Monat. Jeder Euro weniger wirkt dauerhaft.",
+   "brauchst": [
+    "die Vertragsliste aus Anleitung 1.3",
+    "die letzte Jahresabrechnung für Strom und Heizung"
+   ],
+   "schritte": [
+    "{Frag|Fragen Sie} bei jedem Vertrag: {Brauchst du|Brauchen Sie} ihn noch?",
+    "{Prüf|Prüfen Sie}, ob es beim selben Anbieter einen günstigeren Tarif gibt.",
+    "{Vergleich|Vergleichen Sie} den Abschlag für Energie mit dem tatsächlichen Verbrauch.",
+    "{Such|Suchen Sie} doppelte Versicherungen.",
+    "{Trag|Tragen Sie} Kündigungsfristen in den Kalender ein, damit kein Vertrag ungewollt weiterläuft."
+   ],
+   "hinweis": "Ein neuer Vertrag kann eine Anfrage bei der SCHUFA auslösen. Dazu Anleitung 3.3.",
+   "stand": "2026-12-28",
+   "freigegeben": false
+  },
+  {
+   "id": "a51",
+   "stufe": 5,
+   "nr": "5.1",
+   "titel": "Der kurze Monatsabschluss",
+   "frei": true,
+   "worum": "Ein fester Termin im Monat hält die Zahlen aktuell und zeigt Probleme, bevor sie groß werden.",
+   "brauchst": [
+    "die Monatsliste aus Anleitung 1.1",
+    "die Kontoauszüge des Monats"
+   ],
+   "schritte": [
+    "{Leg|Legen Sie} einen festen Tag fest, zum Beispiel den ersten Sonntag im Monat.",
+    "{Vergleich|Vergleichen Sie} Einnahmen und Ausgaben mit {deiner|Ihrer} Liste.",
+    "{Hak|Haken Sie} ab: Sind alle Raten gezahlt und in der Akte eingetragen?",
+    "Ist der Betrag für die Rücklage überwiesen?",
+    "{Nimm dir|Nehmen Sie sich} genau eine Sache für den nächsten Monat vor."
+   ],
+   "hinweis": "",
+   "stand": "2026-12-28",
+   "freigegeben": false,
+   "app": {
+    "text": "Akte & Fristen öffnen",
+    "ziel": "#akte"
+   }
+  },
+  {
+   "id": "a52",
+   "stufe": 5,
+   "nr": "5.2",
+   "titel": "Fristen und Löschdaten im Blick behalten",
+   "frei": false,
+   "worum": "Verpasste Fristen kosten Geld und Rechte. Ein einziger Kalender für alles verhindert das.",
+   "brauchst": [
+    "alle Schreiben mit Fristen",
+    "die Löschdaten aus dem SCHUFA-Check"
+   ],
+   "schritte": [
+    "{Trag|Tragen Sie} jede Frist aus einem Schreiben am Tag des Eingangs ein.",
+    "{Halt|Halten Sie} bei eigenen Briefen das Versanddatum und die Antwortfrist fest.",
+    "{Übernimm|Übernehmen Sie} die Löschdaten aus dem SCHUFA-Check.",
+    "{Trag|Tragen Sie} die Zahltage der Raten ein.",
+    "{Schau|Schauen Sie} einmal in der Woche auf die kommenden Termine."
+   ],
+   "hinweis": "„Meine Fristen“ zeigt Antwortfristen, Termine und Löschdaten auf einen Blick.",
+   "stand": "2026-12-28",
+   "freigegeben": false,
+   "app": {
+    "text": "Akte & Fristen öffnen",
+    "ziel": "#akte"
+   }
+  },
+  {
+   "id": "a53",
+   "stufe": 5,
+   "nr": "5.3",
+   "titel": "Einmal im Jahr: die Datenkopie neu anfordern",
+   "frei": false,
+   "worum": "Nur die neue Datenkopie zeigt, ob gelöscht wurde, was fällig war, und ob etwas Neues hinzugekommen ist.",
+   "brauchst": [
+    "die Datenkopie des Vorjahres",
+    "die Liste der Löschdaten"
+   ],
+   "schritte": [
+    "{Setz|Setzen Sie} einen festen Termin im Jahr.",
+    "{Forder|Fordern Sie} die kostenlose Datenkopie an.",
+    "{Vergleich|Vergleichen Sie} sie mit der des Vorjahres.",
+    "Ist gelöscht, was laut Löschdatum fällig war?",
+    "Gibt es neue Einträge, die {du|Sie} nicht {kennst|kennen}?",
+    "{Notier|Notieren Sie} den Score, um die Entwicklung zu sehen."
+   ],
+   "hinweis": "",
+   "stand": "2026-12-28",
+   "freigegeben": false,
+   "app": {
+    "text": "SCHUFA-Check öffnen",
+    "ziel": "#schufa"
+   }
+  },
+  {
+   "id": "a54",
+   "stufe": 5,
+   "nr": "5.4",
+   "titel": "Neue Schulden vermeiden: Ratenkauf, Dispo, Bürgschaft",
+   "frei": false,
+   "worum": "Die meisten neuen Schulden entstehen auf drei Wegen. Für jeden hilft eine einfache eigene Regel.",
+   "brauchst": [
+    "die Monatsliste aus Anleitung 1.1"
+   ],
+   "schritte": [
+    "Ratenkauf und „später bezahlen“: Jede Rate gehört sofort in die Monatsliste. Viele kleine Raten ergeben eine große.",
+    "Dispo: Er ist ein Notbehelf und meist die teuerste Schuld. {Sprich|Sprechen Sie} mit der Bank über einen Abbau in festen Schritten.",
+    "Bürgschaft: Wer bürgt, haftet für die fremde Schuld. {Unterschreib|Unterschreiben Sie} nur, was {du|Sie} selbst zahlen {könntest|könnten}.",
+    "Vor größeren Käufen eine Nacht warten.",
+    "Erst kaufen, wenn das Geld dafür da ist."
+   ],
+   "hinweis": "",
+   "stand": "2026-12-28",
+   "freigegeben": false
+  },
+  {
+   "id": "a55",
+   "stufe": 5,
+   "nr": "5.5",
+   "titel": "Wenn es wieder eng wird: früh handeln",
+   "frei": false,
+   "worum": "Je früher {du reagierst|Sie reagieren}, desto mehr Wege bleiben offen und desto weniger Kosten entstehen.",
+   "brauchst": [
+    "die Monatsliste aus Anleitung 1.1",
+    "die Reihenfolge aus Anleitung 2.2"
+   ],
+   "schritte": [
+    "{Wart|Warten Sie} nicht auf die Mahnung: {Schreib|Schreiben Sie} dem Gläubiger vor der Fälligkeit.",
+    "{Bitte|Bitten Sie} um eine Stundung oder eine kleinere Rate und {nenn|nennen Sie} einen Betrag, den {du|Sie} sicher zahlen {kannst|können}.",
+    "{Sicher|Sichern Sie} zuerst Miete, Energie und Unterhalt.",
+    "{Öffne|Öffnen Sie} weiter jede Post.",
+    "{Vereinbar|Vereinbaren Sie} früh einen Termin bei einer Schuldnerberatung.",
+    "{Halt|Halten Sie} jeden Schritt in der Akte fest."
+   ],
+   "hinweis": "",
+   "stand": "2026-12-28",
+   "freigegeben": false,
+   "app": {
+    "text": "Akte & Fristen öffnen",
+    "ziel": "#akte"
+   }
+  }
+ ]
+}

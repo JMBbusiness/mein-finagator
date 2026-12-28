@@ -807,3 +807,12 @@ fieldset.bausteine.verein{border-color:var(--gold)}
 @media (max-width:700px){.sd-tab thead{display:none}.sd-tab,.sd-tab tbody{display:block}.sd-tab tr{display:grid;grid-template-columns:28px 1fr;padding:10px 0;border-bottom:1px solid var(--line)}.sd-tab td{border:0;padding:3px 0;grid-column:2}.sd-tab td.sd-h{grid-column:1;grid-row:1}
 .sd-tab td[data-t]{display:flex;justify-content:space-between;gap:4px 10px;flex-wrap:wrap;text-align:right!important}.sd-tab td[data-t]::before{content:attr(data-t);color:var(--muted);font-weight:400;margin-right:auto}.sd-tab td[data-t] small{flex-basis:100%}
 .sd-tab .sd-antw{align-items:center}.sd-antw .klein-knopf{margin:4px 0 0}.sd-summe td:first-child,.sd-summe td:last-child{display:none}.sd-tab .sd-brief{display:block}.sd-brief>td{display:block;padding:8px}.sd-quote{align-items:flex-start;flex-direction:column;gap:6px}}
+
+/* Wissensdatenbank: Umschalter Urteile / Anleitungen und die Anleitungskarten */
+.umschalter{display:inline-flex;gap:2px;background:var(--fuss);border:1px solid var(--line);border-radius:999px;padding:3px;margin:0 0 12px}
+.umschalter button{background:transparent;color:var(--ink);border:0;border-radius:999px;padding:8px 18px;font:500 13px var(--body)}
+.umschalter button:hover{filter:none;color:var(--head)}
+.umschalter button[aria-pressed="true"]{background:var(--knopf);color:var(--knopf-ink);font-weight:600}
+.anl-mehr{margin-top:4px}.anl-mehr summary{cursor:pointer;font:600 13px var(--body);color:var(--head);padding:6px 0}
+.anl-mehr ol,.anl-mehr ul{margin:4px 0 10px;padding-left:22px}.anl-mehr li{margin:4px 0}
+.umschalter{width:fit-content;max-width:100%}

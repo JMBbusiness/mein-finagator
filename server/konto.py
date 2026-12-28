@@ -727,7 +727,7 @@ class Dienst(BaseHTTPRequestHandler):
     def do_GET(self):
         pfad = self.path.split('?')[0]
         if pfad == '/konto/impressum': return self.antwort(200, impressum())   # öffentlich: die Seite Impressum liest hier
-        if pfad not in ('/konto/ich', '/konto/bild', '/konto/check', '/konto/akte', '/konto/akte-datei', '/konto/wissen', '/konto/bausteine', '/konto/support-datei'):
+        if pfad not in ('/konto/ich', '/konto/bild', '/konto/check', '/konto/akte', '/konto/akte-datei', '/konto/wissen', '/konto/bausteine', '/konto/anleitungen', '/konto/support-datei'):
             return self.antwort(404, {'fehler': 'unbekannt'})
         with db() as v:
             k = self.konto(v)
@@ -737,6 +737,7 @@ class Dienst(BaseHTTPRequestHandler):
         if not k: return self.antwort(401, {'fehler': 'anmelden'})
         if pfad == '/konto/wissen': return self.antwort(200, {'themen': wissen(bool(k['mitglied']))})
         if pfad == '/konto/bausteine': return self.antwort(200, {'bausteine': bausteine(bool(k['mitglied']))})
+        if pfad == '/konto/anleitungen': return self.antwort(200, anleitungen(bool(k['mitglied'])))
         if pfad == '/konto/support-datei':
             # Anhang einer Support-Anfrage: für das Konto, dem die Anfrage gehört, und für den Verwalter
             m = re.search(r'[?&]id=(\d+)', self.path)
@@ -1627,6 +1628,42 @@ def bausteine(mitglied):
         if mitglied: e['text'] = inhalt
         aus.append(e)
     return aus
+
+
+def anleitungen(mitglied):
+    """Anleitungen zur finanziellen Bildung, das zweite Feld der Wissensdatenbank neben den Urteilen. Gelesen wird
+    anleitungen.json aus dem Datenordner des Servers, ersatzweise die Fassung neben diesem Programm. Allgemeine
+    Anleitungen in Stufen, für alle Mitglieder gleich. Nichtmitglieder lesen die als "frei" markierten ganz und sehen
+    von den übrigen nur Nummer und Titel. Ohne "freigegeben": true erscheint eine Anleitung nicht."""
+    daten = None
+    for ort in (os.path.join(DATEN, 'anleitungen.json'), os.path.join(os.path.dirname(os.path.abspath(__file__)), 'anleitungen.json')):
+        try:
+            with open(ort, encoding='utf-8') as f: daten = json.load(f)
+            break
+        except Exception:
+            continue
+    if not isinstance(daten, dict): return {'stufen': [], 'anleitungen': []}
+    text = lambda w, n: str(w or '').strip()[:n]
+    liste = lambda w, zahl, n: [text(x, n) for x in (w if isinstance(w, list) else []) if text(x, n)][:zahl]
+    namen = {}
+    for s in daten.get('stufen') or []:
+        if isinstance(s, dict) and isinstance(s.get('nr'), int) and 1 <= s['nr'] <= 20 and text(s.get('name'), 80): namen[s['nr']] = text(s.get('name'), 80)
+    aus, gesehen = [], set()
+    for a in daten.get('anleitungen') or []:
+        if not isinstance(a, dict) or a.get('freigegeben') is not True: continue
+        aid = re.sub(r'[^a-z0-9_]', '', text(a.get('id'), 24).lower()); titel = text(a.get('titel'), 200)
+        if not aid or not titel or aid in gesehen or a.get('stufe') not in namen: continue
+        gesehen.add(aid)
+        offen = mitglied or a.get('frei') is True
+        e = {'id': aid, 'stufe': a['stufe'], 'nr': text(a.get('nr'), 8), 'titel': titel, 'frei': offen}
+        if offen:
+            stand = text(a.get('stand'), 10); app = a.get('app') if isinstance(a.get('app'), dict) else {}
+            e.update(worum=text(a.get('worum'), 800), brauchst=liste(a.get('brauchst'), 8, 300), schritte=liste(a.get('schritte'), 14, 700),
+                     hinweis=text(a.get('hinweis'), 700), stand=stand if ISO_RE.match(stand) else '')
+            if text(app.get('text'), 60) and re.fullmatch(r'#[a-z]{2,20}', text(app.get('ziel'), 30)): e['app'] = {'text': text(app.get('text'), 60), 'ziel': text(app.get('ziel'), 30)}
+        aus.append(e)
+    belegt = {a['stufe'] for a in aus}
+    return {'stufen': [{'nr': n, 'name': namen[n]} for n in sorted(namen) if n in belegt], 'anleitungen': aus}
 
 
 def verwaltung(arg):
