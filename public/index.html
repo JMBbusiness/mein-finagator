@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mein FinaGator</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/seite.css?v=ad170d153f">
+<link rel="stylesheet" href="/seite.css?v=347e919839">
 </head>
 <body>
 <main>
@@ -56,7 +56,7 @@
 
 <div id="bereich" hidden>
 <nav class="reiter" aria-label="Bereiche">
-  <a href="#uebersicht">Übersicht</a><a href="#schufa">SCHUFA &amp; Co.</a><a href="#inkasso">INKASSO</a><a href="#akte" data-v>Akte &amp; Fristen</a><a href="#wissen" data-m>Wissen</a><a href="#support">Support</a>
+  <a href="#uebersicht">Übersicht</a><a href="#schufa">SCHUFA &amp; Co.</a><a href="#inkasso">INKASSO</a><a href="#akte" data-v>Akte &amp; Fristen</a><a href="#wissen" data-m>Wissen</a>
 </nav>
 
 <div class="adminleiste vertretung" id="vertretung" hidden role="group" aria-label="Arbeit im Kundenkonto">
@@ -202,8 +202,10 @@
   </section>
 </div>
 
-<div class="ansicht" id="v-support" hidden>
-  <section id="support"><h2 tabindex="-1">Support</h2>
+<button type="button" class="sup-knopf" id="sup-knopf" aria-expanded="false" aria-controls="v-support" hidden><span aria-hidden="true">?</span> Support</button>
+<div class="sup-fenster" id="v-support" role="dialog" aria-labelledby="sup-titel" hidden>
+  <div class="sup-kopf"><b id="sup-titel">Support</b><button type="button" id="sup-zu" aria-label="Support zuklappen" title="Zuklappen">–</button></div>
+  <section id="support"><h2 tabindex="-1" hidden>Support</h2>
     <div class="inhalt">
       <p class="hinweis-kasten" id="s-hinweis"></p>
       <p id="s-vertretung" hidden>Im Kundenkonto schreiben Sie keine Support-Anfragen. Die Anfragen des Kunden stehen in Ihrem eigenen Konto unter „Kunden“.</p>
@@ -346,7 +348,7 @@
 (function(){
   const $ = id => document.getElementById(id);
   const MANN = $('p-bild').innerHTML, SCHLOSS = $('akte-marke').querySelector('svg').outerHTML;
-  const ANSICHTEN = {uebersicht:['uebersicht'], schufa:['check','briefe'], inkasso:['inkasso'], akte:['akte'], wissen:['wissen'], verein:['verein'], daten:['daten'], support:['support'], kunden:['kunden'], impressum:['impressum']};
+  const ANSICHTEN = {uebersicht:['uebersicht'], schufa:['check','briefe'], inkasso:['inkasso'], akte:['akte'], wissen:['wissen'], verein:['verein'], daten:['daten'], kunden:['kunden'], impressum:['impressum']};
   const ALT = {check:'schufa', briefe:'schufa', mitglied:'verein'};
   const FARBEN = {rot:'Rot', gelb:'Gelb', gruen:'Grün', grau:'Grau'};
   const PREISE_STD = {briefpaket: 27, verwaltung: 47};
@@ -2199,17 +2201,25 @@
   });
   function ansicht(fokus){
     if (!ich) return;
-    let a = location.hash.slice(1); a = ALT[a] || a; if (!ANSICHTEN[a] || ((a === 'kunden' || a === 'impressum') && !ich.admin)) a = 'uebersicht';
+    let a = location.hash.slice(1); a = ALT[a] || a;
+    // Support ist kein Reiter mehr, sondern ein Fenster unten rechts. Der alte Link #support (auch aus E-Mails) klappt es auf.
+    if (a === 'support'){ a = letzteAnsicht; history.replaceState(null, '', '#' + a); supAuf(true); }
+    if (!ANSICHTEN[a] || ((a === 'kunden' || a === 'impressum') && !ich.admin)) a = 'uebersicht';
     Object.keys(ANSICHTEN).forEach(x => ANSICHTEN[x].forEach(v => { $('v-' + v).hidden = x !== a; }));
     document.querySelectorAll('.reiter a, .ich-menue a').forEach(l => { if (l.getAttribute('href') === '#' + a) l.setAttribute('aria-current', 'page'); else l.removeAttribute('aria-current'); });
-    menue(false);
+    letzteAnsicht = a; menue(false);
     if (a === 'akte' && !tippt) zeichneAkte();   // ein von außen gewählter Fall (aus dem Check, aus den Wegen) klappt beim Wechsel auf
     if (fokus){ const h = $('v-' + ANSICHTEN[a][0]).querySelector('h2'); if (h) h.focus({preventScroll:true}); window.scrollTo(0, 0); }
   }
+  let letzteAnsicht = 'uebersicht';
+  function supAuf(auf){ const f = $('v-support'), k = $('sup-knopf'); f.hidden = !auf; k.hidden = auf || !ich; k.setAttribute('aria-expanded', String(auf)); if (auf){ const x = $('s-form').hidden ? $('sup-zu') : $('s-betreff'); x.focus({preventScroll: true}); } }
+  $('sup-knopf').addEventListener('click', () => supAuf(true)); $('sup-zu').addEventListener('click', () => { supAuf(false); $('sup-knopf').focus(); });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('v-support').hidden){ supAuf(false); $('sup-knopf').focus(); } });
   function menue(auf){ $('ich-menue').hidden = !auf; $('ich-knopf').setAttribute('aria-expanded', String(auf)); }
   async function lade(){
     const a = await ruf('ich');
     ich = a.ok && a.d.angemeldet ? a.d : null;
+    $('sup-knopf').hidden = !ich || !$('v-support').hidden; if (!ich) $('v-support').hidden = true;
     document.querySelector('header.kopf').classList.toggle('hell', !ich); $('offen').hidden = !!ich; $('bereich').hidden = !ich; $('ich').hidden = !ich;
     if (!ich){
       $('kopf-marke').textContent = 'FinaGator';

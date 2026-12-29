@@ -29,9 +29,11 @@ window.fnKopf = function(k, aktiv){
   ich.append(knopf, wort, menue); kopf.append(ich);
   // Reiterzeile
   const reiter = neu('nav', {class: 'reiter', 'aria-label': 'Bereiche'});
-  [['uebersicht', 'Übersicht'], ['schufa', 'SCHUFA & Co.'], ['inkasso', 'INKASSO'], ['akte', 'Akte & Fristen'], ['wissen', 'Wissen'], ['support', 'Support']].forEach(([id, name]) => {
+  [['uebersicht', 'Übersicht'], ['schufa', 'SCHUFA & Co.'], ['inkasso', 'INKASSO'], ['akte', 'Akte & Fristen'], ['wissen', 'Wissen']].forEach(([id, name]) => {
     const a = neu('a', {href: '/#' + id}, name); if (id === aktiv) a.setAttribute('aria-current', 'page'); reiter.append(a); });
   kopf.after(reiter);
+  // Support: Knopf unten rechts, öffnet das Support-Fenster im Konto
+  const sup = neu('a', {class: 'sup-knopf', href: '/#support'}); sup.append(neu('span', {'aria-hidden': 'true'}, '?'), ' Support'); document.body.append(sup);
   let nach = reiter;
   // Arbeit im Kundenkonto
   if (k.vertretung){

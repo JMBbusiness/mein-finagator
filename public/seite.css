@@ -833,3 +833,19 @@ details.hh[open]{display:block}details.hh>*+*{margin-top:12px!important}
 /* Was beim Fall schon geprüft ist */
 .gemacht{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:4px}.gemacht>span{font:700 10.5px var(--body);color:var(--gruen);background:var(--gruen-bg);border-radius:4px;padding:2px 6px;white-space:nowrap}
 .gemacht-liste{list-style:none;margin:0 0 10px!important;padding:0!important;display:flex;flex-wrap:wrap;gap:4px 20px;font-size:13.5px}.gemacht-liste li{display:flex;gap:6px;margin:0}.gemacht-liste .ja{color:var(--gruen);font-weight:700}.gemacht-liste .nein{color:var(--muted)}
+
+/* Support: Knopf unten rechts, klappt zum Fenster auf */
+.sup-knopf{position:fixed;right:14px;bottom:14px;z-index:60;display:inline-flex;align-items:center;gap:8px;background:var(--band);color:#fff;border:1px solid var(--gold);border-radius:999px;padding:9px 16px 9px 10px;font:600 14px var(--body);text-decoration:none;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.sup-knopf[hidden]{display:none}
+.sup-knopf span{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border:2px solid var(--gold);border-radius:50%;font-size:12px;line-height:1;color:var(--gold)}
+.sup-knopf:hover{filter:brightness(1.15)}
+.sup-fenster{position:fixed;right:14px;bottom:14px;z-index:61;width:360px;max-width:calc(100vw - 16px);max-height:min(640px,calc(100vh - 28px));display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 34px rgba(0,0,0,.3);overflow:hidden}
+.sup-fenster[hidden]{display:none}
+.sup-kopf{display:flex;align-items:center;justify-content:center;position:relative;background:var(--band);color:#fff;padding:11px 44px;border-bottom:2px solid var(--gold);font:600 15px var(--body)}
+.sup-kopf button{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:#fff;font-size:22px;line-height:1;padding:6px 12px;cursor:pointer;min-width:0}
+.sup-fenster section{overflow-y:auto;margin:0;border:0;border-radius:0;box-shadow:none;background:none}
+.sup-fenster .inhalt{padding:12px 14px}
+.sup-fenster #s-liste{padding:0 14px 12px}
+.sup-fenster textarea{min-height:96px}
+@media (max-width:480px){.sup-fenster{right:0;bottom:0;width:100vw;max-width:100vw;max-height:88vh;border-radius:12px 12px 0 0}}
+@media print{.sup-knopf,.sup-fenster{display:none}}
